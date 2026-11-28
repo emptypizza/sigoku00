@@ -1,11 +1,12 @@
 // Run against the local solo server or the public Pages URL. State is sampled only for
 // assertions and timing. Every displacement and action goes through browser input.
 import assert from 'node:assert/strict';
+import { faceCourse, walkToZ } from './courtyard-walk.mjs';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const [url = 'http://127.0.0.1:4181/sigoku00/', dir = 'docs/playtest', prefix = 'desktop'] =
+const [url = 'http://127.0.0.1:4181/sigoku00/', dir = 'docs/courtyard-playtest/island', prefix = 'desktop'] =
   process.argv.slice(2);
 await mkdir(dir, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -97,7 +98,11 @@ try {
   const mainSha256 = createHash('sha256').update(mainBytes).digest('hex');
   await wait(() => window.islandSnapshot?.().drawCalls > 0);
   assert.equal((await read()).mode, 'solo');
-  await page.locator('#travel').click();
+  assert.equal((await read()).player.area, 'courtyard');
+  await page.locator('#boot').waitFor({ state: 'hidden' });
+  await faceCourse(page);
+  await walkToZ(page, 9);
+  assert.equal((await read()).player.surfaceId, 'pier');
   await pic('entry');
   await log('새 세션에서 새로고침 후 입장');
   await hangul('keyDown');

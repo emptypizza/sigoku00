@@ -164,7 +164,7 @@ export function softContact() {
   });
 }
 
-export function doorwayPlaque() {
+export function doorwayPlaque(label) {
   return painted(640, 160, (c, w, h) => {
     c.fillStyle = '#343c34';
     c.fillRect(0, 0, w, h);
@@ -178,7 +178,7 @@ export function doorwayPlaque() {
     c.textBaseline = 'middle';
     c.fillStyle = '#e2cd9c';
     c.font = 'bold 77px "AppleMyungjo","Noto Serif CJK KR",serif';
-    c.fillText('검은돌 포구', w * 0.5, h * 0.52);
+    c.fillText(label, w * 0.5, h * 0.52);
   });
 }
 

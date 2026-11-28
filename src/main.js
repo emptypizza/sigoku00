@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { createRunner, LANDMARKS, SURFACES } from './course.js';
+import { createRunner, WORLD_SURFACES } from './course.js';
 import { createWorld, createAvatar, poseAvatar, disposeAvatar } from './world.js';
+import { HALL_ORIGIN } from './art/hall-layout.js';
 import { createHall } from './art/hall.js';
 import { createTemple } from './temple.js';
 import { PRACTICES } from './practice.js';
@@ -20,8 +21,7 @@ const shared = document.querySelector('meta[name="island-mode"]').content === 's
 const runner = createRunner(),
   audio = createAudio(),
   practiceAudio = createPracticeAudio();
-const hallScene = new THREE.Scene(),
-  islandScene = new THREE.Scene(),
+const scene = new THREE.Scene(),
   camera = new THREE.PerspectiveCamera(54, 1, 0.07, 1000);
 const peers = new Map(),
   history = [];
@@ -40,24 +40,24 @@ try {
 }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const appearance = crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? 'girl' : 'boy';
-const hall = createHall(hallScene);
+const player = runner.state;
+player.appearance = appearance;
+const world = createWorld(scene);
+const hall = createHall(scene);
+const local = createAvatar(scene, { variant: 'local', appearance });
 const temple = createTemple({
+  state: player,
   reserve: (claim, order) => (shared ? network.mat(claim, order) : (order[0] ?? null)),
   emit: ritualEvents,
   announce,
 });
-let player = temple.state,
-  scene = hallScene,
-  world,
-  walked = false,
-  altarReady = false;
-
-runner.state.area = 'island';
-temple.state.appearance = runner.state.appearance = appearance;
-const local = createAvatar(scene, { variant: 'local', appearance });
+let altarReady = false;
+hall.ready.then((ok) => {
+  altarReady = ok;
+});
 const showMap = miniMap(el('map')),
   showCompass = compassDisplay(el('bearings'));
-let yaw = 0,
+let yaw = player.yaw,
   tilt = 0,
   cameraSnap = true,
   seatMix = 0,
@@ -108,7 +108,7 @@ function openSheet(html) {
 }
 function journal() {
   if (sheet.open) return;
-  if (scene === hallScene) {
+  if (player.area === 'hall') {
     const totals = temple.practice.state.totals;
     const rows = [
       ['절하기', '합장하고 몸을 낮춰 두 손과 이마를 대고 일어납니다.', totals.bow + '배'],
@@ -132,7 +132,7 @@ function journal() {
               '<li><b>' + name + '</b> · ' + count + '<small>' + help + '</small></li>',
           )
           .join('') +
-        '</ol><p>원하는 만큼 머물다 포구로 나가면 섬의 첫 산책이 이어집니다.</p>',
+        '</ol><p>열린 문으로 나와 마당을 가로지르면 검은돌 포구로 이어집니다.</p>',
     );
     return;
   }
@@ -142,18 +142,18 @@ function journal() {
     .map(
       ([name, , hint], i) =>
         '<li class="' +
-        (current === i ? 'active' : '') +
+        (player.area === 'island' && current === i ? 'active' : '') +
         '"><b>' +
         name +
         '</b> ' +
-        (current === i ? '· 현재 위치' : '') +
+        (player.area === 'island' && current === i ? '· 현재 위치' : '') +
         '<small>' +
         hint +
         '</small></li>',
     )
     .join('');
   openSheet(
-    '<h2>산책 수첩</h2><h3>첫 코스 · 바람마루</h3><ol>' +
+    '<h2>산책 수첩</h2><p>앞마당의 돌계단을 올라 열린 문으로 들어가면 청연당입니다. 산책로는 마당 반대편 나무 부두에서 시작합니다.</p><h3>첫 코스 · 바람마루</h3><ol>' +
       items +
       '</ol><h3>조작법</h3><p>' +
       (touch
@@ -175,11 +175,10 @@ function stand() {
 }
 async function interact() {
   if (sheet.open || seatPending) return;
-  if (scene === hallScene) {
+  if (player.area === 'hall') {
     if (temple.practice.state.kind) temple.act();
     else if (!temple.desired) {
-      if (temple.atDoor()) travel();
-      else choosePractice('bow');
+      choosePractice('bow');
     }
     return;
   }
@@ -238,7 +237,7 @@ const input = createInput({
   onAction: interact,
   onEscape: () => {
     if (sheet.open) sheet.close();
-    else if (scene === hallScene) endPractice();
+    else if (player.area === 'hall') endPractice();
     else stand();
   },
   onJournal: journal,
@@ -253,7 +252,7 @@ const kinds = ['bow', 'pray', 'chant', 'meditate'];
 const riteIcons = ['bow', 'beads', 'moktak', 'meditate'];
 function startSound() {
   audio.start();
-  if (scene === hallScene) practiceAudio.unlock();
+  practiceAudio.unlock();
 }
 function ritualEvents(events) {
   if (!events?.length) return;
@@ -264,7 +263,7 @@ function ritualEvents(events) {
   }
 }
 function choosePractice(kind) {
-  if (scene !== hallScene || sheet.open || !boot.hidden) return;
+  if (player.area !== 'hall' || sheet.open || !boot.hidden) return;
   startSound();
   input.reset();
   temple.select(kind);
@@ -277,50 +276,12 @@ function endPractice() {
   input.reset();
   canvas.focus({ preventScroll: true });
 }
-function travel() {
-  if (seatPending || sheet.open) return;
-  startSound();
-  if (scene === hallScene) {
-    endPractice();
-    practiceAudio.stop();
-    if (!world) world = createWorld(islandScene);
-    scene = islandScene;
-    player = runner.state;
-    setText(el('travel-label'), '청연당으로');
-    walked = true;
-  } else {
-    if (!['idle', 'walk', 'sprint', 'sit'].includes(player.mode)) {
-      announce('발이 땅에 닿으면 청연당으로 돌아갈 수 있어요.');
-      return;
-    }
-    if (player.mode === 'sit') stand();
-    temple.reset();
-    player = temple.state;
-    scene = hallScene;
-    setText(el('travel-label'), playerIsAtPier() ? '포구로 나가기' : '산책 계속하기');
-  }
-  scene.add(local.group, local.shadow);
-  input.reset();
-  yaw = tilt = seatMix = 0;
-  cameraSnap = true;
-  uiAction = undefined;
-  lastUi = '';
-  document.body.classList.toggle('in-hall', scene === hallScene);
-  document.body.classList.remove('performing', 'complete', 'seated');
-  el('notice').classList.remove('show');
-  paintUI();
-  canvas.focus({ preventScroll: true });
-}
-function playerIsAtPier() {
-  return runner.state.stage === 0 && runner.state.surfaceId === 'pier';
-}
-el('travel').onclick = travel;
 document
   .querySelectorAll('[data-practice]')
   .forEach((button) => (button.onclick = () => choosePractice(button.dataset.practice)));
 window.addEventListener('keydown', (event) => {
   if (
-    scene !== hallScene ||
+    player.area !== 'hall' ||
     sheet.open ||
     event.repeat ||
     event.altKey ||
@@ -372,7 +333,7 @@ function receivePeers(states) {
     seen.add(s.id);
     if (!peers.has(s.id))
       peers.set(s.id, {
-        rig: createAvatar(s.area === 'hall' ? hallScene : islandScene, {
+        rig: createAvatar(scene, {
           variant: 'visitor',
           appearance: s.appearance,
         }),
@@ -380,10 +341,6 @@ function receivePeers(states) {
         target: s,
       });
     const peer = peers.get(s.id);
-    if (peer.target.area !== s.area) {
-      (s.area === 'hall' ? hallScene : islandScene).add(peer.rig.group, peer.rig.shadow);
-      Object.assign(peer.draw, s);
-    }
     peer.target = s;
   }
   for (const [id, peer] of peers)
@@ -400,7 +357,7 @@ if (shared) {
     onStatus: (s) => setText(el('presence'), s),
     onDisconnect: () => {
       if (runner.state.seat !== null) runner.stand();
-      if (scene === hallScene) endPractice();
+      if (player.area === 'hall') endPractice();
     },
   });
 }
@@ -408,7 +365,6 @@ function renderPeers(dt, t) {
   for (const peer of peers.values()) {
     const s = peer.target,
       d = peer.draw;
-    if (s.area !== player.area) continue;
     const snap =
       s.mode !== d.mode ||
       ['hang', 'climb', 'sit'].includes(s.mode) ||
@@ -422,44 +378,107 @@ function renderPeers(dt, t) {
   }
 }
 
-function hallCamera(dt) {
-  const active = Boolean(temple.practice.state.kind);
-  const side = player.x <= 0 ? -1 : 1;
-  seatMix += ((active ? 1 : 0) - seatMix) * (1 - Math.exp(-dt * 2.8));
-  const companion = [...peers.values()].find(
-    (p) =>
-      p.target.area === 'hall' &&
-      p.target.mat !== null &&
-      Math.hypot(p.target.x - player.x, p.target.z - player.z) < 5,
-  );
-  const ritualAngle = companion
-    ? 0.96
-    : { bow: 1.48, pray: 2.17, chant: 2.17, meditate: 1.42 }[player.mode] || 1.42;
-  const v = yaw + side * seatMix * ritualAngle;
-  const narrow = camera.aspect < 0.8;
-  const range = (narrow ? 3.4 : 3.95) - seatMix * (narrow ? 0.5 : 0.35);
-  const height = (narrow ? 2.14 : 2.28) - 0.58 * seatMix + Math.sin(tilt) * 1.85;
-  eye.set(
-    THREE.MathUtils.clamp(player.x + Math.sin(v) * range, -10.7, 10.7),
-    Math.max(0.45, height),
-    THREE.MathUtils.clamp(player.z + Math.cos(v) * range, -6.65, 6.43),
-  );
-  // Keep the lens inside the hall when a paper screen lies between the avatar and the camera.
-  if (eye.z > 3.64 && player.z < 3.64) {
-    const k = (3.64 - player.z) / (eye.z - player.z);
-    const wallX = player.x + k * (eye.x - player.x);
-    if (Math.abs(wallX) > 3.12) {
-      eye.x = wallX;
-      eye.z = 3.64;
+// Clip the sight line at the timber walls, keeping the front opening clear in both directions.
+function clearTempleWalls(eye) {
+  if (player.z < 27) return;
+  const dx = eye.x - player.x,
+    dz = eye.z - player.z;
+  let allowed = 1;
+  function hit(s, along, lo, hi) {
+    if (s >= 0 && s <= 1 && along >= lo && along <= hi) allowed = Math.min(allowed, s);
+  }
+  if (Math.abs(dz) > 0.001) {
+    const front = (HALL_ORIGIN.z - 4 - player.z) / dz;
+    const x = player.x + dx * front;
+    hit(front, x, -11.35, -3.28);
+    hit(front, x, 3.28, 11.35);
+    const back = (HALL_ORIGIN.z + 11.25 - player.z) / dz;
+    hit(back, player.x + dx * back, -11.35, 11.35);
+  }
+  if (Math.abs(dx) > 0.001) {
+    for (const wallX of [-11.12, 11.12]) {
+      const t = (wallX - player.x) / dx;
+      hit(t, player.z + dz * t, HALL_ORIGIN.z - 4, HALL_ORIGIN.z + 11.25);
     }
   }
-  let lead = 2.15 * (1 - seatMix) + 0.1 * seatMix;
-  if (Math.hypot(eye.x - player.x, eye.z - player.z) < 1.85) {
-    eye.x = player.x + (player.x > 0 ? -1 : 1) * 2.6;
-    lead = 0.22;
+  if (allowed === 1) return;
+  const distance = Math.hypot(dx, dz);
+  const t = Math.max(0, allowed - 0.22 / distance);
+  eye.x = player.x + dx * t;
+  eye.z = player.z + dz * t;
+  // Slide along the screen if the wall leaves no room directly behind the novice.
+  if (distance * t < 1.45) {
+    if (Math.abs(eye.x) > 10.5) eye.z += player.z < 41 ? 1.8 : -1.8;
+    else eye.x += player.x > 0 ? -1.8 : 1.8;
   }
-  look.set(player.x - Math.sin(v) * lead, 1.53 - 0.91 * seatMix, player.z - Math.cos(v) * lead);
-  if (active && companion) {
+}
+
+function cameraFollow(dt) {
+  const inside = player.area === 'hall';
+  const practice = inside && Boolean(temple.practice.state.kind);
+  const summit = player.mode === 'sit';
+  seatMix += ((practice || summit ? 1 : 0) - seatMix) * (1 - Math.exp(-dt * 2.8));
+  // Use position to blend the near interior shot through the open doorway.
+  const threshold = THREE.MathUtils.smoothstep(player.z, HALL_ORIGIN.z - 7.2, HALL_ORIGIN.z - 0.75);
+  const companion =
+    practice &&
+    [...peers.values()].find(
+      (p) =>
+        p.target.area === 'hall' &&
+        p.target.mat !== null &&
+        Math.hypot(p.target.x - player.x, p.target.z - player.z) < 5,
+    );
+  const angle = companion
+    ? 0.96
+    : { bow: 1.48, pray: 2.17, chant: 2.17, meditate: 1.42 }[player.mode] || 1.42;
+  const side = player.x >= 0 ? -1 : 1;
+  const turn = inside ? side * angle : summit ? Math.PI + 0.33 : 0;
+  const viewYaw = yaw + seatMix * turn;
+  const narrow = camera.aspect < 0.8;
+  const court = THREE.MathUtils.smoothstep(player.z, 12, 20) * (1 - threshold);
+  const distance =
+    THREE.MathUtils.lerp(narrow ? 4.7 : 4.85, narrow ? 3.4 : 3.95, threshold) +
+    court * (narrow ? 1.35 : 3.35) +
+    seatMix * (summit ? (narrow ? 2 : 3.4) : -0.32);
+  const raised = ['hang', 'climb'].includes(player.mode) ? 0.6 : 0;
+  const elev = 0.3 + tilt + (summit ? seatMix * 0.22 : 0);
+  const horizontal = distance * THREE.MathUtils.lerp(Math.cos(elev), 1, threshold);
+  const height = THREE.MathUtils.lerp(
+    1.17 + Math.sin(elev) * distance + raised,
+    2.25 - 0.58 * seatMix + Math.sin(tilt) * 1.85,
+    threshold,
+  );
+  const shoulder = (narrow ? 0.18 : 0.68) * (1 - seatMix) * (1 - threshold) * (1 - court);
+  eye.set(
+    player.x + Math.sin(viewYaw) * horizontal + Math.cos(viewYaw) * shoulder,
+    player.y + height,
+    player.z + Math.cos(viewYaw) * horizontal - Math.sin(viewYaw) * shoulder,
+  );
+  for (const s of WORLD_SURFACES) {
+    if (
+      s.polygon.every(([x, z], i) => {
+        const [nx, nz] = s.polygon[(i + 1) % s.polygon.length];
+        return (nx - x) * (eye.z - z) - (nz - z) * (eye.x - x) < 0;
+      })
+    )
+      eye.y = Math.max(eye.y, s.heightAt(eye.x, eye.z) + 0.43);
+  }
+  clearTempleWalls(eye);
+  const close = Math.hypot(eye.x - player.x, eye.z - player.z) < 2;
+  const lead = close
+    ? 0.22
+    : THREE.MathUtils.lerp(1.75 + (summit ? seatMix * 2 : 0), 2.15 - 2.05 * seatMix, threshold);
+  const aimHeight = THREE.MathUtils.lerp(
+    1.32 + raised + (summit ? seatMix * 0.45 : 0) + court * 0.8,
+    1.53 - 0.91 * seatMix,
+    threshold,
+  );
+  look.set(
+    player.x - Math.sin(viewYaw) * lead,
+    player.y + aimHeight,
+    player.z - Math.cos(viewYaw) * lead,
+  );
+  if (companion) {
     look.x += (companion.target.x - player.x) * 0.22 * seatMix;
     look.z += (companion.target.z - player.z) * 0.22 * seatMix;
   }
@@ -468,46 +487,10 @@ function hallCamera(dt) {
   focus.lerp(look, blend);
   camera.lookAt(focus);
   cameraSnap = false;
-}
-function cameraFollow(dt) {
-  const desired = player.mode === 'sit' ? 1 : 0,
-    a = 1 - Math.exp(-dt * 2);
-  seatMix += (desired - seatMix) * a;
-  const narrow = camera.aspect < 0.8,
-    radius = narrow ? 4.7 : 4.85;
-  const viewYaw = yaw + seatMix * (Math.PI + 0.33);
-  const distance = radius + seatMix * (narrow ? 2 : 3.4);
-  const raised = player.mode === 'hang' || player.mode === 'climb' ? 0.6 : 0;
-  const elev = 0.3 + tilt + seatMix * 0.22;
-  const horizontal = distance * Math.cos(elev);
-  eye.set(
-    player.x + Math.sin(viewYaw) * horizontal,
-    player.y + 1.17 + Math.sin(elev) * distance + raised,
-    player.z + Math.cos(viewYaw) * horizontal,
-  );
-  const shoulder = (narrow ? 0.18 : 0.68) * (1 - seatMix);
-  eye.x += Math.cos(viewYaw) * shoulder;
-  eye.z -= Math.sin(viewYaw) * shoulder;
-  // Keep the camera above a solid walkable top when looking from a bluff.
-  for (const s of SURFACES) {
-    const inside = s.polygon.every(([x, z], i) => {
-      const [nx, nz] = s.polygon[(i + 1) % s.polygon.length];
-      return (nx - x) * (eye.z - z) - (nz - z) * (eye.x - x) < 0;
-    });
-    if (inside) eye.y = Math.max(eye.y, s.heightAt(eye.x, eye.z) + 0.43);
+  if (!inside) {
+    showCompass(viewYaw);
+    showMap(player, player.yaw);
   }
-  look.set(
-    player.x - Math.sin(viewYaw) * (1.75 + seatMix * 2),
-    player.y + 1.32 + raised + seatMix * 0.45,
-    player.z - Math.cos(viewYaw) * (1.75 + seatMix * 2),
-  );
-  const blend = cameraSnap ? 1 : 1 - Math.exp(-dt * 12);
-  camera.position.lerp(eye, blend);
-  focus.lerp(look, blend);
-  camera.lookAt(focus);
-  cameraSnap = false;
-  showCompass(viewYaw);
-  showMap(player, player.yaw);
 }
 function paintTemple() {
   const kind = temple.practice.state.kind || temple.desired;
@@ -517,19 +500,15 @@ function paintTemple() {
   setText(el('leg'), '불당');
   setText(
     el('objective'),
-    kind ? '방석에 머무는 동안 마음을 가만히 살펴보세요.' : '방석에서 함께할 수행을 고르세요.',
+    kind
+      ? '방석에 머무는 동안 마음을 가만히 살펴보세요.'
+      : '방석에서 수행을 고르세요. 마당으로 나가는 문은 등 뒤에 있어요.',
   );
   setText(el('journal-open').lastElementChild, '수행 수첩');
   el('journal-open').title = '수행 수첩 (M)';
   el('practice-choices').hidden = Boolean(kind);
   el('active-practice').hidden = !kind;
-  const door = !kind && temple.atDoor();
-  action.hidden = !door;
-  if (door)
-    setText(
-      action.querySelector('span'),
-      walked && !playerIsAtPier() ? '산책 계속하기' : '포구로 나가기',
-    );
+  action.hidden = true;
   if (!kind) return;
   if (el('rite-icon').dataset.kind !== kind) {
     el('rite-icon').innerHTML = icon(riteIcons[kinds.indexOf(kind)]);
@@ -562,17 +541,29 @@ function paintTemple() {
   el('chant-listen').setAttribute('aria-pressed', String(practiceAudio.listening));
 }
 function paintUI() {
-  if (scene === hallScene) return paintTemple();
+  const indoors = player.area === 'hall';
+  document.body.classList.toggle('in-hall', indoors);
+  if (indoors) {
+    lastUi = '';
+    uiAction = undefined;
+    return paintTemple();
+  }
+  document.body.classList.remove('performing');
   setText(el('journal-open').lastElementChild, '산책 수첩');
   el('journal-open').title = '산책 수첩 (M)';
+  const yard = player.area === 'courtyard';
   const i = locationOf(player),
-    task = taskOf(player),
-    signature = [i, task, player.complete].join('|');
+    task = yard
+      ? matchMedia('(pointer:coarse)').matches
+        ? '왼쪽 화면을 앞으로 밀어 돌계단을 오르세요. 마당 반대편은 포구입니다.'
+        : '돌계단을 올라 열린 문으로 들어가세요. 마당 반대편은 포구입니다.'
+      : taskOf(player),
+    signature = [player.area, i, task, player.complete].join('|');
   if (lastUi !== signature) {
-    setText(el('place-title'), locations[i][0]);
-    setText(el('place-en'), locations[i][1]);
+    setText(el('place-title'), yard ? '청연당 앞마당' : locations[i][0]);
+    setText(el('place-en'), yard ? 'TEMPLE COURTYARD' : locations[i][1]);
     setText(el('objective'), task);
-    setText(el('leg'), player.complete ? '수련 완료' : '첫 산책');
+    setText(el('leg'), yard ? '사찰' : player.complete ? '수련 완료' : '첫 산책');
     document.body.classList.toggle('complete', player.complete);
     document.querySelector('.finish').hidden = !player.complete;
     lastUi = signature;
@@ -602,10 +593,11 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.1, (now - lastTime) / 1000));
   lastTime = now;
   const controls = sheet.open || seatPending ? {} : input.read(yaw);
-  const indoors = scene === hallScene;
-  const events = indoors ? temple.step(dt, controls) : runner.step(dt, controls);
-  if (indoors) ritualEvents(events);
-  for (const name of indoors ? [] : events) {
+  const previousArea = player.area;
+  const practicing = temple.active;
+  const events = practicing ? temple.step(dt) : runner.step(dt, controls);
+  if (practicing) ritualEvents(events);
+  for (const name of practicing ? [] : events) {
     history.push({
       name,
       t: Math.round(now),
@@ -624,13 +616,17 @@ function frame(now) {
   network?.post(player);
   renderPeers(dt, now / 1000);
   audio.update(player, events, now / 1000);
-  if (indoors) hall.update(now / 1000);
-  else world.update(now / 1000, dt, player);
+  hall.update(now / 1000);
+  world.update(now / 1000, dt, player);
   poseAvatar(local, player, now / 1000);
-  if (indoors) hallCamera(dt);
-  else cameraFollow(dt);
+  cameraFollow(dt);
   renderer.render(scene, camera);
-  if (now - paintedAt > 70 || events.length || lastMode !== player.mode) {
+  if (
+    previousArea !== player.area ||
+    now - paintedAt > 70 ||
+    events.length ||
+    lastMode !== player.mode
+  ) {
     paintUI();
     paintedAt = now;
     lastMode = player.mode;
@@ -649,13 +645,12 @@ window.islandSnapshot = () =>
   structuredClone({
     mode: shared ? 'shared' : 'solo',
     player,
-    nearby: scene === hallScene ? (temple.atDoor() ? 'door' : 'practice') : runner.nearby(),
+    nearby: player.area === 'hall' ? 'practice' : runner.nearby(),
     practice: temple.practice.state,
     altarReady,
+    world: { scene: scene.uuid, avatar: local.group.uuid, camera: camera.uuid },
     contacts: contacts(local),
-    peers: [...peers.values()]
-      .filter((p) => p.target.area === player.area)
-      .map((p) => ({ ...p.draw, contacts: contacts(p.rig) })),
+    peers: [...peers.values()].map((p) => ({ ...p.draw, contacts: contacts(p.rig) })),
     events: history,
     drawCalls: renderer.info.render.calls,
     triangles: renderer.info.render.triangles,
@@ -664,24 +659,11 @@ window.islandSnapshot = () =>
 window.addEventListener('resize', resize);
 resize();
 paintUI();
-// Present the painted altar on the first playable frame. A slow connection can opt in early.
-const enterEarly = el('enter-early');
-const slowLoad = setTimeout(() => {
-  enterEarly.hidden = false;
-}, 5500);
-function revealHall() {
-  if (boot.hidden) return;
-  clearTimeout(slowLoad);
+// The courtyard is playable as soon as the renderer has drawn it. Museum assets
+// begin loading with the world and never interrupt movement at the entrance.
+requestAnimationFrame((now) => {
+  frame(now);
   boot.hidden = true;
   el('island').inert = false;
   canvas.focus({ preventScroll: true });
-}
-enterEarly.onclick = revealHall;
-hall.ready.then((ok) => {
-  altarReady = ok;
-  requestAnimationFrame(() => {
-    revealHall();
-    if (!ok) announce('불단의 미술 자료 일부를 불러오지 못했어요. 수행은 계속할 수 있습니다.');
-  });
 });
-requestAnimationFrame(frame);

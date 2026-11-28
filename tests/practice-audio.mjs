@@ -1,5 +1,6 @@
 // Measure the hall's final sound mix without using a microphone or speakers.
 import assert from 'node:assert/strict';
+import { walkToZ } from './courtyard-walk.mjs';
 import { writeFile } from 'node:fs/promises';
 const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = process.argv[2] || 'http://127.0.0.1:4181/sigoku00/';
@@ -51,6 +52,8 @@ for (const engine of [chromium, webkit]) {
       }, 20);
     });
     await page.goto(url);
+    await page.locator('#boot').waitFor({ state: 'hidden' });
+    await walkToZ(page,36);
     await page.locator('[data-practice=chant]').click();
     await page.locator('#practice-next').click();
     await page.waitForFunction(() => window.islandSnapshot().practice.count === 1, null, {

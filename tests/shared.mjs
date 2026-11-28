@@ -1,13 +1,14 @@
 // Two real browser processes walk the full course. Snapshots only observe the game.
 // PLAYWRIGHT_MODULE can point to the index.mjs of an existing Playwright installation.
 import assert from 'node:assert/strict';
+import { faceCourse, walkToZ } from './courtyard-walk.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LANDMARKS } from '../src/course.js';
 
 const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = process.argv[2] || 'http://127.0.0.1:4180/';
-const out = process.argv[3] || 'docs/playtest';
+const out = process.argv[3] || 'docs/courtyard-playtest/island-shared';
 const viewport = { width: 1440, height: 900 };
 const reports = [];
 const errors = [];
@@ -142,7 +143,11 @@ try {
     chromeAppearance: first.appearance, webkitAppearance: second.appearance, webkitEntries: draws,
   });
 
-  await Promise.all([a,b].map(p=>p.locator('#travel').click()));
+  await Promise.all([a,b].map(async p => {
+    await p.locator('#boot').waitFor({state:'hidden'});
+    await faceCourse(p);
+    await walkToZ(p, 9);
+  }));
   await b.keyboard.down('d');
   await local(b, { x: { min: 1.05 } });
   await b.keyboard.up('d');

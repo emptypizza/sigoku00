@@ -1,12 +1,13 @@
 // Run with Playwright installed and Chrome available. The optional PLAYWRIGHT_MODULE
 // environment variable can point to the index.mjs of a system-installed Playwright.
 import assert from 'node:assert/strict';
+import { faceCourse, walkToZ } from './courtyard-walk.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const url = process.argv[2] ?? 'http://127.0.0.1:4181/sigoku00/';
-const directory = process.argv[3] ?? 'docs/playtest';
+const directory = process.argv[3] ?? 'docs/courtyard-playtest/island';
 const orientations = { portrait: { width: 390, height: 844 }, landscape: {width: 844, height: 390} };
 await mkdir(directory, { recursive: true });
 
@@ -117,7 +118,10 @@ async function completeInOrientation(name, viewport) {
     if (process.env.EXPECTED_NAV_SHA256) assert.equal(navigationSha256, process.env.EXPECTED_NAV_SHA256);
     elapsedFrom = performance.now();
     assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
-    await page.locator('#travel').tap();
+    assert.equal((await player()).area,'courtyard');
+    await faceCourse(page,true);
+    await walkToZ(page,9,true);
+    assert.equal((await player()).surfaceId,'pier');
     await mark('entry');
     await orbit(Math.PI / 0.006);
     await wait(() => Math.abs(Math.abs(window.islandSnapshot().camera.yaw) - Math.PI) < 0.05);

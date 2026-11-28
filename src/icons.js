@@ -1,5 +1,4 @@
 const paths = {
-  door: '<path d="M3 20h18M5 19V6h10v13M7 6V4h10v5m-7 4h11m-4-4 4 4-4 4"/>',
   bow: '<circle cx="14.5" cy="8" r="2.4"/><path d="m12 11-4 1.4L5.3 17m5.2-5.4 3 4 5.5 1.2M3 19h18"/>',
   beads:
     '<path d="M14.2 17.5c4.3-1.2 5.3-4.8 4.8-8.3M14.5 18l3.3 3M16.2 17.4l3.1 2.8"/><circle cx="6" cy="12" r="1.5"/><circle cx="6.5" cy="7.9" r="1.5"/><circle cx="9.6" cy="5.4" r="1.5"/><circle cx="13.6" cy="5.1" r="1.5"/><circle cx="17.1" cy="7" r="1.5"/><circle cx="7.9" cy="15.6" r="1.5"/><circle cx="11.5" cy="17.5" r="1.5"/>',

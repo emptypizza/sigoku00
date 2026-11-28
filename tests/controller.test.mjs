@@ -86,7 +86,10 @@ test('short second jump falls and restores the last rock, followed by full succe
   const before = r.state;
   r.restart();
   assert.equal(before, r.state);
-  assert.deepEqual(r.state, createRunner().state);
+  assert.equal(r.state.surfaceId, 'pier');
+  assert.deepEqual({x:r.state.x,y:r.state.y,z:r.state.z},LANDMARKS.pier);
+  assert.equal(r.state.complete,false);
+  assert.equal(r.state.falls,0);
 });
 
 test('running off the cliff and jumping outside the marked handhold both miss the wall', () => {

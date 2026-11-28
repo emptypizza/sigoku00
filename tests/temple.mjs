@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { traceWalk, walkToZ } from './courtyard-walk.mjs';
 
 const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const scenario = process.argv[2] || 'solo';
 assert.ok(['solo', 'shared'].includes(scenario), 'Choose solo or shared');
 const url =
   process.argv[3] || (scenario === 'shared' ? 'http://127.0.0.1:4180/' : 'http://127.0.0.1:4181/sigoku00/');
-const output = process.argv[4] || 'docs/temple-playtest';
+const output = process.argv[4] || 'docs/courtyard-playtest';
 const prefix = process.argv[5] || scenario;
 const desktop = { width: 1280, height: 800 };
 const phone = { width: 390, height: 844 };
@@ -57,7 +58,11 @@ async function open(browser, touch) {
   const digests = new Map();
   const coreModules = [
     'src/main.js',
+    'src/temple.js',
+    'src/course.js',
+    'src/art/hall-layout.js',
     'src/art/hall.js',
+    'src/art/temple-grounds.js',
     'src/art/novice.js',
     'src/practice.js',
     'src/practice-audio.js',
@@ -136,13 +141,15 @@ async function open(browser, touch) {
   await page.locator('#boot').waitFor({ state: 'hidden', timeout: 60_000 });
   await wait(page, () => {
     const game = window.islandSnapshot?.();
-    return game?.player.area === 'hall' && game.altarReady;
+    return game?.player.area === 'courtyard' && game.altarReady;
   });
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
   assert.equal((await snap(page)).mode, scenario);
-  await page.locator('[data-practice="bow"]').waitFor();
+  assert.equal(await page.locator('[data-practice="bow"]').isVisible(), false);
+  assert.equal(await page.locator('#travel').isVisible(), false);
+  assert.ok(Math.abs((await snap(page)).player.z - 22) < 0.05);
   assert.equal(digests.size, coreModules.length);
   const hashes = {};
   for (const [name, hash] of digests) {
@@ -230,8 +237,18 @@ async function chantTrack(page, playing) {
 async function rituals(actor) {
   const { page, profile, touch, api, viewport } = actor;
   const start = (await snap(page)).player;
-  await layout(page, ['#travel', ...Object.keys(keys).map((k) => '[data-practice="' + k + '"]')]);
-  await shot(page, profile + '-entry');
+  await shot(page, profile + '-courtyard');
+  if (!touch) {
+    await page.keyboard.press('1');
+    assert.equal((await snap(page)).practice.kind, null, 'performances begin only inside the hall');
+  }
+  const entrance = await traceWalk(page, 36, touch, ['courtyard', 'hall']);
+  record(profile, '앞마당에서 계단과 문턱을 걸어 불당에 들어감', entrance);
+  await layout(
+    page,
+    Object.keys(keys).map((k) => '[data-practice="' + k + '"]'),
+  );
+  await shot(page, profile + '-hall');
   await select(actor, 'bow');
   await wait(page, () => {
     const p = window.islandSnapshot().practice;
@@ -291,7 +308,7 @@ async function rituals(actor) {
   const letters = await page.evaluate(() => window.readChantLetters());
   assert.deepEqual(letters, Array.from('나무아미타불'));
   const tracks = await page.evaluate(() => window.readTempleInputs().tracks);
-  const leader = tracks.find((t) => !t.loop && t.duration > 1 && t.duration < 5 && t.peak > 0);
+  const leader = tracks.find((t) => !t.loop && Math.abs(t.duration - 2.4) < 0.04 && t.peak > 0);
   const strikes = tracks.filter((t) => !t.loop && t.duration < 1 && t.peak > 0);
   assert.ok(leader, '선창 녹음 재생');
   assert.ok(strikes.length >= 6, '여섯 음절에 맞춘 목탁');
@@ -312,11 +329,12 @@ async function rituals(actor) {
   record(profile, '정좌하고 세 호흡', { breaths: (await snap(page)).practice.totals.meditate });
   await stand(actor);
   const completed = (await snap(page)).practice.totals;
-  await activate(actor, '#travel');
-  await wait(page, () => window.islandSnapshot().player.area === 'island');
+  const exit = await traceWalk(page, 12, touch, ['hall', 'courtyard', 'island']);
   assert.equal((await snap(page)).player.appearance, start.appearance);
-  await activate(actor, '#travel');
-  await wait(page, () => window.islandSnapshot().player.area === 'hall');
+  assert.equal((await snap(page)).player.surfaceId, 'pier');
+  await shot(page, profile + '-pier');
+  const returnTrip = await traceWalk(page, 36, touch, ['island', 'courtyard', 'hall']);
+  record(profile, '불당에서 마당을 지나 포구로 걸어 나온 뒤 문턱으로 재입장', { exit, returnTrip });
   assert.deepEqual((await snap(page)).practice.totals, completed);
   const audit = await page.evaluate(() => window.readTempleInputs());
   if (touch) {
@@ -343,6 +361,27 @@ async function shared(a, b) {
   await Promise.all([peer(A, 'idle', null), peer(B, 'idle', null)]);
   assert.equal((await snap(A)).peers.length, 1);
   assert.equal((await snap(B)).peers.length, 1);
+  // Stand to one side so the observer can see the visitor's feet through the doorway.
+  await B.keyboard.down('d');
+  await wait(B, () => window.islandSnapshot().player.x < -1.02);
+  await B.keyboard.up('d');
+  await walkToZ(B, 32.2);
+  const entrance = await traceWalk(A, 36, false, ['courtyard', 'hall']);
+  await wait(B, () =>
+    window.islandSnapshot().peers.some((p) => p.area === 'hall' && p.mode === 'idle' && p.z >= 36),
+  );
+  await wait(A, () => window.islandSnapshot().peers.some((p) => p.area === 'courtyard' && p.z > 32));
+  const outdoorObserver = await snap(B);
+  const indoorActor = await snap(A);
+  const seen = outdoorObserver.peers[0];
+  assert.ok(seen.contacts?.length === 2 && Math.abs(seen.z - indoorActor.player.z) < 0.15);
+  await shot(B, 'doorway-from-courtyard');
+  record('shared', '마당에 선 WebKit에서 문 안의 Chrome 동자승 관찰', {
+    observer: outdoorObserver.player,
+    visitor: seen,
+    entrance,
+  });
+  await traceWalk(B, 36, false, ['courtyard', 'hall']);
   await Promise.all([select(a, 'bow'), select(b, 'pray')]);
   const matA = (await snap(A)).player.mat,
     matB = (await snap(B)).player.mat;
@@ -376,19 +415,21 @@ async function shared(a, b) {
   await shot(A, 'chant-and-meditation');
   record('shared', '상대 염불 진행과 명상 호흡 수신', { received: ['chant', 'meditate'] });
   const released = (await snap(A)).player.mat;
-  await activate(a, '#travel');
-  await wait(B, () => window.islandSnapshot().peers.length === 0);
-  await wait(
-    A,
-    () => window.islandSnapshot().player.area === 'island' && window.islandSnapshot().peers.length === 0,
-  );
-  await activate(a, '#travel');
-  await wait(A, () => window.islandSnapshot().player.area === 'hall');
+  await stand(a);
+  const exit = await traceWalk(A, 12, false, ['hall', 'courtyard', 'island']);
+  await wait(B, () => window.islandSnapshot().peers.some((p) => p.area === 'island' && p.mode === 'idle'));
+  await wait(A, () => window.islandSnapshot().peers.some((p) => p.area === 'hall' && p.mode === 'meditate'));
+  const returnTrip = await traceWalk(A, 36, false, ['island', 'courtyard', 'hall']);
   await select(a, 'bow');
   assert.equal((await snap(A)).player.mat, released);
   await peer(B, 'bow', released);
   assert.ok(a.api.has('mat') && b.api.has('mat'));
-  record('shared', '퇴장 시 상대 숨김과 돌아온 방석 재사용', { mat: released, api: [...a.api].sort() });
+  record('shared', '포구와 불당에 떨어져서도 동행을 추적하고 돌아온 방석 재사용', {
+    mat: released,
+    exit,
+    returnTrip,
+    api: [...a.api].sort(),
+  });
 }
 try {
   await mkdir(output, { recursive: true });
