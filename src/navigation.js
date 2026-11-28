@@ -17,6 +17,7 @@ export function taskOf(p) {
   if (p.mode === 'sit') return '멀리 포구를 바라보며 천천히 숨을 고르세요.';
   if (p.mode === 'hang' || p.mode === 'climb') return '양손으로 턱을 짚고 몸을 끌어올립니다.';
   if (p.stage === 1 && p.z < -48) return '도움닫기 후 질주 도약으로 넓은 틈을 건너세요.';
+  if (p.stage >= 2 && p.surfaceId === 'farBank') return '개울을 건넜어요. 삼나무 사이로 난 길을 따라가세요.';
   if (p.stage >= 3 && p.z < -110) return locations[3][2];
   return locations[locationOf(p)][2];
 }

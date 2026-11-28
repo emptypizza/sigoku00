@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const [url = 'http://127.0.0.1:4181/sigoku00/', dir = 'docs/playtest', prefix = 'desktop'] =
   process.argv.slice(2);
@@ -38,6 +39,7 @@ async function log(label) {
   const info = {
     label,
     seconds: +((performance.now() - start) / 1000).toFixed(2),
+    appearance: s.appearance,
     mode: s.mode,
     stage: s.stage,
     x: +s.x.toFixed(3),
@@ -84,7 +86,15 @@ async function launch(z, sprint, capture) {
 }
 try {
   await page.goto(url, { waitUntil: 'networkidle' });
+  const loadedModule = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/src/main.js'));
   await page.reload({ waitUntil: 'networkidle' });
+  const mainBytes = await (await loadedModule).body();
+  assert.deepEqual(
+    mainBytes,
+    await readFile(new URL('../src/main.js', import.meta.url)),
+    'Reload serves the tested revision',
+  );
+  const mainSha256 = createHash('sha256').update(mainBytes).digest('hex');
   await wait(() => window.islandSnapshot?.().drawCalls > 0);
   assert.equal((await read()).mode, 'solo');
   await pic('entry');
@@ -116,7 +126,8 @@ try {
   await log('짧은 두 번째 도약 실패·안전 발판 복귀');
   await launch(-60.5, true, 'sprint');
   await wait(() => window.islandSnapshot().player.stage === 2);
-  await log('질주 도약 착지');
+  await page.getByText('개울을 건넜어요. 삼나무 사이로 난 길을 따라가세요.', { exact: true }).waitFor();
+  await log('질주 도약 착지·다음 숲길 안내');
   await walkTo(-107.6, { sprint: true });
   await launch(-109.14, true);
   await mode('hang');
@@ -164,6 +175,7 @@ try {
         browser: browser.version(),
         device: 'Chrome on macOS · keyboard / CDP Hangul key',
         viewport: [1440, 900],
+        mainSha256,
         observations,
         events,
         drawCalls,
