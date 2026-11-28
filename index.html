@@ -18,7 +18,7 @@
     </script>
   </head>
   <body class="in-hall">
-    <main id="island" aria-label="바람매듭 수련섬">
+    <main id="island" aria-label="바람매듭 수련섬" inert>
       <canvas id="world" tabindex="0" aria-label="바람마루 수련섬 게임 화면"></canvas>
       <div class="shade" aria-hidden="true"></div>
       <header class="topline">
@@ -130,8 +130,12 @@
         </form>
         <div id="sheet-body"></div>
       </dialog>
-      <div id="boot" role="status">청연당 문을 여는 중…</div>
     </main>
+    <div id="boot">
+      <img src="./assets/knot.svg" width="46" height="46" alt="" />
+      <span role="status">청연당 문을 여는 중…</span>
+      <button type="button" id="enter-early" hidden>먼저 들어가기</button>
+    </div>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

@@ -308,3 +308,29 @@
 .rite-actions button:disabled {
   opacity: 0.48;
 }
+#boot {
+  position: fixed;
+  inset: 0;
+  transform: none;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  color: #fff2d3;
+  font-weight: 650;
+  border-radius: 0;
+  background:
+    linear-gradient(#221b17d9, #231c18f5),
+    url('../assets/hall/hall-mural.jpg') center/cover,
+    #2c221c;
+}
+#enter-early {
+  border: 1px solid #d7bc8d70;
+  border-radius: 22px;
+  color: #f5e6cf;
+  background: #352a21d9;
+  padding: 9px 15px;
+  font-size: 13px;
+}
