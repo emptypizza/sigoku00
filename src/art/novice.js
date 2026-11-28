@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Facets, mixColor } from './mesh.js';
-import { LANDMARKS, SURFACES } from '../course.js';
+import { LANDMARKS, WORLD_SURFACES } from '../course.js';
 import { makeHead } from './novice-head.js';
 import { chantBeatAt } from '../practice.js';
 
@@ -655,7 +655,7 @@ export function poseAvatar(r, state, t = 0) {
     return;
   }
   r.shadow.rotation.z = 0;
-  const s = SURFACES.find((s) => inPolygon(s.polygon, state.x, state.z));
+  const s = WORLD_SURFACES.find((s) => inPolygon(s.polygon, state.x, state.z));
   r.shadow.visible = Boolean(s) && !hang && !climb;
   if (s) {
     const floor = s.heightAt(state.x, state.z),

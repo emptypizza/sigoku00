@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/addons/loaders/GLTFLoader.js';
-import { HALL_CUSHIONS } from './hall-layout.js';
+import { HALL_CUSHIONS, HALL_ORIGIN } from './hall-layout.js';
+import { addTempleGrounds, addTileRoof } from './temple-grounds.js';
 import {
   dancheongTexture,
   doorwayPlaque,
@@ -89,8 +90,7 @@ function shell(group, materials, batch) {
   floor.position.set(0, 0, -3.4);
   floor.scale.set(23.3, 17.2, 1);
   group.add(floor);
-  add(cube, stone, 0, -0.22, -3.4, 23.7, 0.42, 17.5);
-  add(cube, stone, 0, -0.36, 5.6, 6.7, 0.2, 1.0);
+  add(cube, stone, 0, -0.37, -3.4, 23.7, 0.72, 17.5);
   add(cube, wood, 0, 6.08, -3.62, 24, 0.2, 17.1);
   for (let x = -11.7; x <= 11.8; x += 0.34) add(cube, dark, x, 5.99, -3.65, 0.115, 0.14, 17);
   for (const z of [front, 0.05, -3.7, -7.48, back]) {
@@ -126,7 +126,8 @@ function shell(group, materials, batch) {
     block(paper, 0, 2.96, 0.089, width - 0.18, 2.75, 0.028);
     block(wine, 0, 0.86, 0.093, width - 0.17, 1.28, 0.033);
     block(red, 0, 0.85, 0.116, width - 0.4, 0.91, 0.035);
-    for (let i = 1; i <= 5; i++) block(wood, (i / 6 - 0.5) * (width - 0.17), 2.96, 0.132, 0.034, 2.77, 0.035);
+    for (let i = 1; i <= 5; i++)
+      block(wood, (i / 6 - 0.5) * (width - 0.17), 2.96, 0.132, 0.034, 2.77, 0.035);
     for (let i = 0; i < 9; i++) block(wood, 0, 1.59 + i * 0.345, 0.134, width - 0.17, 0.035, 0.034);
     block(jade, 0, 1.53, 0.14, width - 0.13, 0.055, 0.06);
     block(gold, 0, 1.47, 0.143, width - 0.15, 0.017, 0.034);
@@ -135,6 +136,7 @@ function shell(group, materials, batch) {
   }
   for (const x of [-9.98, -8.16, -6.34, -4.52, 4.52, 6.34, 8.16, 9.98]) {
     screen(x, front, 1.81, Math.PI);
+    screen(x, front + 0.015, 1.81);
     if (Math.abs(x) > 7.2) screen(x, back, 1.81);
   }
   for (const s of [-1, 1]) {
@@ -192,11 +194,15 @@ function shell(group, materials, batch) {
     add(cube, jade, 0, 6.05, z, 24.1, 0.14, 0.53);
   }
 
-  const sign = new THREE.Mesh(flat, painted(doorwayPlaque()));
+  const sign = new THREE.Mesh(flat, painted(doorwayPlaque('검은돌 포구')));
   sign.position.set(0, 4.9, front - 0.26);
   sign.scale.set(3.15, 0.77, 1);
   sign.rotation.y = Math.PI;
   group.add(sign);
+  const hallName = new THREE.Mesh(flat, painted(doorwayPlaque('청 연 당')));
+  hallName.position.set(0, 4.91, front + 0.264);
+  hallName.scale.set(3.23, 0.8, 1);
+  group.add(hallName);
   add(cube, dark, 0, 4.91, front, 3.34, 0.86, 0.46);
   return canvasPanel;
 }
@@ -249,7 +255,11 @@ function cushions(batch, materials) {
   const linen = clay(0xffffff),
     piping = clay(0x716b52),
     random = seededRandom(5018);
-  const contacts = new THREE.MeshBasicMaterial({ map: softContact(), transparent: true, depthWrite: false });
+  const contacts = new THREE.MeshBasicMaterial({
+    map: softContact(),
+    transparent: true,
+    depthWrite: false,
+  });
   const fabric = [0x7b8983, 0x89948c, 0x919185, 0x78867c, 0x8b958c, 0x909589];
   for (const { x, z } of HALL_CUSHIONS) {
     const tilt = (random() - 0.5) * 0.026,
@@ -394,104 +404,6 @@ function lamps(batch, m) {
   }
 }
 
-function courtyard(batch, m) {
-  const gravel = clay(0xb8a381),
-    slabs = clay(0xa89983),
-    pine = clay(0x345349),
-    pineTop = clay(0x526c5b);
-  const random = seededRandom(8221),
-    crown = new THREE.IcosahedronGeometry(1, 0);
-  batch.add(cube, gravel, 0, -0.72, 27, 89, 0.51, 47);
-  for (let i = 0; i < 13; i++) {
-    const z = 6.17 + i * 1.47;
-    for (let j = -1; j <= 1; j++)
-      batch.add(
-        cube,
-        slabs,
-        j * 1.16 + Math.sin(i * 0.45) * 0.76,
-        -0.44,
-        z,
-        1.11,
-        0.13,
-        1.38,
-        0,
-        (random() - 0.5) * 0.036,
-      );
-  }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 10; i++) {
-      const x = side * (7 + random() * 32),
-        z = 13 + random() * 29,
-        s = 0.81 + random() * 0.72;
-      batch.add(post, m.wood, x, 1.29 * s - 0.46, z, 0.18 * s, 2.9 * s, 0.18 * s, 0, 0, side * 0.09);
-      for (let j = 0; j < 4; j++) {
-        const angle = j * 1.94 + random() * 0.63;
-        const dx = Math.cos(angle) * 1.08 * s,
-          dz = Math.sin(angle) * 1.08 * s;
-        batch.add(
-          crown,
-          j % 2 ? pine : pineTop,
-          x + dx,
-          1.87 * s + j * s * 0.33,
-          z + dz,
-          1.65 * s,
-          0.73 * s,
-          1.58 * s,
-        );
-      }
-      batch.add(crown, pineTop, x, 3.44 * s, z, 1.22 * s, 0.79 * s, 1.26 * s);
-    }
-  }
-  // The open entrance looks over a low fieldstone wall and a pine-lined stone path.
-  const rocks = clay(0x848b79),
-    fern = clay(0x6a8065),
-    roof = clay(0x495759);
-  for (const side of [-1, 1]) {
-    const width = 13.3,
-      x = side * (3.05 + width / 2),
-      z = 23.6;
-    batch.add(cube, rocks, x, 0.04, z, width, 1.04, 0.54);
-    batch.add(cube, roof, x, 0.62, z, width + 0.18, 0.13, 0.75);
-    for (let i = 0; i < 32; i++) {
-      const rx = side * (3.13 + random() * (width - 0.2)),
-        ry = -0.22 + random() * 0.61;
-      batch.add(
-        crown,
-        m.stone,
-        rx,
-        ry,
-        z - 0.27,
-        0.27 + random() * 0.28,
-        0.15 + random() * 0.13,
-        0.17,
-        0,
-        random(),
-        0.2,
-      );
-    }
-    for (let i = 0; i < 30; i++) {
-      const rx = side * (4 + random() * 15),
-        rz = 7 + random() * 14,
-        size = random();
-      batch.add(
-        crown,
-        i % 4 ? fern : rocks,
-        rx,
-        -0.42 + size * 0.23,
-        rz,
-        0.24 + size * 0.73,
-        0.12 + size * 0.39,
-        0.22 + size * 0.6,
-      );
-    }
-  }
-  const hills = [clay(0x92a699), clay(0x6e8d80)];
-  for (let i = 0; i < 13; i++) {
-    const x = (i - 6) * 8;
-    batch.add(crown, hills[i % 2], x, -0.57, 47 + (i % 2) * 12, 12 + random() * 5, 4 + random() * 6, 8);
-  }
-}
-
 function temporaryFigures(parent, gold) {
   const forms = [];
   [
@@ -564,16 +476,9 @@ async function loadAltar(painting, altarGroup, fallback, status) {
 export function createHall(scene) {
   const group = new THREE.Group();
   group.name = '청연당';
+  group.position.set(HALL_ORIGIN.x, HALL_ORIGIN.y, HALL_ORIGIN.z);
+  group.rotation.y = Math.PI;
   scene.add(group);
-  scene.background = new THREE.Color(0xbccac1);
-  scene.fog = new THREE.Fog(0xc6c9b6, 17, 66);
-  const light = new THREE.HemisphereLight(0xfff7e7, 0xa69c89, 1.49);
-  const sun = new THREE.DirectionalLight(0xffedce, 1.7);
-  sun.position.set(4.4, 6.5, 4.5);
-  const bounce = new THREE.DirectionalLight(0xa6c2c4, 0.55);
-  bounce.position.set(-5.5, 4.2, -7.6);
-  group.add(light, sun, bounce);
-
   const m = {
     wine: clay(0x6b332a),
     red: clay(0x984935),
@@ -597,7 +502,8 @@ export function createHall(scene) {
   const { flames, smoke, statues } = altar(group, batching, m);
   cushions(batching, m);
   lamps(batching, m);
-  courtyard(batching, m);
+  addTileRoof(group);
+  addTempleGrounds(group, batching, m);
   batching.flush();
   const fallback = temporaryFigures(statues, m.gold);
   const status = (group.userData.hallAssets = { mural: false, buddha: false, bodhisattva: false });

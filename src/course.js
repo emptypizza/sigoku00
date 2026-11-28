@@ -1,3 +1,10 @@
+import {
+  COURTYARD_SPAWN,
+  COURTYARD_POLYGON,
+  HALL_ORIGIN,
+  hallFloorHeight,
+} from './art/hall-layout.js';
+
 // Distances are metres. The character position is the midpoint between their soles.
 // The ordered outlines are also consumed by the renderer to build the visible tops.
 export const MOTION = Object.freeze({
@@ -193,11 +200,91 @@ export const SURFACES = [
   ),
 ];
 
-const byId = new Map(SURFACES.map((item) => [item.id, item]));
+const rectangle = (halfWidth, back, front) => [
+  [-halfWidth, back],
+  [halfWidth, back],
+  [halfWidth, front],
+  [-halfWidth, front],
+];
+const courtyard = surface(
+  'courtyard',
+  'earth',
+  32.8,
+  14,
+  1,
+  1,
+  COURTYARD_POLYGON,
+  COURTYARD_SPAWN.z,
+);
+const steps = surface(
+  'temple-steps',
+  'stone',
+  32.8,
+  30.8,
+  HALL_ORIGIN.y,
+  1,
+  rectangle(3.3, 32.8, 30.8),
+  31.8,
+);
+const hallFloor = surface(
+  'temple-floor',
+  'wood',
+  50,
+  32.8,
+  HALL_ORIGIN.y,
+  HALL_ORIGIN.y,
+  rectangle(11.65, 50, 32.8),
+  36,
+);
+hallFloor.heightAt = hallFloorHeight;
+// The stair overlaps the low courtyard. Floor queries prefer its raised surface on the approach.
+export const WORLD_SURFACES = [...SURFACES, hallFloor, steps, courtyard];
+const byId = new Map(WORLD_SURFACES.map((item) => [item.id, item]));
+
+// Rectangles are in world space. The central bay is wholly open from the stair to the aisle.
+// The offering table and altar share a protected strip with the wall behind them.
+const hallWalls = [
+  [-11.3, -3.4, 33.87, 34.13],
+  [3.4, 11.3, 33.87, 34.13],
+  [-11.26, -11.0, 33.87, 49.39],
+  [11.0, 11.26, 33.87, 49.39],
+  [-11.26, 11.26, 49.11, 49.39],
+  [-4.66, 4.66, 45.08, 49.39],
+  [-1.18, 1.18, 43.515, 45.08],
+  [-5.09, -4.11, 28.21, 29.19],
+  [4.11, 5.09, 28.21, 29.19],
+  [3.08, 4.02, 18.32, 18.68],
+];
+
+function slideHallWalls(oldX, oldZ, x, z) {
+  if (Math.max(z, oldZ) < 17.7) return [x, z];
+  for (const [x1, x2, z1, z2] of hallWalls) {
+    const left = x1 - MOTION.radius,
+      right = x2 + MOTION.radius;
+    const front = z1 - MOTION.radius,
+      back = z2 + MOTION.radius;
+    if (oldZ > front && oldZ < back) {
+      if (oldX <= left && x > left) x = left;
+      else if (oldX >= right && x < right) x = right;
+    }
+    if (x > left && x < right) {
+      if (oldZ <= front && z > front) z = front;
+      else if (oldZ >= back && z < back) z = back;
+    }
+  }
+  return [x, z];
+}
+
+function areaAt(x, z) {
+  if (z <= 14) return 'island';
+  if (z >= 34 && z < 49.25 && Math.abs(x) < 11.12) return 'hall';
+  return 'courtyard';
+}
 const ledge = { x: 0, y: 6.54, z: -111, halfWidth: 1.68 };
 const seats = [-0.9, 0.9].map((x) => ({ x, y: byId.get('summit').heightAt(x, -176), z: -176 }));
 export const LANDMARKS = {
-  spawn: { x: 0, y: 1, z: 9 },
+  spawn: COURTYARD_SPAWN,
+  pier: { x: 0, y: 1, z: 9 },
   mentor: { x: -2, y: byId.get('harbor').heightAt(-2, -4), z: -4 },
   ledge,
   seats,
@@ -207,32 +294,37 @@ export const LANDMARKS = {
 function contains(polygon, x, z, slack = 0) {
   return polygon.every(([ax, az], i) => {
     const [bx, bz] = polygon[(i + 1) % polygon.length];
-    return (bx - ax) * (z - az) - (bz - az) * (x - ax) <= slack * Math.hypot(bx - ax, bz - az) + 1e-7;
+    return (
+      (bx - ax) * (z - az) - (bz - az) * (x - ax) <= slack * Math.hypot(bx - ax, bz - az) + 1e-7
+    );
   });
 }
 
 function floorAt(x, z, maxY) {
-  return SURFACES.find((s) => contains(s.polygon, x, z) && s.heightAt(x, z) <= maxY);
+  return WORLD_SURFACES.find((s) => contains(s.polygon, x, z) && s.heightAt(x, z) <= maxY);
 }
 
 function checkpointFor(surface) {
   return { x: 0, z: surface.safeZ, y: surface.heightAt(0, surface.safeZ), surfaceId: surface.id };
 }
 
-function spawnState() {
+function spawnState(atPier = false) {
+  const floor = atPier ? byId.get('pier') : courtyard;
   return {
-    ...LANDMARKS.spawn,
-    yaw: 0,
+    ...(atPier ? LANDMARKS.pier : LANDMARKS.spawn),
+    area: atPier ? 'island' : 'courtyard',
+    yaw: atPier ? 0 : Math.PI,
     mode: 'idle',
     stage: 0,
-    surfaceId: 'pier',
-    material: 'wood',
+    surfaceId: floor.id,
+    material: floor.material,
     phase: 0,
     breath: 0,
     cycles: 0,
     complete: false,
     falls: 0,
-    checkpoint: checkpointFor(SURFACES[0]),
+    checkpoint: checkpointFor(floor),
+    mat: null,
     seat: null,
   };
 }
@@ -251,7 +343,7 @@ export function createRunner() {
     launchedByJump = false;
 
   function restart() {
-    Object.assign(state, spawnState());
+    Object.assign(state, spawnState(true));
     vx = vz = vy = timer = 0;
     launchedFrom = null;
     launchedByJump = false;
@@ -260,9 +352,13 @@ export function createRunner() {
   function nearby() {
     if (state.mode === 'sit') return 'stand';
     if (!grounded(state.mode)) return null;
-    if (state.stage >= 3 && LANDMARKS.seats.some((p) => Math.hypot(state.x - p.x, state.z - p.z) <= 3.1))
+    if (
+      state.stage >= 3 &&
+      LANDMARKS.seats.some((p) => Math.hypot(state.x - p.x, state.z - p.z) <= 3.1)
+    )
       return 'sit';
-    if (Math.hypot(state.x - LANDMARKS.mentor.x, state.z - LANDMARKS.mentor.z) <= 3.2) return 'talk';
+    if (Math.hypot(state.x - LANDMARKS.mentor.x, state.z - LANDMARKS.mentor.z) <= 3.2)
+      return 'talk';
     return null;
   }
 
@@ -301,7 +397,7 @@ export function createRunner() {
       x: checkpoint.x,
       y: checkpoint.y,
       z: checkpoint.z,
-      yaw: 0,
+      yaw: checkpoint.z > 14 ? Math.PI : 0,
       mode: 'idle',
       phase: 0,
       falls: state.falls + 1,
@@ -383,8 +479,10 @@ export function createRunner() {
 
   // Resolve the horizontal capsule against tall faces even when the feet miss the top.
   function slideWalls(x, z, feet) {
-    for (const s of SURFACES) {
-      if (s.heightAt(x, z) <= feet + 0.08 || s.bottom >= feet + MOTION.height) continue;
+    for (const s of WORLD_SURFACES) {
+      // A soft cushion changes the contact height but is not the side of the room's foundation.
+      const sideHeight = s === hallFloor ? HALL_ORIGIN.y : s.heightAt(x, z);
+      if (sideHeight <= feet + 0.08 || s.bottom >= feet + MOTION.height) continue;
       if (!contains(s.polygon, x, z, MOTION.radius)) continue;
       let closest = -Infinity,
         nx = 0,
@@ -405,13 +503,12 @@ export function createRunner() {
       x += nx * (MOTION.radius - closest);
       z += nz * (MOTION.radius - closest);
     }
-    return [x, z];
+    return slideHallWalls(state.x, state.z, x, z);
   }
 
   function air(dt, events) {
-    const nextX = state.x + vx * dt,
-      nextZ = state.z + vz * dt;
     const nextY = state.y + vy * dt - 0.5 * MOTION.gravity * dt * dt;
+    const [nextX, nextZ] = slideHallWalls(state.x, state.z, state.x + vx * dt, state.z + vz * dt);
     vy -= MOTION.gravity * dt;
     if (tryGrab(nextX, nextZ, nextY, events)) return;
     const floor = vy <= 0 ? floorAt(nextX, nextZ, state.y + 0.005) : null;
@@ -490,6 +587,7 @@ export function createRunner() {
     while (remaining > 1e-7) {
       const slice = Math.min(remaining, MOTION.stepSeconds);
       substep(slice, input, jump, events);
+      state.area = areaAt(state.x, state.z);
       jump = false;
       remaining -= slice;
     }

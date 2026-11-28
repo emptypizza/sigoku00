@@ -1,4 +1,4 @@
-import { SURFACES, LANDMARKS } from './course.js';
+import { WORLD_SURFACES, LANDMARKS } from './course.js';
 
 export const locations = [
   ['검은돌 포구', 'BLACKSTONE HARBOR', '돌담 사이로 난 길을 따라 개울까지 걸어가세요.'],
@@ -17,7 +17,8 @@ export function taskOf(p) {
   if (p.mode === 'sit') return '멀리 포구를 바라보며 천천히 숨을 고르세요.';
   if (p.mode === 'hang' || p.mode === 'climb') return '양손으로 턱을 짚고 몸을 끌어올립니다.';
   if (p.stage === 1 && p.z < -48) return '도움닫기 후 질주 도약으로 넓은 틈을 건너세요.';
-  if (p.stage >= 2 && p.surfaceId === 'farBank') return '개울을 건넜어요. 삼나무 사이로 난 길을 따라가세요.';
+  if (p.stage >= 2 && p.surfaceId === 'farBank')
+    return '개울을 건넜어요. 삼나무 사이로 난 길을 따라가세요.';
   if (p.stage >= 3 && p.z < -110) return locations[3][2];
   return locations[locationOf(p)][2];
 }
@@ -44,7 +45,7 @@ export function miniMap(canvas) {
   base.width = base.height = size;
   const ctx = base.getContext('2d');
   function project(x, z) {
-    return [size * (0.49 + x / 220), size * (0.15 + (z + 183) / 265)];
+    return [size * (0.49 + x / 220), size * (0.12 + (z + 183) / 297)];
   }
   function path(points) {
     ctx.beginPath();
@@ -64,7 +65,10 @@ export function miniMap(canvas) {
       const a = (k * Math.PI) / 50,
         r =
           radius *
-          (1 + 0.13 * Math.sin(3 * a + 1.8) + 0.09 * Math.cos(a * 7 + 0.5) + 0.035 * Math.sin(12 * a));
+          (1 +
+            0.13 * Math.sin(3 * a + 1.8) +
+            0.09 * Math.cos(a * 7 + 0.5) +
+            0.035 * Math.sin(12 * a));
       pts.push([Math.cos(a) * r * 0.57 - 5, Math.sin(a) * r * 1.05 - 92]);
     }
     path(pts);
@@ -74,9 +78,9 @@ export function miniMap(canvas) {
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
-  for (const s of SURFACES) {
+  for (const s of WORLD_SURFACES) {
     path(s.polygon);
-    ctx.fillStyle = '#a59b75';
+    ctx.fillStyle = s.id === 'temple-floor' ? '#d09369' : '#a59b75';
     ctx.fill();
   }
   const dots = [LANDMARKS.spawn, { x: 0, z: -54 }, LANDMARKS.ledge, LANDMARKS.seats[0]].map((p) =>
