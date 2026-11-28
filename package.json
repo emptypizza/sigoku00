@@ -1,0 +1,10 @@
+{
+  "name": "windknot-island",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "solo": "node server.mjs --solo",
+    "test": "node --test tests/controller.test.mjs"
+  }
+}

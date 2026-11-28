@@ -1,0 +1,29 @@
+{
+  "reference": "47894b39e31218e00d9457ccb900a5a96bc2ba67",
+  "reports": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "browser": "158.0.8127.38",
+      "input": "CDP physical KeyW with key ㅈ, Space",
+      "activeStick": false,
+      "observedAirHeight": 0.4670536499999998,
+      "worldDistance": 3.399659999999952,
+      "ended": "idle"
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "browser": "158.0.8127.38",
+      "input": "CDP multi-touch IDs 1 and 2",
+      "activeStick": true,
+      "observedAirHeight": 0.47698364990185477,
+      "worldDistance": 3.5132199993071582,
+      "ended": "idle"
+    }
+  ]
+}

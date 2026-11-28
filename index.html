@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#202f30" />
+    <meta
+      name="description"
+      content="검은돌 포구에서 바람마루까지. 어린 동자승이 되어 섬의 첫 산책을 걸어 보세요."
+    />
+    <meta name="island-mode" content="solo" />
+    <title>바람매듭 · 바람마루 수련섬</title>
+    <link rel="icon" href="./assets/knot.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.min.js" } }
+    </script>
+  </head>
+  <body>
+    <main id="island" aria-label="바람매듭 수련섬">
+      <canvas id="world" tabindex="0" aria-label="바람마루 수련섬 게임 화면"></canvas>
+      <div class="shade" aria-hidden="true"></div>
+      <header class="topline">
+        <div class="brand">
+          <img src="./assets/knot.svg" width="48" height="48" alt="" />
+          <div>
+            <div class="wordmark">바람매듭</div>
+            <div class="brand-en" lang="en">WINDKNOT</div>
+          </div>
+        </div>
+        <div class="compass" aria-label="시점 방향">
+          <div id="bearings"></div>
+          <i></i>
+        </div>
+        <nav aria-label="수련 도구">
+          <button class="utility" id="sound" type="button" aria-label="소리 끄기" title="소리 끄기">
+            <span data-icon="sound"></span>
+          </button>
+          <button class="utility journal-open" id="journal-open" type="button" title="산책 수첩 (M)">
+            <span data-icon="book"></span><span>산책 수첩</span>
+          </button>
+        </nav>
+      </header>
+      <section class="place" aria-labelledby="place-title">
+        <div class="place-meta">
+          <span class="trail-stitch"></span><span>바람마루</span><b>／</b><span id="leg">첫 산책</span>
+        </div>
+        <h1 id="place-title">검은돌 포구</h1>
+        <div class="place-en" id="place-en" lang="en">BLACKSTONE HARBOR</div>
+        <p id="objective">돌담 사이로 난 길을 따라 개울까지 걸어가세요.</p>
+      </section>
+      <button id="map-open" class="map-open" title="산책 지도 보기" aria-label="산책 지도 보기">
+        <canvas id="map" width="264" height="264"></canvas>
+        <span class="map-n">N</span>
+        <span class="map-caption"
+          ><span data-icon="pin"></span><span id="elevation">해발 0 m</span></span
+        >
+      </button>
+      <footer>
+        <div class="keys-help">
+          <span><kbd>W A S D</kbd> 이동</span><span><kbd>Shift</kbd> 질주</span
+          ><span><kbd>Space</kbd> 도약</span><span><kbd>F</kbd> 행동</span
+          ><span class="look-help"><i data-icon="mouse"></i> 드래그로 둘러보기</span>
+        </div>
+        <div class="mode"><i></i><span id="presence">혼자 수련 중</span></div>
+      </footer>
+      <div class="touch-base" aria-hidden="true"><i></i></div>
+      <div id="stick" hidden><i></i></div>
+      <div class="touch-actions">
+        <button id="jump" class="jump" aria-label="점프">
+          <span data-icon="jump"></span><span>점프</span>
+        </button>
+      </div>
+      <button id="action" class="action" hidden><kbd>F</kbd> <span></span></button>
+      <div class="breathing" hidden><i></i><span id="breath-text"></span></div>
+      <div class="toast" id="notice" role="status"></div>
+      <div class="finish" hidden>
+        <button id="photo"><span data-icon="camera"></span>풍경 저장</button
+        ><button id="again"><span data-icon="again"></span>다시 걷기</button>
+      </div>
+      <dialog id="sheet">
+        <form method="dialog">
+          <button class="close" aria-label="닫기" title="닫기"><span data-icon="close"></span></button>
+        </form>
+        <div id="sheet-body"></div>
+      </dialog>
+      <div id="boot" role="status">섬을 여는 중…</div>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
