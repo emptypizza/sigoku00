@@ -201,10 +201,9 @@ el('sound').onclick = () => {
   canvas.focus();
 };
 el('journal-open').onclick = el('map-open').onclick = journal;
-sheet.addEventListener('close', () => {
-  input.reset();
-  canvas.focus();
-});
+// Opening the dialog already cleared the controls. Its deferred close event may
+// arrive after the first new movement key has been pressed on the canvas.
+sheet.addEventListener('close', () => canvas.focus());
 action.onclick = () => {
   audio.start();
   interact();
