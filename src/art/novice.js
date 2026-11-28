@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Facets, mixColor } from './mesh.js';
 import { LANDMARKS, SURFACES } from '../course.js';
 import { makeHead } from './novice-head.js';
+import { chantBeatAt } from '../practice.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const panel = 0x899b9f;
@@ -358,7 +359,191 @@ const inPolygon = (poly, x, z) =>
     return (bx - ax) * (z - az) - (bz - az) * (x - ax) < 0.015;
   });
 
+function prayerStrand(group) {
+  const beads = new Facets();
+  for (let i = 0; i < 20; i++) {
+    const a = (2 * Math.PI * i) / 20;
+    const x = 0.069 * Math.cos(a),
+      y = 0.114 * Math.sin(a);
+    const radius = i === 15 ? 0.027 : 0.018;
+    const color = i % 5 === 0 ? 0xdeaf68 : i % 2 ? 0x9b5835 : 0x784329;
+    beads.profile(
+      x,
+      y,
+      0,
+      [
+        [-radius, radius * 0.41, radius * 0.41],
+        [0, radius, radius],
+        [radius, radius * 0.41, radius * 0.41],
+      ],
+      7,
+      color,
+    );
+  }
+  beads.rod([0, -0.128, 0], [0, -0.163, 0.008], 0.009, 0.007, 0xa25b39);
+  beads.rod([0, -0.157, 0.008], [0, -0.203, 0.012], 0.009, 0.021, 0xb95e36);
+  return rigid(group, beads);
+}
+
+function moktakAndStick(group) {
+  const wood = new Facets();
+  wood.profile(
+    0,
+    0,
+    0,
+    [
+      [-0.068, 0.062, 0.049],
+      [-0.042, 0.107, 0.077],
+      [0.013, 0.12, 0.089],
+      [0.061, 0.096, 0.071],
+      [0.078, 0.047, 0.033],
+    ],
+    15,
+    (j, i) => mixColor(0x974b29, 0xc88043, (j + (i % 3)) / 8),
+  );
+  wood.quad(
+    [-0.087, 0.005, -0.065],
+    [-0.049, 0.001, -0.088],
+    [0, 0.002, -0.09],
+    [0, 0.012, -0.09],
+    0x4e2b21,
+  );
+  wood.quad(
+    [0, 0.002, -0.09],
+    [0.047, 0.001, -0.088],
+    [0.089, 0.007, -0.064],
+    [0, 0.012, -0.09],
+    0x4e2b21,
+  );
+  const handle = [
+    [-0.039, 0.058, 0],
+    [-0.046, 0.1, 0],
+    [-0.027, 0.126, 0],
+    [0.024, 0.126, 0],
+    [0.045, 0.098, 0],
+    [0.039, 0.058, 0],
+  ];
+  for (let i = 1; i < handle.length; i++)
+    wood.rod(handle[i - 1], handle[i], 0.014, 0.014, 0x9e623e);
+  const mallet = new Facets();
+  mallet.rod([0, 0, 0], [0, 0.205, 0], 0.014, 0.017, 0xb78550);
+  mallet.rod([0, 0.186, 0], [0, 0.228, 0], 0.026, 0.024, 0x6d4333);
+  return { wood: rigid(group, wood), stick: rigid(group, mallet) };
+}
+
+const easeRange = (from, to, value) => {
+  const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+
+function hallShadow(r, state, wide, deep, along = 0) {
+  r.shadow.visible = true;
+  r.shadow.position.set(
+    state.x - Math.sin(state.yaw || 0) * along,
+    state.y + 0.018,
+    state.z - Math.cos(state.yaw || 0) * along,
+  );
+  r.shadow.rotation.z = state.yaw || 0;
+  r.shadow.scale.set(wide, deep, 1);
+  r.shadow.material.opacity = 0.82;
+}
+
+function posePractice(r, state) {
+  const { group, torso, head } = r;
+  const bow = state.mode === 'bow',
+    pray = state.mode === 'pray',
+    chant = state.mode === 'chant';
+  const meditation = state.mode === 'meditate';
+  const p = Math.min(1, Math.max(0, state.phase || 0));
+  const kneel = bow ? easeRange(0.1, 0.32, p) * (1 - easeRange(0.78, 0.97, p)) : 1;
+  const fold = bow ? easeRange(0.28, 0.48, p) * (1 - easeRange(0.64, 0.81, p)) : 0;
+  const halfBow = bow ? Math.sin(Math.PI * easeRange(0, 0.25, p)) * 0.22 : 0;
+  const bead = pray ? Math.sin(Math.PI * p) : 0;
+  // Each of the six response beats follows the actual strike in the audio.
+  const beat = chantBeatAt(p);
+  const stickLift = chant && beat >= 0 && beat < 6 ? Math.sin(Math.PI * (beat % 1)) : 0.52;
+  const breath = meditation ? state.breath || 0 : 0;
+  const pitch =
+    -halfBow - fold * 1.53 - (pray ? 0.075 + bead * 0.045 : chant ? 0.05 - stickLift * 0.027 : 0);
+  const hipY = 0.72 - kneel * (meditation ? 0.43 : 0.422) + breath * 0.021;
+  const hipZ = meditation ? 0.02 : kneel * 0.085;
+  group.position.set(state.x, state.y, state.z);
+  group.rotation.y = state.yaw || 0;
+  torso.rotation.set(pitch, 0, 0);
+  torso.position.set(0, hipY, hipZ);
+  head.rotation.set(
+    meditation ? 0.012 : pray ? -0.093 : chant ? -0.047 - stickLift * 0.036 : -fold * 0.055,
+    0,
+    0,
+  );
+  r.tails.forEach((tail, i) => {
+    tail.rotation.x = -0.18 + fold * 1.22 - i * 0.16;
+    tail.rotation.z = 0.45 + i * 0.2;
+  });
+  if (pray && !r.beads) r.beads = prayerStrand(group);
+  if (chant && !r.moktak) r.moktak = moktakAndStick(group);
+  if (r.beads) {
+    r.beads.visible = pray;
+    r.beads.position.set(0.052 + bead * 0.025, hipY + 0.143 + bead * 0.018, -0.273);
+    r.beads.rotation.set(-0.11, 0.46 + bead * 0.25, 0.16 + bead * 0.13);
+  }
+  if (r.moktak) {
+    r.moktak.wood.visible = r.moktak.stick.visible = chant;
+    r.moktak.wood.position.set(-0.135, hipY + 0.11, -0.302);
+  }
+  for (const limb of r.limbs) {
+    const s = limb.s;
+    const hip = V(s * 0.122, hipY - 0.028, hipZ);
+    const knee = meditation
+      ? V(s * 0.345, 0.184, -0.145)
+      : V(s * 0.139, 0.438 - kneel * 0.317, -0.062 - kneel * 0.122);
+    const ankle = meditation
+      ? V(-s * 0.068, 0.106 + (s > 0 ? 0.03 : 0), -0.103 + s * 0.028)
+      : V(s * 0.14, 0.095 + kneel * 0.018, 0.005 + kneel * 0.293);
+    const shoulder = V(s * 0.239, hipY + 0.363 * Math.cos(pitch), hipZ + 0.363 * Math.sin(pitch));
+    let elbow, wrist;
+    if (bow) {
+      elbow = V(s * (0.265 + fold * 0.036), hipY + 0.12 - fold * 0.322, -0.03 - fold * 0.336);
+      wrist = V(s * (0.046 + fold * 0.238), hipY + 0.268 - fold * 0.486, -0.23 - fold * 0.276);
+    } else if (pray) {
+      elbow = V(s * 0.25, hipY + 0.11, -0.035);
+      wrist = V(
+        s * (0.041 + (s > 0 ? bead * 0.019 : 0)),
+        hipY + 0.26 + (s > 0 ? bead * 0.023 : 0),
+        -0.254,
+      );
+    } else if (chant) {
+      elbow = V(s * 0.262, hipY + 0.135 + (s > 0 ? stickLift * 0.055 : 0), -0.062);
+      wrist =
+        s < 0
+          ? V(-0.138, hipY + 0.213, -0.284)
+          : V(0.105, hipY + 0.204 + stickLift * 0.121, -0.282);
+      if (s > 0) {
+        const tip = V(-0.067 + stickLift * 0.106, hipY + 0.173 + stickLift * 0.354, -0.306);
+        bone(r.moktak.stick, wrist, tip);
+        r.moktak.stick.scale.y /= 0.228;
+      }
+    } else {
+      elbow = V(s * 0.271, hipY + 0.118, -0.053);
+      wrist = V(s * 0.035, hipY - 0.013 + s * 0.02, -0.21);
+    }
+    bone(limb.thigh, hip, knee);
+    bone(limb.shin, knee, ankle);
+    limb.foot.position.copy(ankle);
+    limb.foot.position.y -= 0.082;
+    limb.foot.rotation.set(0, meditation ? s * 1.38 : kneel * Math.PI * s * 0.85, 0);
+    bone(limb.sleeve, shoulder, elbow);
+    bone(limb.forearm, elbow, wrist);
+    limb.palm.position.copy(wrist);
+    limb.palm.rotation.x = meditation || chant ? 1.12 : fold * 1.5;
+  }
+  hallShadow(r, state, meditation ? 1.07 : 0.91, 0.74 + 0.65 * fold, fold * 0.16);
+}
+
 export function poseAvatar(r, state, t = 0) {
+  if (['bow', 'pray', 'chant', 'meditate'].includes(state.mode)) return posePractice(r, state);
+  if (r.beads) r.beads.visible = false;
+  if (r.moktak) r.moktak.wood.visible = r.moktak.stick.visible = false;
   const { group, torso, head } = r,
     mode = state.mode,
     sit = mode === 'sit',
@@ -465,6 +650,11 @@ export function poseAvatar(r, state, t = 0) {
     limb.palm.position.copy(wrist);
     limb.palm.rotation.x = hang || climb ? 1.15 : sit ? 0.32 : 0;
   }
+  if (state.area === 'hall') {
+    hallShadow(r, state, 0.93, 0.67);
+    return;
+  }
+  r.shadow.rotation.z = 0;
   const s = SURFACES.find((s) => inPolygon(s.polygon, state.x, state.z));
   r.shadow.visible = Boolean(s) && !hang && !climb;
   if (s) {

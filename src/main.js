@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { createRunner, LANDMARKS, SURFACES } from './course.js';
 import { createWorld, createAvatar, poseAvatar, disposeAvatar } from './world.js';
+import { createHall } from './art/hall.js';
+import { createTemple } from './temple.js';
+import { PRACTICES } from './practice.js';
+import { createPracticeAudio } from './practice-audio.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { connectIsland } from './shared.js';
@@ -14,9 +18,10 @@ const canvas = el('world'),
   boot = el('boot');
 const shared = document.querySelector('meta[name="island-mode"]').content === 'shared';
 const runner = createRunner(),
-  player = runner.state,
-  audio = createAudio();
-const scene = new THREE.Scene(),
+  audio = createAudio(),
+  practiceAudio = createPracticeAudio();
+const hallScene = new THREE.Scene(),
+  islandScene = new THREE.Scene(),
   camera = new THREE.PerspectiveCamera(54, 1, 0.07, 1000);
 const peers = new Map(),
   history = [];
@@ -29,14 +34,29 @@ try {
     powerPreference: 'high-performance',
   });
 } catch {
-  boot.innerHTML = '이 섬은 WebGL 2가 필요합니다.<br>브라우저의 그래픽 가속을 켜고 새로고침해 주세요.';
+  boot.innerHTML =
+    '이 섬은 WebGL 2가 필요합니다.<br>브라우저의 그래픽 가속을 켜고 새로고침해 주세요.';
   throw new Error('WebGL 2 unavailable');
 }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const appearance = crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? 'girl' : 'boy';
-player.appearance = appearance;
-const world = createWorld(scene),
-  local = createAvatar(scene, { variant: 'local', appearance });
+const hall = createHall(hallScene);
+const temple = createTemple({
+  reserve: (claim, order) => (shared ? network.mat(claim, order) : (order[0] ?? null)),
+  emit: ritualEvents,
+  announce,
+});
+let player = temple.state,
+  scene = hallScene,
+  world,
+  walked = false,
+  altarReady = false;
+hall.ready.then((ok) => {
+  altarReady = ok;
+});
+runner.state.area = 'island';
+temple.state.appearance = runner.state.appearance = appearance;
+const local = createAvatar(scene, { variant: 'local', appearance });
 const showMap = miniMap(el('map')),
   showCompass = compassDisplay(el('bearings'));
 let yaw = 0,
@@ -90,6 +110,34 @@ function openSheet(html) {
 }
 function journal() {
   if (sheet.open) return;
+  if (scene === hallScene) {
+    const totals = temple.practice.state.totals;
+    const rows = [
+      ['절하기', '합장하고 몸을 낮춰 두 손과 이마를 대고 일어납니다.', totals.bow + '배'],
+      ['기도하기', '합장한 뒤 마음속으로 발원하며 염주를 한 알씩 넘깁니다.', totals.pray + '알'],
+      [
+        '염불 외기',
+        '선창을 듣고 목탁 여섯 박에 맞춰 나무아미타불을 따라 외웁니다.',
+        totals.chant + '구절',
+      ],
+      [
+        '정좌 명상',
+        '허리를 세우고 손을 포갠 뒤 천천히 세 번 숨을 고릅니다.',
+        totals.meditate + '호흡',
+      ],
+    ];
+    openSheet(
+      '<h2>청연당 수행 수첩</h2><ol>' +
+        rows
+          .map(
+            ([name, help, count]) =>
+              '<li><b>' + name + '</b> · ' + count + '<small>' + help + '</small></li>',
+          )
+          .join('') +
+        '</ol><p>원하는 만큼 머물다 포구로 나가면 섬의 첫 산책이 이어집니다.</p>',
+    );
+    return;
+  }
   const current = locationOf(player),
     touch = matchMedia('(pointer:coarse)').matches;
   const items = locations
@@ -129,6 +177,14 @@ function stand() {
 }
 async function interact() {
   if (sheet.open || seatPending) return;
+  if (scene === hallScene) {
+    if (temple.practice.state.kind) temple.act();
+    else if (!temple.desired) {
+      if (temple.atDoor()) travel();
+      else choosePractice('bow');
+    }
+    return;
+  }
   const near = runner.nearby();
   if (near === 'talk') {
     openSheet(
@@ -184,19 +240,118 @@ const input = createInput({
   onAction: interact,
   onEscape: () => {
     if (sheet.open) sheet.close();
+    else if (scene === hallScene) endPractice();
     else stand();
   },
   onJournal: journal,
-  onGesture: () => audio.start(),
+  onGesture: startSound,
   onLook: (dx, dy) => {
     yaw -= dx * 0.006;
     tilt = THREE.MathUtils.clamp(tilt + dy * 0.006, -0.45, 0.78);
   },
 });
+const kinds = ['bow', 'pray', 'chant', 'meditate'];
+const riteIcons = ['bow', 'beads', 'moktak', 'meditate'];
+function startSound() {
+  audio.start();
+  if (scene === hallScene) practiceAudio.unlock();
+}
+function ritualEvents(events) {
+  if (!events?.length) return;
+  practiceAudio.handle(events, audio.muted);
+  for (const name of events) {
+    history.push({ name, t: Math.round(performance.now()), area: 'hall', mat: temple.state.mat });
+    if (history.length > 160) history.shift();
+  }
+}
+function choosePractice(kind) {
+  if (scene !== hallScene || sheet.open) return;
+  startSound();
+  input.reset();
+  temple.select(kind);
+  canvas.focus({ preventScroll: true });
+}
+function endPractice() {
+  if (!temple.desired && !temple.practice.state.kind) return;
+  temple.stop();
+  practiceAudio.stop();
+  input.reset();
+  canvas.focus({ preventScroll: true });
+}
+function travel() {
+  if (seatPending || sheet.open) return;
+  startSound();
+  if (scene === hallScene) {
+    endPractice();
+    practiceAudio.stop();
+    if (!world) world = createWorld(islandScene);
+    scene = islandScene;
+    player = runner.state;
+    setText(el('travel-label'), '청연당으로');
+    walked = true;
+  } else {
+    if (!['idle', 'walk', 'sprint', 'sit'].includes(player.mode)) {
+      announce('발이 땅에 닿으면 청연당으로 돌아갈 수 있어요.');
+      return;
+    }
+    if (player.mode === 'sit') stand();
+    temple.reset();
+    player = temple.state;
+    scene = hallScene;
+    setText(el('travel-label'), playerIsAtPier() ? '포구로 나가기' : '산책 계속하기');
+  }
+  scene.add(local.group, local.shadow);
+  input.reset();
+  yaw = tilt = seatMix = 0;
+  cameraSnap = true;
+  uiAction = undefined;
+  lastUi = '';
+  document.body.classList.toggle('in-hall', scene === hallScene);
+  document.body.classList.remove('performing', 'complete', 'seated');
+  el('notice').classList.remove('show');
+  paintUI();
+  canvas.focus({ preventScroll: true });
+}
+function playerIsAtPier() {
+  return runner.state.stage === 0 && runner.state.surfaceId === 'pier';
+}
+el('travel').onclick = travel;
+document
+  .querySelectorAll('[data-practice]')
+  .forEach((button) => (button.onclick = () => choosePractice(button.dataset.practice)));
+window.addEventListener('keydown', (event) => {
+  if (
+    scene !== hallScene ||
+    sheet.open ||
+    event.repeat ||
+    event.altKey ||
+    event.metaKey ||
+    event.ctrlKey
+  )
+    return;
+  const i = Number(event.key);
+  if (i >= 1 && i <= 4) {
+    event.preventDefault();
+    choosePractice(kinds[i - 1]);
+  }
+});
+el('practice-stop').onclick = endPractice;
+el('practice-next').onclick = () => {
+  startSound();
+  temple.act();
+  canvas.focus({ preventScroll: true });
+};
+el('chant-listen').onclick = () => {
+  startSound();
+  practiceAudio.toggleListening();
+  canvas.focus({ preventScroll: true });
+};
 mountIcons();
 updateSound();
+practiceAudio.setMuted(audio.muted);
 el('sound').onclick = () => {
   audio.toggle();
+  practiceAudio.setMuted(audio.muted);
   updateSound();
   canvas.focus();
 };
@@ -218,11 +373,18 @@ function receivePeers(states) {
     seen.add(s.id);
     if (!peers.has(s.id))
       peers.set(s.id, {
-        rig: createAvatar(scene, { variant: 'visitor', appearance: s.appearance }),
+        rig: createAvatar(s.area === 'hall' ? hallScene : islandScene, {
+          variant: 'visitor',
+          appearance: s.appearance,
+        }),
         draw: { ...s },
         target: s,
       });
     const peer = peers.get(s.id);
+    if (peer.target.area !== s.area) {
+      (s.area === 'hall' ? hallScene : islandScene).add(peer.rig.group, peer.rig.shadow);
+      Object.assign(peer.draw, s);
+    }
     peer.target = s;
   }
   for (const [id, peer] of peers)
@@ -238,7 +400,8 @@ if (shared) {
     onPeers: receivePeers,
     onStatus: (s) => setText(el('presence'), s),
     onDisconnect: () => {
-      if (player.seat !== null) runner.stand();
+      if (runner.state.seat !== null) runner.stand();
+      if (scene === hallScene) endPractice();
     },
   });
 }
@@ -246,6 +409,7 @@ function renderPeers(dt, t) {
   for (const peer of peers.values()) {
     const s = peer.target,
       d = peer.draw;
+    if (s.area !== player.area) continue;
     const snap =
       s.mode !== d.mode ||
       ['hang', 'climb', 'sit'].includes(s.mode) ||
@@ -259,6 +423,53 @@ function renderPeers(dt, t) {
   }
 }
 
+function hallCamera(dt) {
+  const active = Boolean(temple.practice.state.kind);
+  const side = player.x <= 0 ? -1 : 1;
+  seatMix += ((active ? 1 : 0) - seatMix) * (1 - Math.exp(-dt * 2.8));
+  const companion = [...peers.values()].find(
+    (p) =>
+      p.target.area === 'hall' &&
+      p.target.mat !== null &&
+      Math.hypot(p.target.x - player.x, p.target.z - player.z) < 5,
+  );
+  const ritualAngle = companion
+    ? 0.96
+    : { bow: 1.48, pray: 2.17, chant: 2.17, meditate: 1.42 }[player.mode] || 1.42;
+  const v = yaw + side * seatMix * ritualAngle;
+  const narrow = camera.aspect < 0.8;
+  const range = (narrow ? 3.4 : 3.95) - seatMix * (narrow ? 0.5 : 0.35);
+  const height = (narrow ? 2.14 : 2.28) - 0.58 * seatMix + Math.sin(tilt) * 1.85;
+  eye.set(
+    THREE.MathUtils.clamp(player.x + Math.sin(v) * range, -10.7, 10.7),
+    Math.max(0.45, height),
+    THREE.MathUtils.clamp(player.z + Math.cos(v) * range, -6.65, 6.43),
+  );
+  // Keep the lens inside the hall when a paper screen lies between the avatar and the camera.
+  if (eye.z > 3.64 && player.z < 3.64) {
+    const k = (3.64 - player.z) / (eye.z - player.z);
+    const wallX = player.x + k * (eye.x - player.x);
+    if (Math.abs(wallX) > 3.12) {
+      eye.x = wallX;
+      eye.z = 3.64;
+    }
+  }
+  let lead = 2.15 * (1 - seatMix) + 0.1 * seatMix;
+  if (Math.hypot(eye.x - player.x, eye.z - player.z) < 1.85) {
+    eye.x = player.x + (player.x > 0 ? -1 : 1) * 2.6;
+    lead = 0.22;
+  }
+  look.set(player.x - Math.sin(v) * lead, 1.53 - 0.91 * seatMix, player.z - Math.cos(v) * lead);
+  if (active && companion) {
+    look.x += (companion.target.x - player.x) * 0.22 * seatMix;
+    look.z += (companion.target.z - player.z) * 0.22 * seatMix;
+  }
+  const blend = cameraSnap ? 1 : 1 - Math.exp(-dt * 12);
+  camera.position.lerp(eye, blend);
+  focus.lerp(look, blend);
+  camera.lookAt(focus);
+  cameraSnap = false;
+}
 function cameraFollow(dt) {
   const desired = player.mode === 'sit' ? 1 : 0,
     a = 1 - Math.exp(-dt * 2);
@@ -299,7 +510,62 @@ function cameraFollow(dt) {
   showCompass(viewYaw);
   showMap(player, player.yaw);
 }
+function paintTemple() {
+  const kind = temple.practice.state.kind || temple.desired;
+  document.body.classList.toggle('performing', Boolean(kind));
+  setText(el('place-title'), '청연당');
+  setText(el('place-en'), 'CHEONGYEONDANG');
+  setText(el('leg'), '불당');
+  setText(
+    el('objective'),
+    kind ? '방석에 머무는 동안 마음을 가만히 살펴보세요.' : '방석에서 함께할 수행을 고르세요.',
+  );
+  setText(el('journal-open').lastElementChild, '수행 수첩');
+  el('journal-open').title = '수행 수첩 (M)';
+  el('practice-choices').hidden = Boolean(kind);
+  el('active-practice').hidden = !kind;
+  const door = !kind && temple.atDoor();
+  action.hidden = !door;
+  if (door)
+    setText(
+      action.querySelector('span'),
+      walked && !playerIsAtPier() ? '산책 계속하기' : '포구로 나가기',
+    );
+  if (!kind) return;
+  if (el('rite-icon').dataset.kind !== kind) {
+    el('rite-icon').innerHTML = icon(riteIcons[kinds.indexOf(kind)]);
+    el('rite-icon').dataset.kind = kind;
+  }
+  setText(el('rite-name'), PRACTICES[kind].title);
+  const view = temple.desired
+    ? { caption: '방석으로 가는 중…', instruction: '', counter: '', progress: 0 }
+    : temple.practice.view();
+  setText(el('rite-caption'), view.caption || '');
+  const phrase = el('chant-phrase');
+  phrase.hidden = kind !== 'chant' || Boolean(temple.desired) || view.syllable === -1;
+  if (!phrase.hidden)
+    [...phrase.children].forEach((letter, i) =>
+      letter.classList.toggle('lit', i === view.syllable),
+    );
+  const circle = el('breath-circle');
+  circle.hidden = kind !== 'meditate' || Boolean(temple.desired);
+  if (!circle.hidden)
+    circle.firstElementChild.style.transform = 'scale(' + (0.45 + 0.55 * view.progress) + ')';
+  el('chant-listen').disabled = kind === 'chant' && temple.practice.state.busy;
+  setText(el('rite-counter'), view.counter || '');
+  setText(el('rite-instruction'), view.instruction || '');
+  document.querySelector('.rite-progress i').style.transform =
+    'scaleX(' + Math.max(0, Math.min(1, view.progress || 0)) + ')';
+  el('practice-next').hidden = !view.action;
+  if (view.action) setText(el('practice-next'), view.action);
+  el('chant-listen').hidden = Boolean(temple.desired) || kind !== 'chant';
+  setText(el('chant-listen'), practiceAudio.listening ? '듣기 멈추기' : '법당 염불 듣기');
+  el('chant-listen').setAttribute('aria-pressed', String(practiceAudio.listening));
+}
 function paintUI() {
+  if (scene === hallScene) return paintTemple();
+  setText(el('journal-open').lastElementChild, '산책 수첩');
+  el('journal-open').title = '산책 수첩 (M)';
   const i = locationOf(player),
     task = taskOf(player),
     signature = [i, task, player.complete].join('|');
@@ -337,8 +603,10 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.1, (now - lastTime) / 1000));
   lastTime = now;
   const controls = sheet.open || seatPending ? {} : input.read(yaw);
-  const events = runner.step(dt, controls);
-  for (const name of events) {
+  const indoors = scene === hallScene;
+  const events = indoors ? temple.step(dt, controls) : runner.step(dt, controls);
+  if (indoors) ritualEvents(events);
+  for (const name of indoors ? [] : events) {
     history.push({
       name,
       t: Math.round(now),
@@ -357,9 +625,11 @@ function frame(now) {
   network?.post(player);
   renderPeers(dt, now / 1000);
   audio.update(player, events, now / 1000);
-  world.update(now / 1000, dt, player);
+  if (indoors) hall.update(now / 1000);
+  else world.update(now / 1000, dt, player);
   poseAvatar(local, player, now / 1000);
-  cameraFollow(dt);
+  if (indoors) hallCamera(dt);
+  else cameraFollow(dt);
   renderer.render(scene, camera);
   if (now - paintedAt > 70 || events.length || lastMode !== player.mode) {
     paintUI();
@@ -380,8 +650,13 @@ window.islandSnapshot = () =>
   structuredClone({
     mode: shared ? 'shared' : 'solo',
     player,
-    nearby: runner.nearby(),
-    peers: [...peers.values()].map((p) => ({ ...p.draw, contacts: contacts(p.rig) })),
+    nearby: scene === hallScene ? (temple.atDoor() ? 'door' : 'practice') : runner.nearby(),
+    practice: temple.practice.state,
+    altarReady,
+    contacts: contacts(local),
+    peers: [...peers.values()]
+      .filter((p) => p.target.area === player.area)
+      .map((p) => ({ ...p.draw, contacts: contacts(p.rig) })),
     events: history,
     drawCalls: renderer.info.render.calls,
     triangles: renderer.info.render.triangles,

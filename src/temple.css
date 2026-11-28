@@ -1,0 +1,310 @@
+.travel {
+  padding: 0 14px;
+}
+.hall-panel,
+.hall-help {
+  display: none;
+}
+.in-hall .shade {
+  background:
+    linear-gradient(0deg, #1c110ce8, rgba(30, 19, 12, 0.12) 30%, transparent 56%, #1f100b40),
+    linear-gradient(30deg, #180e0d66, transparent 37%);
+}
+.in-hall .compass,
+.in-hall .map-open,
+.in-hall .touch-actions,
+.in-hall .keys-help,
+.in-hall .finish,
+.in-hall .breathing {
+  display: none;
+}
+.in-hall .hall-help {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #e3d5b9;
+}
+.hall-help kbd {
+  font: 11px var(--mono);
+  border: 1px solid #e0caa176;
+  padding: 3px 5px;
+  border-radius: 3px;
+  margin-left: 8px;
+}
+.hall-help kbd:first-child {
+  margin: 0;
+}
+.in-hall .place {
+  max-width: 34vw;
+}
+.in-hall .utility {
+  background: #2f221de0;
+  border-color: #ceb58b6b;
+}
+.in-hall .hall-panel {
+  position: absolute;
+  display: block;
+  right: var(--pad);
+  bottom: clamp(89px, 11vh, 132px);
+  width: min(436px, 47vw);
+}
+.practice-choices {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px;
+  background: #251c17ec;
+  border: 1px solid #d9ba8b84;
+  border-radius: 12px;
+  box-shadow: 0 5px 30px #1d110f4d;
+  backdrop-filter: blur(12px);
+}
+.practice-choices button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  padding: 12px 4px 10px;
+  font-size: 15px;
+  font-weight: 650;
+  color: #fff4d8;
+  border-radius: 6px;
+}
+.practice-choices button:hover,
+.practice-choices button:focus-visible {
+  background: #a978493f;
+}
+.practice-choices button svg,
+#rite-icon svg {
+  width: 28px;
+  height: 28px;
+  color: #eac891;
+  display: block;
+}
+.practice-choices button kbd {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font: 9px var(--mono);
+  color: #bea88c;
+}
+#active-practice {
+  background: #291f19ed;
+  border: 1px solid #d9ba8b78;
+  border-radius: 10px;
+  padding: 15px 19px;
+  box-shadow: 0 6px 26px #1e13103d;
+}
+.rite-heading,
+.rite-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rite-heading strong {
+  font: 700 19px var(--serif);
+  letter-spacing: -0.025em;
+}
+#rite-counter {
+  margin-left: auto;
+  font-size: 13px;
+  color: #e7c890;
+}
+#rite-caption {
+  margin: 9px 0 8px;
+  font-size: 15px;
+  color: #fff1d5;
+}
+#rite-instruction {
+  margin: 7px 0 10px;
+  font-size: 12px;
+  color: #dbcab4;
+}
+.rite-progress {
+  height: 2px;
+  background: #74624c70;
+}
+.rite-progress i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #e9b672;
+  transform: scaleX(0);
+  transform-origin: 0;
+}
+.rite-actions {
+  flex-wrap: wrap;
+}
+.rite-actions button {
+  min-height: 36px;
+  border: 1px solid #bfa58075;
+  border-radius: 5px;
+  background: transparent;
+  color: #f6e5c8;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.rite-actions #practice-next {
+  color: #2f2118;
+  background: #e9c997;
+  border-color: #eac997;
+  font-weight: 700;
+}
+.rite-actions #practice-stop {
+  margin-left: auto;
+}
+.rite-actions button:hover {
+  filter: brightness(1.13);
+  border-color: #fff0cc;
+}
+@media (pointer: coarse) {
+  .in-hall .hall-help,
+  .practice-choices kbd {
+    display: none;
+  }
+  .rite-actions button {
+    min-height: 42px;
+  }
+}
+@media (max-width: 650px) {
+  .travel {
+    padding: 0 9px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .in-hall .hall-panel {
+    width: auto;
+    left: var(--pad);
+    right: var(--pad);
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  .in-hall .place {
+    max-width: 85vw;
+    bottom: 124px;
+  }
+  .in-hall .place h1 {
+    font-size: 34px;
+  }
+  .in-hall .touch-base {
+    width: 48px;
+    height: 48px;
+    left: auto;
+    right: var(--pad);
+    bottom: 122px;
+  }
+  .in-hall.performing .place,
+  .in-hall.performing .touch-base {
+    display: none;
+  }
+  .practice-choices button {
+    font-size: 13px;
+    padding: 9px 0 7px;
+    gap: 4px;
+  }
+  .practice-choices button svg {
+    width: 24px;
+    height: 24px;
+  }
+  .in-hall .action {
+    bottom: 209px;
+  }
+  .in-hall .mode {
+    display: flex;
+  }
+  .in-hall .hall-help {
+    display: none;
+  }
+}
+@media (max-height: 530px) and (min-width: 640px) {
+  .in-hall .hall-panel {
+    width: 36vw;
+    right: 15px;
+    bottom: 14px;
+  }
+  .in-hall .place {
+    left: 105px;
+    bottom: 18px;
+    max-width: 36vw;
+  }
+  .practice-choices button {
+    font-size: 12px;
+    padding: 5px 0;
+    gap: 3px;
+  }
+  .practice-choices button svg {
+    width: 23px;
+    height: 23px;
+  }
+  #active-practice {
+    padding: 9px 11px;
+  }
+  #rite-caption {
+    font-size: 12px;
+    margin: 4px 0 6px;
+  }
+  #rite-instruction {
+    font-size: 11px;
+    margin: 4px 0 6px;
+  }
+  .rite-actions button {
+    min-height: 32px;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .rite-heading strong {
+    font-size: 16px;
+  }
+  .rite-heading svg {
+    height: 21px !important;
+    width: 21px !important;
+  }
+  .in-hall .action {
+    right: 15px;
+    bottom: 96px;
+  }
+  .in-hall footer {
+    top: 51px;
+  }
+}
+@media (pointer: fine) and (max-width: 650px) {
+  .in-hall footer {
+    bottom: auto;
+    top: 65px;
+    left: auto;
+  }
+}
+#chant-phrase {
+  display: flex;
+  gap: 0.38em;
+  margin: 6px 0;
+}
+#chant-phrase i {
+  font: 700 20px var(--serif);
+  color: #c0a98d;
+}
+#chant-phrase .lit {
+  color: #ffe0a4;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#breath-circle {
+  width: 25px;
+  height: 25px;
+  border: 1px solid #c3ae88;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+#breath-circle i {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #debf8e;
+  box-shadow: 0 0 7px #f1ca8d66;
+}
+.rite-actions button:disabled {
+  opacity: 0.48;
+}

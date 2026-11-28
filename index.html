@@ -6,17 +6,18 @@
     <meta name="theme-color" content="#202f30" />
     <meta
       name="description"
-      content="검은돌 포구에서 바람마루까지. 어린 동자승이 되어 섬의 첫 산책을 걸어 보세요."
+      content="청연당에서 절을 하고, 염주를 넘기고, 숨을 고르세요. 어린 동자승의 산책은 바람마루까지 이어집니다."
     />
     <meta name="island-mode" content="solo" />
     <title>바람매듭 · 바람마루 수련섬</title>
     <link rel="icon" href="./assets/knot.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./src/temple.css" />
     <script type="importmap">
       { "imports": { "three": "./vendor/three.module.min.js" } }
     </script>
   </head>
-  <body>
+  <body class="in-hall">
     <main id="island" aria-label="바람매듭 수련섬">
       <canvas id="world" tabindex="0" aria-label="바람마루 수련섬 게임 화면"></canvas>
       <div class="shade" aria-hidden="true"></div>
@@ -33,21 +34,63 @@
           <i></i>
         </div>
         <nav aria-label="수련 도구">
+          <button class="utility travel" id="travel" type="button">
+            <span data-icon="door"></span><span id="travel-label">포구로 나가기</span>
+          </button>
           <button class="utility" id="sound" type="button" aria-label="소리 끄기" title="소리 끄기">
             <span data-icon="sound"></span>
           </button>
-          <button class="utility journal-open" id="journal-open" type="button" title="산책 수첩 (M)">
+          <button
+            class="utility journal-open"
+            id="journal-open"
+            type="button"
+            title="산책 수첩 (M)"
+          >
             <span data-icon="book"></span><span>산책 수첩</span>
           </button>
         </nav>
       </header>
       <section class="place" aria-labelledby="place-title">
         <div class="place-meta">
-          <span class="trail-stitch"></span><span>바람마루</span><b>／</b><span id="leg">첫 산책</span>
+          <span class="trail-stitch"></span><span>바람마루</span><b>／</b><span id="leg">불당</span>
         </div>
-        <h1 id="place-title">검은돌 포구</h1>
-        <div class="place-en" id="place-en" lang="en">BLACKSTONE HARBOR</div>
-        <p id="objective">돌담 사이로 난 길을 따라 개울까지 걸어가세요.</p>
+        <h1 id="place-title">청연당</h1>
+        <div class="place-en" id="place-en" lang="en">CHEONGYEONDANG</div>
+        <p id="objective">방석에서 함께할 수행을 고르세요.</p>
+      </section>
+      <section class="hall-panel" id="hall-panel" aria-label="불당 수행">
+        <div id="practice-choices" class="practice-choices" aria-label="수행 고르기">
+          <button data-practice="bow">
+            <span data-icon="bow"></span><span>절하기</span><kbd>1</kbd>
+          </button>
+          <button data-practice="pray">
+            <span data-icon="beads"></span><span>기도하기</span><kbd>2</kbd>
+          </button>
+          <button data-practice="chant">
+            <span data-icon="moktak"></span><span>염불 외기</span><kbd>3</kbd>
+          </button>
+          <button data-practice="meditate">
+            <span data-icon="meditate"></span><span>정좌 명상</span><kbd>4</kbd>
+          </button>
+        </div>
+        <div id="active-practice" hidden>
+          <div class="rite-heading">
+            <span id="rite-icon"></span><strong id="rite-name"></strong
+            ><span id="breath-circle" aria-hidden="true" hidden><i></i></span
+            ><span id="rite-counter"></span>
+          </div>
+          <p id="rite-caption"></p>
+          <div id="chant-phrase" aria-hidden="true" hidden>
+            <i>나</i><i>무</i><i>아</i><i>미</i><i>타</i><i>불</i>
+          </div>
+          <div class="rite-progress" aria-hidden="true"><i></i></div>
+          <p id="rite-instruction"></p>
+          <div class="rite-actions">
+            <button id="practice-next">계속</button
+            ><button id="chant-listen" hidden>법당 염불 듣기</button
+            ><button id="practice-stop">일어나기</button>
+          </div>
+        </div>
       </section>
       <button id="map-open" class="map-open" title="산책 지도 보기" aria-label="산책 지도 보기">
         <canvas id="map" width="264" height="264"></canvas>
@@ -57,6 +100,7 @@
         >
       </button>
       <footer>
+        <div class="hall-help"><kbd>W A S D</kbd> 이동 <kbd>1–4</kbd> 수행 <kbd>F</kbd> 행동</div>
         <div class="keys-help">
           <span><kbd>W A S D</kbd> 이동</span><span><kbd>Shift</kbd> 질주</span
           ><span><kbd>Space</kbd> 도약</span><span><kbd>F</kbd> 행동</span
@@ -80,11 +124,13 @@
       </div>
       <dialog id="sheet">
         <form method="dialog">
-          <button class="close" aria-label="닫기" title="닫기"><span data-icon="close"></span></button>
+          <button class="close" aria-label="닫기" title="닫기">
+            <span data-icon="close"></span>
+          </button>
         </form>
         <div id="sheet-body"></div>
       </dialog>
-      <div id="boot" role="status">섬을 여는 중…</div>
+      <div id="boot" role="status">청연당 문을 여는 중…</div>
     </main>
     <script type="module" src="./src/main.js"></script>
   </body>
