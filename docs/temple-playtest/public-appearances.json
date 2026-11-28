@@ -1,0 +1,44 @@
+{
+  "url": "https://emptypizza.github.io/sigoku00/",
+  "revision": "db69567",
+  "testedAt": "2026-11-28T05:44:56.172Z",
+  "browser": "158.0.8127.38",
+  "reloads": 1,
+  "assignments": [
+    "boy",
+    "girl"
+  ],
+  "portraits": [
+    {
+      "appearance": "boy",
+      "image": "public-hall-boy-portrait.jpg",
+      "visibleDetailsKo": "짧은 갈색 앞머리와 드러난 귀. 한 배를 마친 뒤 합장.",
+      "area": "hall",
+      "mode": "bow",
+      "count": 1,
+      "mat": 2,
+      "viewAngleRadians": -2.722,
+      "actions": [
+        "ArrowUp to altar-side cushion row",
+        "1 to complete one bow",
+        "mouse drag to view face"
+      ]
+    },
+    {
+      "appearance": "girl",
+      "image": "public-hall-girl-portrait.jpg",
+      "visibleDetailsKo": "묶어 올린 머리와 양 볼 옆의 긴 옆머리. 한 배를 마친 뒤 합장.",
+      "area": "hall",
+      "mode": "bow",
+      "count": 1,
+      "mat": 2,
+      "viewAngleRadians": -2.722,
+      "actions": [
+        "ArrowUp to altar-side cushion row",
+        "1 to complete one bow",
+        "mouse drag to view face"
+      ]
+    }
+  ],
+  "mainSha256": "e2d7d510fa70df02925c55f3d4c829e8316d9283e7907111a2130f5029db8d54"
+}

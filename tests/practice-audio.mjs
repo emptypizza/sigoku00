@@ -1,7 +1,15 @@
 // Measure the hall's final sound mix without using a microphone or speakers.
 import assert from 'node:assert/strict';
+import { writeFile } from 'node:fs/promises';
 const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = process.argv[2] || 'http://127.0.0.1:4181/sigoku00/';
+
+const report = {
+  url,
+  testedAt: new Date().toISOString(),
+  measurement: 'Peak absolute deviation from 128 in 8-bit time-domain output of the hall final mix',
+  browsers: [],
+};
 
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {});
@@ -57,27 +65,30 @@ for (const engine of [chromium, webkit]) {
     await page.waitForFunction(() => window.practiceSound.peaks.listening > 0);
     await page.locator('#sound').click();
     await page.waitForTimeout(400);
-    assert.equal(
-      await page.evaluate(() => window.practiceSound.now),
-      0,
-      'mute silences the recording',
-    );
+    const mutedPeak = await page.evaluate(() => window.practiceSound.now);
+    assert.equal(mutedPeak, 0, 'mute silences the recording');
     await page.locator('#sound').click();
     await page.waitForFunction(() => window.practiceSound.now > 0);
     await page.locator('#practice-stop').click();
     await page.waitForTimeout(400);
-    assert.equal(
-      await page.evaluate(() => window.practiceSound.now),
-      0,
-      'leaving stops the recording',
-    );
-    console.log(engine.name(), {
-      peaks: phrase.peaks,
-      strikes: phrase.strikes,
-      mute: 'silent',
-      exit: 'silent',
-    });
+    const after = await page.evaluate(() => window.practiceSound);
+    assert.equal(after.now, 0, 'leaving stops the recording');
+    const observation = {
+      engine: engine.name(),
+      version: browser.version(),
+      leadPeak: phrase.peaks.lead,
+      responsePeak: phrase.peaks.response,
+      moktakStrikes: phrase.strikes,
+      fullRecordingPeak: after.peaks.listening,
+      mutedPeak,
+      resumedAfterUnmute: true,
+      exitPeak: after.now,
+    };
+    report.browsers.push(observation);
+    console.log(observation);
   } finally {
     await browser.close();
   }
 }
+
+if (process.argv[3]) await writeFile(process.argv[3], JSON.stringify(report, null, 2) + '\n');

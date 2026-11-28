@@ -1,0 +1,330 @@
+{
+  "url": "http://127.0.0.1:4192/",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "errors": [],
+  "checks": [
+    {
+      "check": "두 브라우저 입장과 외형 일치",
+      "chrome": "158.0.8127.38",
+      "webkit": "26.5",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "chromeAppearance": "boy",
+      "webkitAppearance": "girl",
+      "webkitEntries": 1
+    },
+    {
+      "check": "WebKit에서 Chrome 수련생 관찰",
+      "sprint": {
+        "id": "1fdf476f-87f5-47ea-acca-24a6e608fc35",
+        "appearance": "boy",
+        "area": "island",
+        "mat": null,
+        "x": 0,
+        "y": 3.7999941102373476,
+        "z": -102.02449806879739,
+        "yaw": 0,
+        "mode": "sprint",
+        "phase": 0,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 2,
+        "surfaceId": "wallRun",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": -0.265,
+              "y": 4.736839237716468,
+              "z": -102.35108049634782
+            },
+            "foot": {
+              "x": -0.128,
+              "y": 3.7969941102373475,
+              "z": -101.83102729451697
+            }
+          },
+          {
+            "palm": {
+              "x": 0.265,
+              "y": 4.742935478131787,
+              "z": -102.09791564124696
+            },
+            "foot": {
+              "x": 0.128,
+              "y": 3.9136700869360093,
+              "z": -102.20196884307781
+            }
+          }
+        ]
+      },
+      "jump": {
+        "id": "1fdf476f-87f5-47ea-acca-24a6e608fc35",
+        "appearance": "boy",
+        "area": "island",
+        "mat": null,
+        "x": 0,
+        "y": 4.0009172149999745,
+        "z": -109.15018999999646,
+        "yaw": 0,
+        "mode": "jump",
+        "phase": 0,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 2,
+        "surfaceId": "wallRun",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": -0.52,
+              "y": 5.200917214999975,
+              "z": -109.18218999999645
+            },
+            "foot": {
+              "x": -0.15,
+              "y": 4.0779172149999745,
+              "z": -108.86018999999645
+            }
+          },
+          {
+            "palm": {
+              "x": 0.52,
+              "y": 5.200917214999975,
+              "z": -109.18218999999645
+            },
+            "foot": {
+              "x": 0.15,
+              "y": 4.227917214999975,
+              "z": -109.14018999999645
+            }
+          }
+        ]
+      },
+      "hang": {
+        "id": "1fdf476f-87f5-47ea-acca-24a6e608fc35",
+        "appearance": "boy",
+        "area": "island",
+        "mat": null,
+        "x": 0,
+        "y": 4.890000000000001,
+        "z": -110.73,
+        "yaw": 0,
+        "mode": "hang",
+        "phase": 0,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 2,
+        "surfaceId": "wallRun",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": -0.253,
+              "y": 6.556,
+              "z": -111.017
+            },
+            "foot": {
+              "x": -0.152,
+              "y": 4.912000000000001,
+              "z": -110.696
+            }
+          },
+          {
+            "palm": {
+              "x": 0.253,
+              "y": 6.556,
+              "z": -111.017
+            },
+            "foot": {
+              "x": 0.152,
+              "y": 4.912000000000001,
+              "z": -110.696
+            }
+          }
+        ]
+      },
+      "climb": {
+        "id": "1fdf476f-87f5-47ea-acca-24a6e608fc35",
+        "appearance": "boy",
+        "area": "island",
+        "mat": null,
+        "x": 0,
+        "y": 5.293153881050498,
+        "z": -110.73,
+        "yaw": 0,
+        "mode": "climb",
+        "phase": 0.2672955974842768,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 2,
+        "surfaceId": "wallRun",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": -0.253,
+              "y": 6.556,
+              "z": -111.017
+            },
+            "foot": {
+              "x": -0.152,
+              "y": 5.397045082970389,
+              "z": -110.60666414336012
+            }
+          },
+          {
+            "palm": {
+              "x": 0.253,
+              "y": 6.556,
+              "z": -111.017
+            },
+            "foot": {
+              "x": 0.152,
+              "y": 5.575716796250152,
+              "z": -110.60666414336012
+            }
+          }
+        ]
+      },
+      "top": {
+        "id": "1fdf476f-87f5-47ea-acca-24a6e608fc35",
+        "appearance": "boy",
+        "area": "island",
+        "mat": null,
+        "x": 0,
+        "y": 6.54,
+        "z": -111.72,
+        "yaw": 0,
+        "mode": "idle",
+        "phase": 1,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 3,
+        "surfaceId": "ledge",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": -0.265,
+              "y": 7.224282452157533,
+              "z": -111.776
+            },
+            "foot": {
+              "x": -0.128,
+              "y": 6.537,
+              "z": -111.712
+            }
+          },
+          {
+            "palm": {
+              "x": 0.265,
+              "y": 7.22056643642762,
+              "z": -111.776
+            },
+            "foot": {
+              "x": 0.128,
+              "y": 6.537,
+              "z": -111.712
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "두 자리와 원격 호흡",
+      "seatA": 0,
+      "seatB": 1,
+      "xA": -0.9,
+      "xB": 0.9,
+      "inhale": 0.6650865782072356,
+      "exhale": 0.39794723316872455
+    },
+    {
+      "check": "기립·추락·재시작 때 다른 사람의 호흡 유지",
+      "bBeforeFall": {
+        "x": 0.9,
+        "y": 13.64,
+        "z": -176,
+        "yaw": 3.141592653589793,
+        "mode": "sit",
+        "stage": 3,
+        "surfaceId": "summit",
+        "material": "stone",
+        "phase": 0.9732142857142932,
+        "breath": 0.0070644907408781155,
+        "cycles": 0,
+        "complete": false,
+        "falls": 0,
+        "checkpoint": {
+          "x": 0,
+          "z": -174,
+          "y": 13.58,
+          "surfaceId": "summit"
+        },
+        "seat": 1,
+        "area": "island",
+        "appearance": "girl"
+      },
+      "bAfterFall": {
+        "x": 0.9,
+        "y": 13.64,
+        "z": -176,
+        "yaw": 3.141592653589793,
+        "mode": "sit",
+        "stage": 3,
+        "surfaceId": "summit",
+        "material": "stone",
+        "phase": 0.5657142857143049,
+        "breath": 0.9579814966940591,
+        "cycles": 1,
+        "complete": false,
+        "falls": 0,
+        "checkpoint": {
+          "x": 0,
+          "z": -174,
+          "y": 13.58,
+          "surfaceId": "summit"
+        },
+        "seat": 1,
+        "area": "island",
+        "appearance": "girl"
+      },
+      "bAfterRestart": {
+        "x": 0.9,
+        "y": 13.64,
+        "z": -176,
+        "yaw": 3.141592653589793,
+        "mode": "sit",
+        "stage": 3,
+        "surfaceId": "summit",
+        "material": "stone",
+        "phase": 0.5835714285714475,
+        "breath": 0.9326382183639432,
+        "cycles": 1,
+        "complete": false,
+        "falls": 0,
+        "checkpoint": {
+          "x": 0,
+          "z": -174,
+          "y": 13.58,
+          "surfaceId": "summit"
+        },
+        "seat": 1,
+        "area": "island",
+        "appearance": "girl"
+      },
+      "finalCycles": 3
+    },
+    {
+      "check": "연결 종료 뒤 좌석 재사용",
+      "leftSeat": 0,
+      "reusedSeat": 0
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "url": "https://emptypizza.github.io/sigoku00/",
+  "browser": "158.0.8127.38",
+  "observations": [
+    {
+      "heldBuddhaMesh": false,
+      "playerArea": "hall",
+      "artReadyAfterLoad": true,
+      "earlyEntry": false
+    },
+    {
+      "heldBuddhaMesh": true,
+      "playerArea": "hall",
+      "artReadyAfterLoad": true,
+      "earlyEntry": true
+    }
+  ]
+}

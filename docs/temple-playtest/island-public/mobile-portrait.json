@@ -1,0 +1,160 @@
+{
+  "url": "https://emptypizza.github.io/sigoku00/",
+  "orientation": "portrait",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "deviceScaleFactor": 1,
+  "browser": "158.0.8127.38",
+  "input": "Headless Google Chrome on macOS, CDP simultaneous touch points and touchscreen.tap, no game-state writes",
+  "entrySha256": "e2d7d510fa70df02925c55f3d4c829e8316d9283e7907111a2130f5029db8d54",
+  "navigationSha256": "e9fd11a73b144f80e664c711c9c6f5ab7aae5aca7c5c93eb07eef1e1ab1bfb20",
+  "farBankHint": "개울을 건넜어요. 삼나무 사이로 난 길을 따라가세요.",
+  "appearance": "girl",
+  "entryAppearances": [
+    "boy",
+    "boy",
+    "girl"
+  ],
+  "distinctHitBoxes": {
+    "jump": {
+      "x": 304,
+      "y": 746,
+      "width": 62,
+      "height": 62
+    },
+    "action": {
+      "x": 289.875,
+      "y": 706,
+      "width": 84.125,
+      "height": 37
+    }
+  },
+  "touchAudit": [
+    {
+      "active": 2,
+      "target": "jump"
+    },
+    {
+      "active": 2,
+      "target": "jump"
+    },
+    {
+      "active": 2,
+      "target": "jump"
+    }
+  ],
+  "apiRequests": [],
+  "errors": [],
+  "trail": [
+    {
+      "action": "entry",
+      "seconds": 0.5,
+      "mode": "idle",
+      "stage": 0,
+      "surface": "pier",
+      "x": 0,
+      "y": 1,
+      "z": 9,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "right-thumb orbit and restored heading",
+      "seconds": 4.1,
+      "mode": "idle",
+      "stage": 0,
+      "surface": "pier",
+      "x": 0,
+      "y": 1,
+      "z": 9,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "touchcancel cleared the stick",
+      "seconds": 4.6,
+      "mode": "idle",
+      "stage": 0,
+      "surface": "pier",
+      "x": 0,
+      "y": 1,
+      "z": 8.32,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "spoke with the harbor mentor",
+      "seconds": 15.9,
+      "mode": "idle",
+      "stage": 0,
+      "surface": "harbor",
+      "x": 0,
+      "y": 1.17,
+      "z": -3.87,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "normal jump landed with hands released",
+      "seconds": 56.7,
+      "mode": "idle",
+      "stage": 1,
+      "surface": "steppingStone",
+      "x": 0,
+      "y": 2.4,
+      "z": -49.4,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "sprint jump landed with hands released",
+      "seconds": 60.5,
+      "mode": "idle",
+      "stage": 2,
+      "surface": "farBank",
+      "x": 0,
+      "y": 2.42,
+      "z": -64.59,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "ledge caught",
+      "seconds": 98.8,
+      "mode": "hang",
+      "stage": 2,
+      "surface": "wallRun",
+      "x": 0,
+      "y": 4.89,
+      "z": -110.73,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "climbed onto lip",
+      "seconds": 100.8,
+      "mode": "idle",
+      "stage": 3,
+      "surface": "ledge",
+      "x": 0,
+      "y": 6.54,
+      "z": -111.72,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "three breaths complete",
+      "seconds": 187.5,
+      "mode": "sit",
+      "stage": 4,
+      "surface": "summit",
+      "x": 0.9,
+      "y": 13.64,
+      "z": -176,
+      "breathCycles": 3,
+      "complete": true
+    }
+  ]
+}

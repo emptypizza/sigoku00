@@ -1,0 +1,139 @@
+{
+  "url": "http://127.0.0.1:4181/sigoku00/",
+  "scenario": "solo",
+  "engines": {
+    "chrome": "158.0.8127.38"
+  },
+  "testedAt": "2026-11-28T05:45:28.720Z",
+  "altarReadyAtEntry": true,
+  "seconds": 95,
+  "observations": [
+    {
+      "profile": "keyboard",
+      "action": "한 배를 마치고 다시 한 배",
+      "bows": 2
+    },
+    {
+      "profile": "touch",
+      "action": "한 배를 마치고 다시 한 배",
+      "bows": 2
+    },
+    {
+      "profile": "keyboard",
+      "action": "염주 108알 한 바퀴",
+      "counter": "염주 108 / 108알 · 1바퀴"
+    },
+    {
+      "profile": "keyboard",
+      "action": "녹음 재생·정지, 선창 뒤 염불 한 구절",
+      "recording": {
+        "duration": 119.36925,
+        "loop": true,
+        "peak": 0.21780624985694885,
+        "seconds": 0.2560000000000002,
+        "running": true,
+        "ended": false
+      },
+      "letters": [
+        "나",
+        "무",
+        "아",
+        "미",
+        "타",
+        "불"
+      ],
+      "leaderSeconds": 2.4,
+      "strikes": 6,
+      "phrases": 1
+    },
+    {
+      "profile": "touch",
+      "action": "염주 108알 한 바퀴",
+      "counter": "염주 108 / 108알 · 1바퀴"
+    },
+    {
+      "profile": "touch",
+      "action": "녹음 재생·정지, 선창 뒤 염불 한 구절",
+      "recording": {
+        "duration": 119.36925,
+        "loop": true,
+        "peak": 0.21780624985694885,
+        "seconds": 0.2560000000000002,
+        "running": true,
+        "ended": false
+      },
+      "letters": [
+        "나",
+        "무",
+        "아",
+        "미",
+        "타",
+        "불"
+      ],
+      "leaderSeconds": 2.4,
+      "strikes": 6,
+      "phrases": 1
+    },
+    {
+      "profile": "keyboard",
+      "action": "정좌하고 세 호흡",
+      "breaths": 3
+    },
+    {
+      "profile": "keyboard",
+      "action": "섬에 나갔다 청연당으로 돌아옴",
+      "appearance": "boy",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "totals": {
+        "bow": 2,
+        "pray": 108,
+        "chant": 1,
+        "meditate": 3
+      },
+      "modules": {
+        "src/main.js": "e2d7d510fa70df02925c55f3d4c829e8316d9283e7907111a2130f5029db8d54",
+        "src/art/hall.js": "80c55f1ae3ed31fecfbbb6da41f67af1efdbb5237435aaf8573bafad63d9e677",
+        "src/practice.js": "10a33f1cd7e603bba223a4466681dfd372d512c022e1d0baf6518064a5339cf1",
+        "src/practice-audio.js": "81224b40755fc79213c6c4e9008f68eed0a21d15d3c4ce36f103efacc32b1ffc",
+        "src/art/novice.js": "97cc2d8b33746253ad608146ad24e8a9db37bf5aeef5dc9091e261c712cf54d4"
+      },
+      "trustedTouches": 0,
+      "trustedKeys": 134,
+      "apiRequests": []
+    },
+    {
+      "profile": "touch",
+      "action": "정좌하고 세 호흡",
+      "breaths": 3
+    },
+    {
+      "profile": "touch",
+      "action": "섬에 나갔다 청연당으로 돌아옴",
+      "appearance": "girl",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "totals": {
+        "bow": 2,
+        "pray": 108,
+        "chant": 1,
+        "meditate": 3
+      },
+      "modules": {
+        "src/main.js": "e2d7d510fa70df02925c55f3d4c829e8316d9283e7907111a2130f5029db8d54",
+        "src/art/hall.js": "80c55f1ae3ed31fecfbbb6da41f67af1efdbb5237435aaf8573bafad63d9e677",
+        "src/practice.js": "10a33f1cd7e603bba223a4466681dfd372d512c022e1d0baf6518064a5339cf1",
+        "src/practice-audio.js": "81224b40755fc79213c6c4e9008f68eed0a21d15d3c4ce36f103efacc32b1ffc",
+        "src/art/novice.js": "97cc2d8b33746253ad608146ad24e8a9db37bf5aeef5dc9091e261c712cf54d4"
+      },
+      "trustedTouches": 122,
+      "trustedKeys": 0,
+      "apiRequests": []
+    }
+  ],
+  "errors": []
+}

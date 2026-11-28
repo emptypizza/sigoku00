@@ -1,0 +1,48 @@
+{
+  "url": "http://127.0.0.1:4194/",
+  "scenario": "shared",
+  "engines": {
+    "chrome": "158.0.8127.38",
+    "webkit": "26.5"
+  },
+  "testedAt": "2026-11-28T05:44:08.160Z",
+  "altarReadyAtEntry": true,
+  "seconds": 14,
+  "observations": [
+    {
+      "profile": "shared",
+      "action": "동시 수행과 서로 다른 방석",
+      "chromeMat": 21,
+      "webkitMat": 20,
+      "received": [
+        "bow",
+        "pray"
+      ],
+      "peerBeads": 1,
+      "remotePalmY": {
+        "lowered": 0.31122596402204783,
+        "raised": 1.1280000000000001
+      }
+    },
+    {
+      "profile": "shared",
+      "action": "상대 염불 진행과 명상 호흡 수신",
+      "received": [
+        "chant",
+        "meditate"
+      ]
+    },
+    {
+      "profile": "shared",
+      "action": "퇴장 시 상대 숨김과 돌아온 방석 재사용",
+      "mat": 21,
+      "api": [
+        "events",
+        "join",
+        "mat",
+        "move"
+      ]
+    }
+  ],
+  "errors": []
+}

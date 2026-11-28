@@ -1,0 +1,29 @@
+{
+  "url": "http://127.0.0.1:4181/sigoku00/",
+  "testedAt": "2026-11-28T05:39:46.088Z",
+  "measurement": "Peak absolute deviation from 128 in 8-bit time-domain output of the hall final mix",
+  "browsers": [
+    {
+      "engine": "chromium",
+      "version": "158.0.8127.38",
+      "leadPeak": 28,
+      "responsePeak": 26,
+      "moktakStrikes": 6,
+      "fullRecordingPeak": 1,
+      "mutedPeak": 0,
+      "resumedAfterUnmute": true,
+      "exitPeak": 0
+    },
+    {
+      "engine": "webkit",
+      "version": "26.5",
+      "leadPeak": 28,
+      "responsePeak": 26,
+      "moktakStrikes": 6,
+      "fullRecordingPeak": 1,
+      "mutedPeak": 0,
+      "resumedAfterUnmute": true,
+      "exitPeak": 0
+    }
+  ]
+}
