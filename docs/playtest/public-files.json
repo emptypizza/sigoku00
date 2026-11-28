@@ -1,0 +1,139 @@
+{
+  "url": "https://emptypizza.github.io/sigoku00/",
+  "source": "5c09b8a21cd97869d323be01accbc0e699875d6c",
+  "pages": "1728907ddf6cafd9830216a8453ee68195e13c78",
+  "files": [
+    {
+      "path": "index.html",
+      "status": 200,
+      "bytes": 4135,
+      "sha256": "72d1bdb389fc4977c455d5e88bced01e36c2d389af13e394e2b087a7a81eddd8"
+    },
+    {
+      "path": "style.css",
+      "status": 200,
+      "bytes": 13349,
+      "sha256": "e4e69bd4cc9fd17ec8a03a86b22ac5f55b8efefa0f372ace275097a4d0f5ca06"
+    },
+    {
+      "path": "assets/NanumMyeongjo-OFL.txt",
+      "status": 200,
+      "bytes": 4457,
+      "sha256": "a06fb4706bd70da776e78c0df4fc08e49f12e604668d1da26abd689661e2ba4d"
+    },
+    {
+      "path": "assets/knot.svg",
+      "status": 200,
+      "bytes": 457,
+      "sha256": "a66a85c4da380b8705d97dcd0bcca84d4317498a9d0c32af083c1e4ca5b2815f"
+    },
+    {
+      "path": "assets/location.ttf",
+      "status": 200,
+      "bytes": 25004,
+      "sha256": "f76dec3ea718126fa11df85c18adeaf3290bd02b1d4f30ed69018f9483474839"
+    },
+    {
+      "path": "src/art/atmosphere.js",
+      "status": 200,
+      "bytes": 7608,
+      "sha256": "048c3607d71a1c0718c931327c47d1f972b9994c99b24ede7744995a7cca22a1"
+    },
+    {
+      "path": "src/art/cloth.js",
+      "status": 200,
+      "bytes": 4263,
+      "sha256": "c6f34515834e6686d643572cfcb2fcde26b88c6b15fd53d96fd8439d424876ac"
+    },
+    {
+      "path": "src/art/island.js",
+      "status": 200,
+      "bytes": 27607,
+      "sha256": "8e4f7bd85d4e17245f9000e89f653dfde59e1843b7368af7ba35fdaeb33c5491"
+    },
+    {
+      "path": "src/art/mesh.js",
+      "status": 200,
+      "bytes": 3205,
+      "sha256": "7db6b51cb8033e8d70ac4e977f30cfa16982b53a47c92f6de6d905e185d9318d"
+    },
+    {
+      "path": "src/art/novice-head.js",
+      "status": 200,
+      "bytes": 6318,
+      "sha256": "c5480a66a0056c012d90330b03f5c07883e402918acc12037468fc3618a9f5d1"
+    },
+    {
+      "path": "src/art/novice.js",
+      "status": 200,
+      "bytes": 15117,
+      "sha256": "511ac10dec0bb740c1af1db3f235d5aaf9dde39c24413a315fd150b40553ea7b"
+    },
+    {
+      "path": "src/audio.js",
+      "status": 200,
+      "bytes": 3894,
+      "sha256": "526406a9b72b158125b3f0e2644a6719873c068b47e1089de36fcc2aca1cd147"
+    },
+    {
+      "path": "src/course.js",
+      "status": 200,
+      "bytes": 12195,
+      "sha256": "1d74b07e4a3b7efda2685ed6a8794d2ea86586153c1fa21b6049bd41f3f4aeb2"
+    },
+    {
+      "path": "src/icons.js",
+      "status": 200,
+      "bytes": 1011,
+      "sha256": "7ff4b4ff3f3fba7f6210200b396f2186399de7b99a9662b7b8ee29671d4a92c4"
+    },
+    {
+      "path": "src/input.js",
+      "status": 200,
+      "bytes": 4902,
+      "sha256": "7365d2852014f96a9e2453aed82f8194bccf9890577043bef3f34feb19199baf"
+    },
+    {
+      "path": "src/main.js",
+      "status": 200,
+      "bytes": 12934,
+      "sha256": "0ca52cda869a1cca24d1a855c859d90bca97708e9afa4cb2df3d8670c7de53c2"
+    },
+    {
+      "path": "src/navigation.js",
+      "status": 200,
+      "bytes": 4456,
+      "sha256": "e9fd11a73b144f80e664c711c9c6f5ab7aae5aca7c5c93eb07eef1e1ab1bfb20"
+    },
+    {
+      "path": "src/shared.js",
+      "status": 200,
+      "bytes": 2825,
+      "sha256": "a8ace2e8c6c07e20e617188599d29221482295ef7ff24237c345aa23b080721d"
+    },
+    {
+      "path": "src/world.js",
+      "status": 200,
+      "bytes": 789,
+      "sha256": "7a4c622d4072110bada7cb79ed28a949112b4323264b964d9c8772208a1bbec1"
+    },
+    {
+      "path": "vendor/THREE-LICENSE.txt",
+      "status": 200,
+      "bytes": 1081,
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+    },
+    {
+      "path": "vendor/three.core.min.js",
+      "status": 200,
+      "bytes": 381124,
+      "sha256": "61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de"
+    },
+    {
+      "path": "vendor/three.module.min.js",
+      "status": 200,
+      "bytes": 338908,
+      "sha256": "e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6"
+    }
+  ]
+}

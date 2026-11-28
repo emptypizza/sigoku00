@@ -1,6 +1,7 @@
 // Run with Playwright installed and Chrome available. The optional PLAYWRIGHT_MODULE
 // environment variable can point to the index.mjs of a system-installed Playwright.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
@@ -17,6 +18,13 @@ async function completeInOrientation(name, viewport) {
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   const errors = [], apiRequests = [], trail = [], entryAppearances = [];
+  const sourceDigests = new Map();
+  page.on('response', res => {
+    const filename = new URL(res.url()).pathname.split('/').pop();
+    if (['main.js','navigation.js'].includes(filename) && res.ok()) {
+      sourceDigests.set(filename, res.body().then(bytes => createHash('sha256').update(bytes).digest('hex')));
+    }
+  });
   page.on('pageerror', e => errors.push(String(e)));
   page.on('request', req => { if (/\/api\//.test(new URL(req.url()).pathname)) apiRequests.push(req.url()); });
 
@@ -102,6 +110,11 @@ async function completeInOrientation(name, viewport) {
       if (attempt < 19) await page.reload();
     }
     assert.equal(entryAppearances.at(-1), wantedAppearance);
+    const entrySha256 = await sourceDigests.get('main.js');
+    const navigationSha256 = await sourceDigests.get('navigation.js');
+    assert.ok(entrySha256 && navigationSha256, 'the browser received its game and guidance modules');
+    if (process.env.EXPECTED_ENTRY_SHA256) assert.equal(entrySha256, process.env.EXPECTED_ENTRY_SHA256);
+    if (process.env.EXPECTED_NAV_SHA256) assert.equal(navigationSha256, process.env.EXPECTED_NAV_SHA256);
     elapsedFrom = performance.now();
     assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
     await mark('entry');
@@ -153,6 +166,8 @@ async function completeInOrientation(name, viewport) {
     }
     await atStage(2);
     await isMode('idle');
+    const farBankHint = await page.locator('#objective').innerText();
+    assert.match(farBankHint, /개울을 건넜어요/);
     await mark('sprint jump landed with hands released');
 
     if (name === 'portrait') {
@@ -189,7 +204,7 @@ async function completeInOrientation(name, viewport) {
     assert.deepEqual(errors, []);
     const result = { url, orientation: name, viewport, deviceScaleFactor: 1, browser: browser.version(),
       input: 'Headless Google Chrome on macOS, CDP simultaneous touch points and touchscreen.tap, no game-state writes',
-      appearance: wantedAppearance, entryAppearances, distinctHitBoxes: { jump: b, action: a }, touchAudit, apiRequests, errors, trail };
+      entrySha256, navigationSha256, farBankHint, appearance: wantedAppearance, entryAppearances, distinctHitBoxes: { jump: b, action: a }, touchAudit, apiRequests, errors, trail };
     await writeFile(path.join(directory, `mobile-${name}.json`), JSON.stringify(result,null,2) + '\n');
   } catch (error) {
     console.error(name, 'snapshot on failure', await player().catch(() => null), errors);

@@ -1,0 +1,143 @@
+{
+  "url": "http://127.0.0.1:4181/sigoku00/",
+  "orientation": "landscape",
+  "viewport": {
+    "width": 844,
+    "height": 390
+  },
+  "deviceScaleFactor": 1,
+  "browser": "158.0.8127.38",
+  "input": "Headless Google Chrome on macOS, CDP simultaneous touch points and touchscreen.tap, no game-state writes",
+  "appearance": "boy",
+  "entryAppearances": [
+    "boy"
+  ],
+  "distinctHitBoxes": {
+    "jump": {
+      "x": 758,
+      "y": 312,
+      "width": 62,
+      "height": 62
+    },
+    "action": {
+      "x": 743.875,
+      "y": 262,
+      "width": 84.125,
+      "height": 37
+    }
+  },
+  "touchAudit": [
+    {
+      "active": 2,
+      "target": "jump"
+    },
+    {
+      "active": 2,
+      "target": "jump"
+    },
+    {
+      "active": 2,
+      "target": "jump"
+    }
+  ],
+  "apiRequests": [],
+  "errors": [],
+  "trail": [
+    {
+      "action": "entry",
+      "seconds": 0,
+      "mode": "idle",
+      "stage": 0,
+      "surface": "pier",
+      "x": 0,
+      "y": 1,
+      "z": 9,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "right-thumb orbit and restored heading",
+      "seconds": 1.6,
+      "mode": "idle",
+      "stage": 0,
+      "surface": "pier",
+      "x": 0,
+      "y": 1,
+      "z": 9,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "touchcancel cleared the stick",
+      "seconds": 2,
+      "mode": "idle",
+      "stage": 0,
+      "surface": "pier",
+      "x": 0,
+      "y": 1,
+      "z": 8.39,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "normal jump landed with hands released",
+      "seconds": 17.4,
+      "mode": "idle",
+      "stage": 1,
+      "surface": "steppingStone",
+      "x": 0,
+      "y": 2.4,
+      "z": -49.37,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "sprint jump landed with hands released",
+      "seconds": 21.2,
+      "mode": "idle",
+      "stage": 2,
+      "surface": "farBank",
+      "x": 0,
+      "y": 2.42,
+      "z": -64.56,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "ledge caught",
+      "seconds": 32.6,
+      "mode": "hang",
+      "stage": 2,
+      "surface": "wallRun",
+      "x": 0,
+      "y": 4.89,
+      "z": -110.73,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "climbed onto lip",
+      "seconds": 34.7,
+      "mode": "idle",
+      "stage": 3,
+      "surface": "ledge",
+      "x": 0,
+      "y": 6.54,
+      "z": -111.72,
+      "breathCycles": 0,
+      "complete": false
+    },
+    {
+      "action": "three breaths complete",
+      "seconds": 67.4,
+      "mode": "sit",
+      "stage": 4,
+      "surface": "summit",
+      "x": 0.9,
+      "y": 13.64,
+      "z": -176,
+      "breathCycles": 3,
+      "complete": true
+    }
+  ]
+}

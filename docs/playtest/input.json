@@ -1,0 +1,10 @@
+{
+  "url": "https://emptypizza.github.io/sigoku00/",
+  "browser": "158.0.8127.38",
+  "condition": "macOS headed Chrome, Korean key value and physical keyboard code via CDP",
+  "mixedLayoutKeyUp": "idle",
+  "mixedKeyStopZ": 8.876745000000001,
+  "actualTabBlur": "idle on return, did not move for 250ms",
+  "tabBlurStopZ": 8.849190000000002,
+  "repeatedSpaceJumpCount": 1
+}

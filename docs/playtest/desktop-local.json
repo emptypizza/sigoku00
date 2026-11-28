@@ -1,0 +1,262 @@
+{
+  "url": "http://127.0.0.1:4181/sigoku00/",
+  "browser": "158.0.8127.38",
+  "device": "Chrome on macOS · keyboard / CDP Hangul key",
+  "viewport": [
+    1440,
+    900
+  ],
+  "observations": [
+    {
+      "label": "새 세션에서 새로고침 후 입장",
+      "seconds": 1.36,
+      "mode": "idle",
+      "stage": 0,
+      "x": 0,
+      "y": 1,
+      "z": 9,
+      "surface": "pier",
+      "falls": 0,
+      "cycles": 0
+    },
+    {
+      "label": "한글 전진·선배 대화·Space로 닫기",
+      "seconds": 8.74,
+      "mode": "idle",
+      "stage": 0,
+      "x": 0,
+      "y": 1.143,
+      "z": -3.127,
+      "surface": "harbor",
+      "falls": 0,
+      "cycles": 0
+    },
+    {
+      "label": "첫 일반 도약·공중 관성·착지 정지",
+      "seconds": 21.37,
+      "mode": "idle",
+      "stage": 1,
+      "x": 0,
+      "y": 2.4,
+      "z": -49.35,
+      "surface": "steppingStone",
+      "falls": 0,
+      "cycles": 0
+    },
+    {
+      "label": "짧은 두 번째 도약 실패·안전 발판 복귀",
+      "seconds": 29.65,
+      "mode": "idle",
+      "stage": 1,
+      "x": 0,
+      "y": 2.4,
+      "z": -56.4,
+      "surface": "steppingStone",
+      "falls": 1,
+      "cycles": 0
+    },
+    {
+      "label": "질주 도약 착지",
+      "seconds": 31.63,
+      "mode": "idle",
+      "stage": 2,
+      "x": 0,
+      "y": 2.416,
+      "z": -64.432,
+      "surface": "farBank",
+      "falls": 1,
+      "cycles": 0
+    },
+    {
+      "label": "정면에서 두 손으로 턱을 잡아 올라섬",
+      "seconds": 45.06,
+      "mode": "idle",
+      "stage": 3,
+      "x": 0,
+      "y": 6.54,
+      "z": -111.72,
+      "surface": "ledge",
+      "falls": 1,
+      "cycles": 0
+    },
+    {
+      "label": "첫 호흡 후 중도 기립",
+      "seconds": 66.42,
+      "mode": "idle",
+      "stage": 3,
+      "x": -0.9,
+      "y": 13.64,
+      "z": -176,
+      "surface": "summit",
+      "falls": 1,
+      "cycles": 0
+    },
+    {
+      "label": "다시 앉아 세 호흡 완주",
+      "seconds": 83.23,
+      "mode": "sit",
+      "stage": 4,
+      "x": -0.9,
+      "y": 13.64,
+      "z": -176,
+      "surface": "summit",
+      "falls": 1,
+      "cycles": 3
+    },
+    {
+      "label": "PNG 저장·포구 재시작",
+      "seconds": 83.5,
+      "mode": "idle",
+      "stage": 0,
+      "x": 0,
+      "y": 1,
+      "z": 9,
+      "surface": "pier",
+      "falls": 0,
+      "cycles": 0
+    }
+  ],
+  "events": [
+    {
+      "name": "jump",
+      "t": 19601,
+      "x": 0,
+      "y": 2.5013372400000025,
+      "z": -47.782559999999734,
+      "stage": 0
+    },
+    {
+      "name": "land",
+      "t": 20551,
+      "x": 0,
+      "y": 2.4,
+      "z": -49.3500049999999,
+      "stage": 1
+    },
+    {
+      "name": "jump",
+      "t": 27584,
+      "x": 0,
+      "y": 2.501958860000013,
+      "z": -60.73467500000117,
+      "stage": 1
+    },
+    {
+      "name": "fall",
+      "t": 28868,
+      "x": 0,
+      "y": -0.458935065000033,
+      "z": -62.8521200000014,
+      "stage": 1
+    },
+    {
+      "name": "respawn",
+      "t": 28968,
+      "x": 0,
+      "y": 2.4,
+      "z": -56.4,
+      "stage": 1
+    },
+    {
+      "name": "jump",
+      "t": 30001,
+      "x": 0,
+      "y": 2.501958860000013,
+      "z": -60.584459999999794,
+      "stage": 1
+    },
+    {
+      "name": "land",
+      "t": 30951,
+      "x": 0,
+      "y": 2.415900546448075,
+      "z": -64.43195999999955,
+      "stage": 2
+    },
+    {
+      "name": "jump",
+      "t": 42017,
+      "x": 0,
+      "y": 3.9025622149999815,
+      "z": -109.25047499999692,
+      "stage": 2
+    },
+    {
+      "name": "hang",
+      "t": 42334,
+      "x": 0,
+      "y": 4.890000000000001,
+      "z": -110.73,
+      "stage": 2
+    },
+    {
+      "name": "climb",
+      "t": 43317,
+      "x": 0,
+      "y": 4.8904448156937,
+      "z": -110.73,
+      "stage": 2
+    },
+    {
+      "name": "ridge",
+      "t": 44384,
+      "x": 0,
+      "y": 6.54,
+      "z": -111.72,
+      "stage": 3
+    },
+    {
+      "name": "land",
+      "t": 44384,
+      "x": 0,
+      "y": 6.54,
+      "z": -111.72,
+      "stage": 3
+    },
+    {
+      "name": "breath",
+      "t": 65733,
+      "x": -0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 3
+    },
+    {
+      "name": "breath",
+      "t": 71349,
+      "x": -0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 3
+    },
+    {
+      "name": "breath",
+      "t": 76949,
+      "x": -0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 3
+    },
+    {
+      "name": "breath",
+      "t": 82549,
+      "x": -0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 4
+    },
+    {
+      "name": "complete",
+      "t": 82549,
+      "x": -0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 4
+    }
+  ],
+  "drawCalls": 116,
+  "triangles": 232569,
+  "apiRequests": [],
+  "errors": [],
+  "pngBytes": 1188470
+}

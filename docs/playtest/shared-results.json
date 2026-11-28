@@ -1,0 +1,317 @@
+{
+  "url": "http://127.0.0.1:4180/",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "errors": [],
+  "checks": [
+    {
+      "check": "두 브라우저 입장과 외형 일치",
+      "chrome": "158.0.8127.38",
+      "webkit": "26.5",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "chromeAppearance": "girl",
+      "webkitAppearance": "boy",
+      "webkitEntries": 6
+    },
+    {
+      "check": "WebKit에서 Chrome 수련생 관찰",
+      "sprint": {
+        "id": "5e30e47b-3202-499a-a95e-0d6249cf309f",
+        "appearance": "girl",
+        "x": 0,
+        "y": 3.799994503843975,
+        "z": -102.02463243191228,
+        "yaw": 0,
+        "mode": "sprint",
+        "phase": 0,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 2,
+        "surfaceId": "wallRun",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": -0.265,
+              "y": 4.74369072668194,
+              "z": -102.28998564540397
+            },
+            "foot": {
+              "x": -0.128,
+              "y": 3.7969945038439747,
+              "z": -101.92087576692663
+            }
+          },
+          {
+            "palm": {
+              "x": 0.265,
+              "y": 4.743201423846434,
+              "z": -102.1592792184206
+            },
+            "foot": {
+              "x": 0.128,
+              "y": 3.8572331180189234,
+              "z": -102.11238909689793
+            }
+          }
+        ]
+      },
+      "jump": {
+        "id": "5e30e47b-3202-499a-a95e-0d6249cf309f",
+        "appearance": "girl",
+        "x": 0,
+        "y": 4.000917215000017,
+        "z": -109.15064999999647,
+        "yaw": 0,
+        "mode": "jump",
+        "phase": 0,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 2,
+        "surfaceId": "wallRun",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": -0.52,
+              "y": 5.200917215000017,
+              "z": -109.18264999999647
+            },
+            "foot": {
+              "x": -0.15,
+              "y": 4.077917215000017,
+              "z": -108.86064999999647
+            }
+          },
+          {
+            "palm": {
+              "x": 0.52,
+              "y": 5.200917215000017,
+              "z": -109.18264999999647
+            },
+            "foot": {
+              "x": 0.15,
+              "y": 4.2279172150000175,
+              "z": -109.14064999999647
+            }
+          }
+        ]
+      },
+      "hang": {
+        "id": "5e30e47b-3202-499a-a95e-0d6249cf309f",
+        "appearance": "girl",
+        "x": 0,
+        "y": 4.890000000000001,
+        "z": -110.73,
+        "yaw": 0,
+        "mode": "hang",
+        "phase": 0,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 2,
+        "surfaceId": "wallRun",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": -0.253,
+              "y": 6.556,
+              "z": -111.017
+            },
+            "foot": {
+              "x": -0.152,
+              "y": 4.912000000000001,
+              "z": -110.696
+            }
+          },
+          {
+            "palm": {
+              "x": 0.253,
+              "y": 6.556,
+              "z": -111.017
+            },
+            "foot": {
+              "x": 0.152,
+              "y": 4.912000000000001,
+              "z": -110.696
+            }
+          }
+        ]
+      },
+      "climb": {
+        "id": "5e30e47b-3202-499a-a95e-0d6249cf309f",
+        "appearance": "girl",
+        "x": 0,
+        "y": 5.293317676838738,
+        "z": -110.73,
+        "yaw": 0,
+        "mode": "climb",
+        "phase": 0.2673584905660391,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 2,
+        "surfaceId": "wallRun",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": -0.253,
+              "y": 6.556,
+              "z": -111.017
+            },
+            "foot": {
+              "x": -0.152,
+              "y": 5.397223388296216,
+              "z": -110.60664831477366
+            }
+          },
+          {
+            "palm": {
+              "x": 0.253,
+              "y": 6.556,
+              "z": -111.017
+            },
+            "foot": {
+              "x": 0.152,
+              "y": 5.575926758748895,
+              "z": -110.60664831477366
+            }
+          }
+        ]
+      },
+      "top": {
+        "id": "5e30e47b-3202-499a-a95e-0d6249cf309f",
+        "appearance": "girl",
+        "x": 0,
+        "y": 6.54,
+        "z": -111.72,
+        "yaw": 0,
+        "mode": "idle",
+        "phase": 1,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 3,
+        "surfaceId": "ledge",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": -0.265,
+              "y": 7.229880391598944,
+              "z": -111.776
+            },
+            "foot": {
+              "x": -0.128,
+              "y": 6.537,
+              "z": -111.712
+            }
+          },
+          {
+            "palm": {
+              "x": 0.265,
+              "y": 7.22016486666604,
+              "z": -111.776
+            },
+            "foot": {
+              "x": 0.128,
+              "y": 6.537,
+              "z": -111.712
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "두 자리와 원격 호흡",
+      "seatA": 0,
+      "seatB": 1,
+      "xA": -0.9,
+      "xB": 0.9,
+      "inhale": 0.656268120884516,
+      "exhale": 0.37973471496617794
+    },
+    {
+      "check": "기립·추락·재시작 때 다른 사람의 호흡 유지",
+      "bBeforeFall": {
+        "x": 0.9,
+        "y": 13.64,
+        "z": -176,
+        "yaw": 3.141592653589793,
+        "mode": "sit",
+        "stage": 3,
+        "surfaceId": "summit",
+        "material": "stone",
+        "phase": 0.9835714285714376,
+        "breath": 0.0026614216736079443,
+        "cycles": 0,
+        "complete": false,
+        "falls": 0,
+        "checkpoint": {
+          "x": 0,
+          "z": -174,
+          "y": 13.58,
+          "surfaceId": "summit"
+        },
+        "seat": 1,
+        "appearance": "boy"
+      },
+      "bAfterFall": {
+        "x": 0.9,
+        "y": 13.64,
+        "z": -176,
+        "yaw": 3.141592653589793,
+        "mode": "sit",
+        "stage": 3,
+        "surfaceId": "summit",
+        "material": "stone",
+        "phase": 0.5744642857143112,
+        "breath": 0.9462648011237077,
+        "cycles": 1,
+        "complete": false,
+        "falls": 0,
+        "checkpoint": {
+          "x": 0,
+          "z": -174,
+          "y": 13.58,
+          "surfaceId": "summit"
+        },
+        "seat": 1,
+        "appearance": "boy"
+      },
+      "bAfterRestart": {
+        "x": 0.9,
+        "y": 13.64,
+        "z": -176,
+        "yaw": 3.141592653589793,
+        "mode": "sit",
+        "stage": 3,
+        "surfaceId": "summit",
+        "material": "stone",
+        "phase": 0.6042857142857392,
+        "breath": 0.8964488829541901,
+        "cycles": 1,
+        "complete": false,
+        "falls": 0,
+        "checkpoint": {
+          "x": 0,
+          "z": -174,
+          "y": 13.58,
+          "surfaceId": "summit"
+        },
+        "seat": 1,
+        "appearance": "boy"
+      },
+      "finalCycles": 3
+    },
+    {
+      "check": "연결 종료 뒤 좌석 재사용",
+      "leftSeat": 0,
+      "reusedSeat": 0
+    }
+  ]
+}

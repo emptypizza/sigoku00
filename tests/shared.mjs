@@ -211,6 +211,7 @@ try {
   assert.equal(bAfterRestart.mode, 'sit');
   assert.equal((await state(a)).appearance, first.appearance);
   assert.ok(!bBeforeFall.complete && !bAfterRestart.complete);
+  assert.ok(bAfterRestart.cycles + bAfterRestart.phase > bBeforeFall.cycles + bBeforeFall.phase);
   await local(b, { cycles: 3, complete: true });
   record('기립·추락·재시작 때 다른 사람의 호흡 유지', { bBeforeFall, bAfterFall, bAfterRestart, finalCycles: (await state(b)).cycles });
 
