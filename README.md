@@ -2,7 +2,7 @@
 
 [**공개 플레이 · 청연당 앞마당에서 시작하기**](https://emptypizza.github.io/sigoku00/)
 
-동자승은 청연당 앞마당에 서서 열린 법당 문을 바라본다. 돌계단을 걸어 올라가면 방석에서 절·기도·염불·정좌 명상을 할 수 있다. 같은 문으로 걸어 나와 마당 반대편의 나무 부두를 건너면 검은돌 포구, 바람개울, 삼나무 벼랑과 바람마루가 한 길로 이어진다. 입장할 때 남자아이와 여자아이 가운데 하나를 같은 확률로 정한다. 같은 산책을 다시 시작하면 그 모습이 유지되고, 새로 입장하면 다시 정해진다. 함께 걷는 사람에게도 같은 머리와 옷차림이 보인다. [소년 동자승](docs/temple-playtest/public-hall-boy-portrait.jpg) · [소녀 동자승](docs/temple-playtest/public-hall-girl-portrait.jpg)
+동자승은 청연당 앞마당에 서서 열린 법당 문을 바라본다. 돌계단을 걸어 올라가면 방석에서 절·기도·염불·정좌 명상을 할 수 있다. 같은 문으로 걸어 나와 마당 반대편의 나무 부두를 건너면 검은돌 포구, 바람개울, 삼나무 벼랑과 바람마루가 한 길로 이어진다. 입장할 때 남자아이와 여자아이 가운데 하나를 같은 확률로 정한다. 같은 산책을 다시 시작하면 그 모습이 유지되고, 새로 입장하면 다시 정해진다. 함께 걷는 사람에게도 같은 머리와 옷차림이 보인다. [소년 동자승](docs/courtyard-playtest/public-novice-boy.jpg) · [소녀 동자승](docs/courtyard-playtest/public-novice-girl.jpg)
 
 ![마당의 동자승 앞에 돌계단과 청연당의 열린 문이 보인다.](docs/courtyard-playtest/public-keyboard-courtyard.jpg)
 
@@ -79,4 +79,4 @@ node --test tests/*.test.mjs
 
 ## Pages 배포
 
-`main`에 게임 변경을 커밋·푸시한 뒤 `node scripts/publish.mjs`로 해당 커밋의 브라우저 파일을 `gh-pages`에 올린다. Pages의 배포 소스는 `gh-pages` 브랜치의 루트다. 같은 파일을 다시 배포하면 기존 배포 커밋을 유지한다. 검증 기록과 스크린샷은 `main`의 `docs/playtest`에서 열 수 있다.
+`main`에 게임 변경을 커밋·푸시한 뒤 `node scripts/publish.mjs`로 해당 커밋의 브라우저 파일을 `gh-pages`에 올린다. Pages의 배포 소스는 `gh-pages` 브랜치의 루트다. 같은 파일을 다시 배포하면 기존 배포 커밋을 유지한다. 이번 공개판의 키보드·터치 완주와 두 브라우저 공유 수련은 [플레이 기록](docs/courtyard-playtest/README.md)에서 볼 수 있다.

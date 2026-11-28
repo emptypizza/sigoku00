@@ -1,0 +1,110 @@
+{
+  "url": "http://127.0.0.1:4181/sigoku00/",
+  "browser": "158.0.8127.38",
+  "date": "2026-11-28T06:10:59.828Z",
+  "viewport": [
+    1200,
+    760
+  ],
+  "input": "Chrome keyboard events with Shift, WASD and Space. Read-only observation each animation frame.",
+  "frames": 1160,
+  "worldInstances": 1,
+  "maximumHorizontalStepBeforeRespawn": 0.068,
+  "crossings": [
+    {
+      "from": "courtyard",
+      "to": "hall",
+      "mode": "jump",
+      "distance": 0.0676
+    },
+    {
+      "from": "hall",
+      "to": "courtyard",
+      "mode": "jump",
+      "distance": 0.0676
+    }
+  ],
+  "checks": [
+    {
+      "action": "courtyard spawn",
+      "x": 0,
+      "y": 1,
+      "z": 22,
+      "area": "courtyard",
+      "mode": "idle",
+      "falls": 0,
+      "surfaceId": "courtyard"
+    },
+    {
+      "action": "port sign stops southward movement",
+      "x": 3.51,
+      "y": 1,
+      "z": 18.92,
+      "area": "courtyard",
+      "mode": "sprint",
+      "falls": 0,
+      "surfaceId": "courtyard"
+    },
+    {
+      "action": "stone lantern stops northward movement",
+      "x": 4.523,
+      "y": 1,
+      "z": 27.97,
+      "area": "courtyard",
+      "mode": "sprint",
+      "falls": 0,
+      "surfaceId": "courtyard"
+    },
+    {
+      "action": "closed front screen blocks standing and airborne passage",
+      "x": 4.86,
+      "y": 1.52,
+      "z": 33.63,
+      "area": "courtyard",
+      "mode": "sprint",
+      "falls": 0,
+      "surfaceId": "temple-floor"
+    },
+    {
+      "action": "jump through courtyard side of central door",
+      "x": 0.136,
+      "y": 2.08,
+      "z": 34.035,
+      "area": "hall",
+      "mode": "jump",
+      "falls": 0,
+      "surfaceId": "temple-floor"
+    },
+    {
+      "action": "jump through inner side of central door",
+      "x": 0.136,
+      "y": 2.724,
+      "z": 33.967,
+      "area": "courtyard",
+      "mode": "jump",
+      "falls": 0,
+      "surfaceId": "temple-floor"
+    },
+    {
+      "action": "fell off the eastern courtyard bank",
+      "x": 13.365,
+      "y": 1,
+      "z": 24.788,
+      "area": "courtyard",
+      "mode": "fall",
+      "falls": 0,
+      "surfaceId": "courtyard"
+    },
+    {
+      "action": "recovered at original courtyard checkpoint",
+      "x": 0,
+      "y": 1,
+      "z": 22,
+      "area": "courtyard",
+      "mode": "idle",
+      "falls": 1,
+      "surfaceId": "courtyard"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,255 @@
+{
+  "url": "https://emptypizza.github.io/sigoku00/",
+  "checkedAt": "2026-11-28T06:12:23.250445+00:00",
+  "source": "0c51d7fd18d6c93699ca047bf1e6b7b6f497c8fe",
+  "pages": "daaa5ef40059bea54cb70f6d41b9dc38810ee5ab",
+  "build": "https://github.com/emptypizza/sigoku00/actions/runs/46115486768",
+  "artifacts": [
+    {
+      "path": "assets/NanumMyeongjo-OFL.txt",
+      "bytes": 4457,
+      "sha256": "a06fb4706bd70da776e78c0df4fc08e49f12e604668d1da26abd689661e2ba4d",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/hall/ART-CREDITS.txt",
+      "bytes": 1084,
+      "sha256": "8c836585131dc0fa11cd9c56766ab728a750ad74bf5697043a57ab004d1f4535",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/hall/BUDDHA-LICENSE.txt",
+      "bytes": 883,
+      "sha256": "79984984c1cabe739166a5c3e6dbe931cf29590dd68b07ca38f90311733f7cd0",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/hall/bodhisattva.glb",
+      "bytes": 3292024,
+      "sha256": "2771fd13fe82d7860001ba45779f5cd779926fb3afc80a519e57c2aa70827030",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/hall/buddha.glb",
+      "bytes": 3602908,
+      "sha256": "638ce9e4030bef29826647ac5375d3b9c8220abd242763b7ab4190db70596a43",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/hall/hall-mural.jpg",
+      "bytes": 542501,
+      "sha256": "28ffe0b6255335d13149cb556b7c968d2937704f2794eeedbe85de728889a527",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/knot.svg",
+      "bytes": 457,
+      "sha256": "a66a85c4da380b8705d97dcd0bcca84d4317498a9d0c32af083c1e4ca5b2815f",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/location.ttf",
+      "bytes": 25004,
+      "sha256": "f76dec3ea718126fa11df85c18adeaf3290bd02b1d4f30ed69018f9483474839",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/practice/SOUND-LICENSES.txt",
+      "bytes": 1256,
+      "sha256": "fc2f9495925f92380faef55dd6340740669d1d9b279eca02d6f4387fa4de55dc",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/practice/chant-lead.wav",
+      "bytes": 76844,
+      "sha256": "42e3b51ecbfbe3f2c8fc294af6f7bc667672c2f919f22b55d98833c172f646dd",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/practice/moktak.mp3",
+      "bytes": 4844,
+      "sha256": "30575bc1df8d61be523484038365f798be4582c32ee086e7b0bddb7aca067fbe",
+      "matchesCommit": true
+    },
+    {
+      "path": "assets/practice/temple-chant.mp3",
+      "bytes": 1433132,
+      "sha256": "2726fec0dddda5192789f6ed25eba82be9a0c854cd182b21c6cc85cf6ad68fce",
+      "matchesCommit": true
+    },
+    {
+      "path": "index.html",
+      "bytes": 6183,
+      "sha256": "4d357ccb9e5c51fcf2e2e837a623d20d6cc7f1e8d3e2361015f32af9b250cb41",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/art/atmosphere.js",
+      "bytes": 7608,
+      "sha256": "048c3607d71a1c0718c931327c47d1f972b9994c99b24ede7744995a7cca22a1",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/art/cloth.js",
+      "bytes": 4263,
+      "sha256": "c6f34515834e6686d643572cfcb2fcde26b88c6b15fd53d96fd8439d424876ac",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/art/hall-layout.js",
+      "bytes": 1427,
+      "sha256": "ccf94f040a55ce490148e75c441dd44bd655ae8e0a1db2f7a1950af9ed356504",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/art/hall-textures.js",
+      "bytes": 6295,
+      "sha256": "77ea6aa511014869a14dc773ffb8d60127e2bf4a08bddbf331f0ffd4b0dd82b5",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/art/hall.js",
+      "bytes": 18738,
+      "sha256": "e4716ef84e666d8d8b7f86a9283458d2f15c7ef9d1a485f7ca779ebe0632e2c3",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/art/island.js",
+      "bytes": 27607,
+      "sha256": "8e4f7bd85d4e17245f9000e89f653dfde59e1843b7368af7ba35fdaeb33c5491",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/art/mesh.js",
+      "bytes": 3205,
+      "sha256": "7db6b51cb8033e8d70ac4e977f30cfa16982b53a47c92f6de6d905e185d9318d",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/art/novice-head.js",
+      "bytes": 6318,
+      "sha256": "c5480a66a0056c012d90330b03f5c07883e402918acc12037468fc3618a9f5d1",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/art/novice.js",
+      "bytes": 21780,
+      "sha256": "3555b783971098eec3e9d7c9607f83ae0c2d2e7de62a78d7f1a654405bec212a",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/art/temple-grounds.js",
+      "bytes": 15525,
+      "sha256": "e7e625579d48a45e0241265802366013cbd1f13a589f3397e4f0f24ef45ab377",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/audio.js",
+      "bytes": 3942,
+      "sha256": "c949350624919a8a11129a53224276f5941e74dd4643c733b0704414a53a57d9",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/course.js",
+      "bytes": 14868,
+      "sha256": "409dba1bd828a4fa5137be4a69ac5eff20d23024ab59837526d0afe03ff987c7",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/icons.js",
+      "bytes": 1885,
+      "sha256": "306b4943a558e2bd90e56efc113e9bd2c4f0a59429e88f332992c1a9c35244de",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/input.js",
+      "bytes": 4946,
+      "sha256": "57595cfbcc2f2339941a60b1a27566033574e607cdd3ded5bc0eae76e7353aeb",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/main.js",
+      "bytes": 23347,
+      "sha256": "496ff1b2688131f2801a56365f04e7d43838afcbe72bc6720e4166530ade344e",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/navigation.js",
+      "bytes": 4546,
+      "sha256": "e02e399e25c53ce3f678424232c62c9b121a0214461bd86c27c165e7266cb4ed",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/practice-audio.js",
+      "bytes": 5386,
+      "sha256": "81224b40755fc79213c6c4e9008f68eed0a21d15d3c4ce36f103efacc32b1ffc",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/practice.js",
+      "bytes": 6271,
+      "sha256": "10a33f1cd7e603bba223a4466681dfd372d512c022e1d0baf6518064a5339cf1",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/shared.js",
+      "bytes": 3066,
+      "sha256": "a90435146a9680937785349c39bd5771fd0ab24ee04d68671426eb8c87ab69a1",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/temple.css",
+      "bytes": 5778,
+      "sha256": "93ea6a241a2a15b292962926c9c7d3dba08e2112515e35820994eac20539f96d",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/temple.js",
+      "bytes": 3398,
+      "sha256": "a905a295f774781d29b9c5a3ec2c0a5c4ca71cfc4b5f67088f0b583f0cab7022",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/world.js",
+      "bytes": 789,
+      "sha256": "7a4c622d4072110bada7cb79ed28a949112b4323264b964d9c8772208a1bbec1",
+      "matchesCommit": true
+    },
+    {
+      "path": "style.css",
+      "bytes": 13167,
+      "sha256": "1a8c6ce26b5a78da382e86e272210de422da0811b7e90989776aa3bede98c91b",
+      "matchesCommit": true
+    },
+    {
+      "path": "vendor/THREE-LICENSE.txt",
+      "bytes": 1081,
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601",
+      "matchesCommit": true
+    },
+    {
+      "path": "vendor/addons/loaders/GLTFLoader.js",
+      "bytes": 114739,
+      "sha256": "67ac5551fdafa6e349bd80c8f8e5e39c136d6b2fb1ad647db9abb21dc86f9e4a",
+      "matchesCommit": true
+    },
+    {
+      "path": "vendor/addons/utils/BufferGeometryUtils.js",
+      "bytes": 35539,
+      "sha256": "fda7e946b8e0b5ab39b779206589e7a1079a22eb24efb89d7223e03fdfb1f751",
+      "matchesCommit": true
+    },
+    {
+      "path": "vendor/three.core.min.js",
+      "bytes": 381124,
+      "sha256": "61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de",
+      "matchesCommit": true
+    },
+    {
+      "path": "vendor/three.module.min.js",
+      "bytes": 338908,
+      "sha256": "e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6",
+      "matchesCommit": true
+    }
+  ]
+}

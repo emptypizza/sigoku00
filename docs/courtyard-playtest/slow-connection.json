@@ -1,0 +1,61 @@
+{
+  "url": "https://emptypizza.github.io/sigoku00/",
+  "checkedAt": "2026-11-28T06:12:27.362Z",
+  "browser": "158.0.8127.38",
+  "delayedResponses": [
+    "bodhisattva.glb",
+    "buddha.glb"
+  ],
+  "areaAtOpening": "courtyard",
+  "enteredBeforeScans": true,
+  "prayerBeadsBeforeScans": 1,
+  "scansReadyDuringPrayer": true,
+  "crossing": {
+    "fromZ": 22,
+    "toZ": 36.039325000000176,
+    "areas": [
+      "courtyard",
+      "hall"
+    ],
+    "areaChanges": [
+      {
+        "area": "courtyard",
+        "x": 0,
+        "y": 1,
+        "z": 22,
+        "cameraStep": 0
+      },
+      {
+        "area": "hall",
+        "x": -1.4713800637119803e-15,
+        "y": 1.52,
+        "z": 34.014730000000284,
+        "cameraStep": 0.12901387661681749,
+        "from": {
+          "area": "courtyard",
+          "x": -1.4630971650859472e-15,
+          "y": 1.52,
+          "z": 33.94709500000029,
+          "camera": {
+            "x": -0.1612275804744877,
+            "y": 4.258143950091727,
+            "z": 27.367229387234786
+          }
+        }
+      }
+    ],
+    "frames": 214,
+    "maxStep": 0.06988368169329952,
+    "maxVerticalStep": 0.01758510000000091,
+    "overlays": 0,
+    "replacedCanvas": false,
+    "changedWorld": false,
+    "world": {
+      "scene": "ce900269-1d7a-451e-86a1-3b5de0fa054e",
+      "avatar": "401655fe-dd8c-4124-8b60-a436783f46a1",
+      "camera": "cc2b278d-3eb5-42ef-949d-b03b3b90962c"
+    },
+    "assetRequests": []
+  },
+  "errors": []
+}

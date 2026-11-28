@@ -1,0 +1,517 @@
+{
+  "url": "https://emptypizza.github.io/sigoku00/",
+  "scenario": "solo",
+  "engines": {
+    "chrome": "158.0.8127.38"
+  },
+  "testedAt": "2026-11-28T06:14:14.108Z",
+  "altarReadyAtEntry": true,
+  "seconds": 111,
+  "observations": [
+    {
+      "profile": "keyboard",
+      "action": "앞마당에서 계단과 문턱을 걸어 불당에 들어감",
+      "fromZ": 22,
+      "toZ": 36.03932500000014,
+      "areas": [
+        "courtyard",
+        "hall"
+      ],
+      "areaChanges": [
+        {
+          "area": "courtyard",
+          "x": 0,
+          "y": 1,
+          "z": 22,
+          "cameraStep": 0
+        },
+        {
+          "area": "hall",
+          "x": -1.4713800637119801e-15,
+          "y": 1.52,
+          "z": 34.01473000000027,
+          "cameraStep": 0.12901649921752567,
+          "from": {
+            "area": "courtyard",
+            "x": -1.463097165085947e-15,
+            "y": 1.52,
+            "z": 33.947095000000274,
+            "camera": {
+              "x": -0.16122750615987155,
+              "y": 4.258146439666254,
+              "z": 27.367215161002758
+            }
+          }
+        }
+      ],
+      "frames": 213,
+      "maxStep": 0.07030214685314032,
+      "maxVerticalStep": 0.017690400000001105,
+      "overlays": 0,
+      "replacedCanvas": false,
+      "changedWorld": false,
+      "world": {
+        "scene": "30389be7-e1de-48fd-babd-8aae5962bf3e",
+        "avatar": "4ff7cb88-c6a1-42cc-a421-0d2c20326f43",
+        "camera": "002bfa90-6b5a-45ff-91d5-a2eb108b94a6"
+      },
+      "assetRequests": []
+    },
+    {
+      "profile": "touch",
+      "action": "앞마당에서 계단과 문턱을 걸어 불당에 들어감",
+      "fromZ": 22,
+      "toZ": 36.17459500000013,
+      "areas": [
+        "courtyard",
+        "hall"
+      ],
+      "areaChanges": [
+        {
+          "area": "courtyard",
+          "x": 0,
+          "y": 1,
+          "z": 22,
+          "cameraStep": 0
+        },
+        {
+          "area": "hall",
+          "x": -1.4713304655166145e-15,
+          "y": 1.52,
+          "z": 34.01432500000025,
+          "cameraStep": 0.10468263874124625,
+          "from": {
+            "area": "courtyard",
+            "x": -1.4630475668905813e-15,
+            "y": 1.52,
+            "z": 33.94669000000025,
+            "camera": {
+              "x": -0.042675085525749695,
+              "y": 3.9973317980428447,
+              "z": 28.81643741453007
+            }
+          }
+        }
+      ],
+      "frames": 220,
+      "maxStep": 0.06988368169329952,
+      "maxVerticalStep": 0.01758510000000091,
+      "overlays": 0,
+      "replacedCanvas": false,
+      "changedWorld": false,
+      "world": {
+        "scene": "8efc795b-e95f-43b4-9aad-01a1819251f9",
+        "avatar": "c1938163-156e-4034-8ba4-757785403d1e",
+        "camera": "9049683b-8ecf-4581-9ed0-8d8d617f3d44"
+      },
+      "assetRequests": []
+    },
+    {
+      "profile": "keyboard",
+      "action": "한 배를 마치고 다시 한 배",
+      "bows": 2
+    },
+    {
+      "profile": "touch",
+      "action": "한 배를 마치고 다시 한 배",
+      "bows": 2
+    },
+    {
+      "profile": "keyboard",
+      "action": "염주 108알 한 바퀴",
+      "counter": "염주 108 / 108알 · 1바퀴"
+    },
+    {
+      "profile": "keyboard",
+      "action": "녹음 재생·정지, 선창 뒤 염불 한 구절",
+      "recording": {
+        "duration": 119.36925,
+        "loop": true,
+        "peak": 0.21780624985694885,
+        "seconds": 0.2560000000000002,
+        "running": true,
+        "ended": false
+      },
+      "letters": [
+        "나",
+        "무",
+        "아",
+        "미",
+        "타",
+        "불"
+      ],
+      "leaderSeconds": 2.4,
+      "strikes": 6,
+      "phrases": 1
+    },
+    {
+      "profile": "touch",
+      "action": "염주 108알 한 바퀴",
+      "counter": "염주 108 / 108알 · 1바퀴"
+    },
+    {
+      "profile": "touch",
+      "action": "녹음 재생·정지, 선창 뒤 염불 한 구절",
+      "recording": {
+        "duration": 119.36925,
+        "loop": true,
+        "peak": 0.21780624985694885,
+        "seconds": 0.2560000000000002,
+        "running": true,
+        "ended": false
+      },
+      "letters": [
+        "나",
+        "무",
+        "아",
+        "미",
+        "타",
+        "불"
+      ],
+      "leaderSeconds": 2.4,
+      "strikes": 6,
+      "phrases": 1
+    },
+    {
+      "profile": "keyboard",
+      "action": "정좌하고 세 호흡",
+      "breaths": 3
+    },
+    {
+      "profile": "touch",
+      "action": "정좌하고 세 호흡",
+      "breaths": 3
+    },
+    {
+      "profile": "keyboard",
+      "action": "불당에서 마당을 지나 포구로 걸어 나온 뒤 문턱으로 재입장",
+      "exit": {
+        "fromZ": 35.78,
+        "toZ": 11.953444999999748,
+        "areas": [
+          "hall",
+          "courtyard",
+          "island"
+        ],
+        "areaChanges": [
+          {
+            "area": "hall",
+            "x": -1.65,
+            "y": 1.6600000000000001,
+            "z": 35.78,
+            "cameraStep": 0
+          },
+          {
+            "area": "courtyard",
+            "x": -1.65,
+            "y": 1.52,
+            "z": 33.95709500000015,
+            "cameraStep": 0.5498895182653731,
+            "from": {
+              "area": "hall",
+              "x": -1.65,
+              "y": 1.52,
+              "z": 34.0251350000001,
+              "camera": {
+                "x": -4.36260973661731,
+                "y": 3.9127783125838755,
+                "z": 29.573322077531685
+              }
+            }
+          },
+          {
+            "area": "island",
+            "x": -1.65,
+            "y": 1,
+            "z": 13.978039999999698,
+            "cameraStep": 0.03670070738967046,
+            "from": {
+              "area": "courtyard",
+              "x": -1.65,
+              "y": 1,
+              "z": 14.045674999999685,
+              "camera": {
+                "x": -2.187095715029502,
+                "y": 3.8113229814250817,
+                "z": 9.04460682157947
+              }
+            }
+          }
+        ],
+        "frames": 356,
+        "maxStep": 0.09880210357884311,
+        "maxVerticalStep": 0.07240153846156372,
+        "overlays": 0,
+        "replacedCanvas": false,
+        "changedWorld": false,
+        "world": {
+          "scene": "30389be7-e1de-48fd-babd-8aae5962bf3e",
+          "avatar": "4ff7cb88-c6a1-42cc-a421-0d2c20326f43",
+          "camera": "002bfa90-6b5a-45ff-91d5-a2eb108b94a6"
+        },
+        "assetRequests": []
+      },
+      "returnTrip": {
+        "fromZ": 11.953444999999748,
+        "toZ": 36.05013499999999,
+        "areas": [
+          "island",
+          "courtyard",
+          "hall"
+        ],
+        "areaChanges": [
+          {
+            "area": "island",
+            "x": -1.65,
+            "y": 1,
+            "z": 11.953444999999748,
+            "cameraStep": 0
+          },
+          {
+            "area": "courtyard",
+            "x": -1.65,
+            "y": 1,
+            "z": 14.045674999999685,
+            "cameraStep": 0.041729505512439716,
+            "from": {
+              "area": "island",
+              "x": -1.65,
+              "y": 1,
+              "z": 13.978039999999698,
+              "camera": {
+                "x": -2.250916498959955,
+                "y": 3.718408409675435,
+                "z": 8.668596918673098
+              }
+            }
+          },
+          {
+            "area": "hall",
+            "x": -1.65,
+            "y": 1.52,
+            "z": 34.02513500000013,
+            "cameraStep": 0.12906238726027536,
+            "from": {
+              "area": "courtyard",
+              "x": -1.65,
+              "y": 1.52,
+              "z": 33.95750000000008,
+              "camera": {
+                "x": -1.8114926373689149,
+                "y": 4.254562998537373,
+                "z": 27.386697492823185
+              }
+            }
+          }
+        ],
+        "frames": 360,
+        "maxStep": 0.09939729697383447,
+        "maxVerticalStep": 0.07283769230767234,
+        "overlays": 0,
+        "replacedCanvas": false,
+        "changedWorld": false,
+        "world": {
+          "scene": "30389be7-e1de-48fd-babd-8aae5962bf3e",
+          "avatar": "4ff7cb88-c6a1-42cc-a421-0d2c20326f43",
+          "camera": "002bfa90-6b5a-45ff-91d5-a2eb108b94a6"
+        },
+        "assetRequests": []
+      }
+    },
+    {
+      "profile": "keyboard",
+      "action": "섬에 나갔다 청연당으로 돌아옴",
+      "appearance": "boy",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "totals": {
+        "bow": 2,
+        "pray": 108,
+        "chant": 1,
+        "meditate": 3
+      },
+      "modules": {
+        "src/main.js": "496ff1b2688131f2801a56365f04e7d43838afcbe72bc6720e4166530ade344e",
+        "src/course.js": "409dba1bd828a4fa5137be4a69ac5eff20d23024ab59837526d0afe03ff987c7",
+        "src/practice-audio.js": "81224b40755fc79213c6c4e9008f68eed0a21d15d3c4ce36f103efacc32b1ffc",
+        "src/temple.js": "a905a295f774781d29b9c5a3ec2c0a5c4ca71cfc4b5f67088f0b583f0cab7022",
+        "src/art/hall.js": "e4716ef84e666d8d8b7f86a9283458d2f15c7ef9d1a485f7ca779ebe0632e2c3",
+        "src/art/hall-layout.js": "ccf94f040a55ce490148e75c441dd44bd655ae8e0a1db2f7a1950af9ed356504",
+        "src/practice.js": "10a33f1cd7e603bba223a4466681dfd372d512c022e1d0baf6518064a5339cf1",
+        "src/art/temple-grounds.js": "e7e625579d48a45e0241265802366013cbd1f13a589f3397e4f0f24ef45ab377",
+        "src/art/novice.js": "3555b783971098eec3e9d7c9607f83ae0c2d2e7de62a78d7f1a654405bec212a"
+      },
+      "trustedTouches": 0,
+      "trustedKeys": 135,
+      "apiRequests": []
+    },
+    {
+      "profile": "touch",
+      "action": "불당에서 마당을 지나 포구로 걸어 나온 뒤 문턱으로 재입장",
+      "exit": {
+        "fromZ": 35.78,
+        "toZ": 11.818579999999747,
+        "areas": [
+          "hall",
+          "courtyard",
+          "island"
+        ],
+        "areaChanges": [
+          {
+            "area": "hall",
+            "x": -1.65,
+            "y": 1.6600000000000001,
+            "z": 35.78,
+            "cameraStep": 0
+          },
+          {
+            "area": "courtyard",
+            "x": -1.65,
+            "y": 1.52,
+            "z": 33.95750000000012,
+            "cameraStep": 0.3675670445461973,
+            "from": {
+              "area": "hall",
+              "x": -1.65,
+              "y": 1.52,
+              "z": 34.0251350000001,
+              "camera": {
+                "x": -3.4309564509775914,
+                "y": 3.7756247601023474,
+                "z": 30.390725422014174
+              }
+            }
+          },
+          {
+            "area": "island",
+            "x": -1.65,
+            "y": 1,
+            "z": 13.97844499999967,
+            "cameraStep": 0.05449103253556951,
+            "from": {
+              "area": "courtyard",
+              "x": -1.65,
+              "y": 1,
+              "z": 14.046079999999716,
+              "camera": {
+                "x": -1.7921609684559092,
+                "y": 3.6428113382109584,
+                "z": 9.589770345624977
+              }
+            }
+          }
+        ],
+        "frames": 362,
+        "maxStep": 0.09939729697383447,
+        "maxVerticalStep": 0.07283769230767234,
+        "overlays": 0,
+        "replacedCanvas": false,
+        "changedWorld": false,
+        "world": {
+          "scene": "8efc795b-e95f-43b4-9aad-01a1819251f9",
+          "avatar": "c1938163-156e-4034-8ba4-757785403d1e",
+          "camera": "9049683b-8ecf-4581-9ed0-8d8d617f3d44"
+        },
+        "assetRequests": []
+      },
+      "returnTrip": {
+        "fromZ": 11.818579999999747,
+        "toZ": 36.184595,
+        "areas": [
+          "island",
+          "courtyard",
+          "hall"
+        ],
+        "areaChanges": [
+          {
+            "area": "island",
+            "x": -1.65,
+            "y": 1,
+            "z": 11.818579999999747,
+            "cameraStep": 0
+          },
+          {
+            "area": "courtyard",
+            "x": -1.65,
+            "y": 1,
+            "z": 14.045674999999694,
+            "cameraStep": 0.05641331246173735,
+            "from": {
+              "area": "island",
+              "x": -1.65,
+              "y": 1,
+              "z": 13.978444999999729,
+              "camera": {
+                "x": -1.8090575278625203,
+                "y": 3.605361894513507,
+                "z": 9.034049133328876
+              }
+            }
+          },
+          {
+            "area": "hall",
+            "x": -1.65,
+            "y": 1.52,
+            "z": 34.02473000000013,
+            "cameraStep": 0.10402863345637772,
+            "from": {
+              "area": "courtyard",
+              "x": -1.65,
+              "y": 1.52,
+              "z": 33.95750000000011,
+              "camera": {
+                "x": -1.6927480199867435,
+                "y": 3.995354104094867,
+                "z": 28.833057350467907
+              }
+            }
+          }
+        ],
+        "frames": 368,
+        "maxStep": 0.09939729697383447,
+        "maxVerticalStep": 0.07283769230767234,
+        "overlays": 0,
+        "replacedCanvas": false,
+        "changedWorld": false,
+        "world": {
+          "scene": "8efc795b-e95f-43b4-9aad-01a1819251f9",
+          "avatar": "c1938163-156e-4034-8ba4-757785403d1e",
+          "camera": "9049683b-8ecf-4581-9ed0-8d8d617f3d44"
+        },
+        "assetRequests": []
+      }
+    },
+    {
+      "profile": "touch",
+      "action": "섬에 나갔다 청연당으로 돌아옴",
+      "appearance": "girl",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "totals": {
+        "bow": 2,
+        "pray": 108,
+        "chant": 1,
+        "meditate": 3
+      },
+      "modules": {
+        "src/main.js": "496ff1b2688131f2801a56365f04e7d43838afcbe72bc6720e4166530ade344e",
+        "src/course.js": "409dba1bd828a4fa5137be4a69ac5eff20d23024ab59837526d0afe03ff987c7",
+        "src/art/hall.js": "e4716ef84e666d8d8b7f86a9283458d2f15c7ef9d1a485f7ca779ebe0632e2c3",
+        "src/temple.js": "a905a295f774781d29b9c5a3ec2c0a5c4ca71cfc4b5f67088f0b583f0cab7022",
+        "src/practice.js": "10a33f1cd7e603bba223a4466681dfd372d512c022e1d0baf6518064a5339cf1",
+        "src/practice-audio.js": "81224b40755fc79213c6c4e9008f68eed0a21d15d3c4ce36f103efacc32b1ffc",
+        "src/art/hall-layout.js": "ccf94f040a55ce490148e75c441dd44bd655ae8e0a1db2f7a1950af9ed356504",
+        "src/art/temple-grounds.js": "e7e625579d48a45e0241265802366013cbd1f13a589f3397e4f0f24ef45ab377",
+        "src/art/novice.js": "3555b783971098eec3e9d7c9607f83ae0c2d2e7de62a78d7f1a654405bec212a"
+      },
+      "trustedTouches": 123,
+      "trustedKeys": 0,
+      "apiRequests": []
+    }
+  ],
+  "errors": []
+}

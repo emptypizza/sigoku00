@@ -1,0 +1,299 @@
+{
+  "url": "http://127.0.0.1:4194/",
+  "scenario": "shared",
+  "engines": {
+    "chrome": "158.0.8127.38",
+    "webkit": "26.5"
+  },
+  "testedAt": "2026-11-28T06:11:05.327Z",
+  "altarReadyAtEntry": true,
+  "seconds": 33,
+  "observations": [
+    {
+      "profile": "shared",
+      "action": "마당에 선 WebKit에서 문 안의 Chrome 동자승 관찰",
+      "observer": {
+        "x": -1.0444500000000017,
+        "y": 1.3803020000000565,
+        "z": 32.262700000000216,
+        "area": "courtyard",
+        "yaw": 3.141592653589793,
+        "mode": "idle",
+        "stage": 0,
+        "surfaceId": "temple-steps",
+        "material": "stone",
+        "phase": 0,
+        "breath": 0,
+        "cycles": 0,
+        "complete": false,
+        "falls": 0,
+        "checkpoint": {
+          "x": 0,
+          "z": 31.8,
+          "y": 1.2600000000000005,
+          "surfaceId": "temple-steps"
+        },
+        "mat": null,
+        "seat": null,
+        "appearance": "girl"
+      },
+      "visitor": {
+        "id": "143c1cf3-9561-4713-bdad-07471782bbd1",
+        "appearance": "girl",
+        "area": "hall",
+        "mat": null,
+        "x": -1.71937104053932e-15,
+        "y": 1.52,
+        "z": 36.03973000000018,
+        "yaw": 3.141592653589793,
+        "mode": "idle",
+        "phase": 0,
+        "breath": 0,
+        "cycles": 0,
+        "stage": 0,
+        "surfaceId": "temple-floor",
+        "seat": null,
+        "contacts": [
+          {
+            "palm": {
+              "x": 0.2649999999999983,
+              "y": 2.2115284249420193,
+              "z": 36.09573000000018
+            },
+            "foot": {
+              "x": 0.12799999999999828,
+              "y": 1.517,
+              "z": 36.03173000000018
+            }
+          },
+          {
+            "palm": {
+              "x": -0.26500000000000173,
+              "y": 2.1996724520876993,
+              "z": 36.09573000000018
+            },
+            "foot": {
+              "x": -0.12800000000000172,
+              "y": 1.517,
+              "z": 36.03173000000018
+            }
+          }
+        ]
+      },
+      "entrance": {
+        "fromZ": 22,
+        "toZ": 36.03973000000018,
+        "areas": [
+          "courtyard",
+          "hall"
+        ],
+        "areaChanges": [
+          {
+            "area": "courtyard",
+            "x": 0,
+            "y": 1,
+            "z": 22,
+            "cameraStep": 0
+          },
+          {
+            "area": "hall",
+            "x": -1.471380063711978e-15,
+            "y": 1.52,
+            "z": 34.01473000000026,
+            "cameraStep": 0.12901254651299213,
+            "from": {
+              "area": "courtyard",
+              "x": -1.4630971650859448e-15,
+              "y": 1.52,
+              "z": 33.94709500000027,
+              "camera": {
+                "x": -0.16122749476433304,
+                "y": 4.258142897969538,
+                "z": 27.36723664223813
+              }
+            }
+          }
+        ],
+        "frames": 213,
+        "maxStep": 0.07030214685314025,
+        "maxVerticalStep": 0.017690400000000883,
+        "overlays": 0,
+        "replacedCanvas": false,
+        "changedWorld": false,
+        "world": {
+          "scene": "d9656359-96f9-4a21-94df-78b7c56c435b",
+          "avatar": "0f5e3378-7058-45f8-a94a-537861c01c36",
+          "camera": "e91b35e5-7f5f-45f0-afac-bef832750148"
+        },
+        "assetRequests": []
+      }
+    },
+    {
+      "profile": "shared",
+      "action": "동시 수행과 서로 다른 방석",
+      "chromeMat": 21,
+      "webkitMat": 15,
+      "received": [
+        "bow",
+        "pray"
+      ],
+      "peerBeads": 1,
+      "remotePalmY": {
+        "lowered": 1.8312259640220465,
+        "raised": 2.648
+      }
+    },
+    {
+      "profile": "shared",
+      "action": "상대 염불 진행과 명상 호흡 수신",
+      "received": [
+        "chant",
+        "meditate"
+      ]
+    },
+    {
+      "profile": "shared",
+      "action": "포구와 불당에 떨어져서도 동행을 추적하고 돌아온 방석 재사용",
+      "mat": 21,
+      "exit": {
+        "fromZ": 35.78,
+        "toZ": 11.9534449999997,
+        "areas": [
+          "hall",
+          "courtyard",
+          "island"
+        ],
+        "areaChanges": [
+          {
+            "area": "hall",
+            "x": -1.65,
+            "y": 1.6600000000000001,
+            "z": 35.78,
+            "cameraStep": 0
+          },
+          {
+            "area": "courtyard",
+            "x": -1.65,
+            "y": 1.52,
+            "z": 33.957500000000124,
+            "cameraStep": 0.5419805107660095,
+            "from": {
+              "area": "hall",
+              "x": -1.65,
+              "y": 1.52,
+              "z": 34.02473000000012,
+              "camera": {
+                "x": -4.353860832934076,
+                "y": 3.912972082075827,
+                "z": 29.56721652389678
+              }
+            }
+          },
+          {
+            "area": "island",
+            "x": -1.65,
+            "y": 1,
+            "z": 13.978444999999688,
+            "cameraStep": 0.03645996281285455,
+            "from": {
+              "area": "courtyard",
+              "x": -1.65,
+              "y": 1,
+              "z": 14.045674999999695,
+              "camera": {
+                "x": -2.187095628513515,
+                "y": 3.8113231074302663,
+                "z": 9.044607260734036
+              }
+            }
+          }
+        ],
+        "frames": 356,
+        "maxStep": 0.09880210357880148,
+        "maxVerticalStep": 0.0724015384615333,
+        "overlays": 0,
+        "replacedCanvas": false,
+        "changedWorld": false,
+        "world": {
+          "scene": "d9656359-96f9-4a21-94df-78b7c56c435b",
+          "avatar": "0f5e3378-7058-45f8-a94a-537861c01c36",
+          "camera": "e91b35e5-7f5f-45f0-afac-bef832750148"
+        },
+        "assetRequests": []
+      },
+      "returnTrip": {
+        "fromZ": 11.9534449999997,
+        "toZ": 36.050135,
+        "areas": [
+          "island",
+          "courtyard",
+          "hall"
+        ],
+        "areaChanges": [
+          {
+            "area": "island",
+            "x": -1.65,
+            "y": 1,
+            "z": 11.9534449999997,
+            "cameraStep": 0
+          },
+          {
+            "area": "courtyard",
+            "x": -1.65,
+            "y": 1,
+            "z": 14.046079999999682,
+            "cameraStep": 0.04171424249138642,
+            "from": {
+              "area": "island",
+              "x": -1.65,
+              "y": 1,
+              "z": 13.97844499999968,
+              "camera": {
+                "x": -2.2508806102093577,
+                "y": 3.718460658315478,
+                "z": 8.668905044588456
+              }
+            }
+          },
+          {
+            "area": "hall",
+            "x": -1.65,
+            "y": 1.52,
+            "z": 34.02513500000012,
+            "cameraStep": 0.12906341970567667,
+            "from": {
+              "area": "courtyard",
+              "x": -1.65,
+              "y": 1.52,
+              "z": 33.957500000000124,
+              "camera": {
+                "x": -1.811492457245166,
+                "y": 4.254564137845862,
+                "z": 27.386691923132258
+              }
+            }
+          }
+        ],
+        "frames": 360,
+        "maxStep": 0.09939729697385538,
+        "maxVerticalStep": 0.07283769230768766,
+        "overlays": 0,
+        "replacedCanvas": false,
+        "changedWorld": false,
+        "world": {
+          "scene": "d9656359-96f9-4a21-94df-78b7c56c435b",
+          "avatar": "0f5e3378-7058-45f8-a94a-537861c01c36",
+          "camera": "e91b35e5-7f5f-45f0-afac-bef832750148"
+        },
+        "assetRequests": []
+      },
+      "api": [
+        "events",
+        "join",
+        "mat",
+        "move"
+      ]
+    }
+  ],
+  "errors": []
+}
