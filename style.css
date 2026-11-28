@@ -454,16 +454,6 @@ dialog small {
 .sheet-btn:hover {
   background: #476051;
 }
-#boot {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: #213632;
-  padding: 18px 25px;
-  border-radius: 8px;
-  text-align: center;
-}
 .touch-base,
 #stick,
 .touch-actions {

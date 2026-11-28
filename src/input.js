@@ -36,6 +36,7 @@ export function createInput({
   onJournal,
   onLook,
   onGesture,
+  enabled = () => true,
 }) {
   const pressed = new Set(),
     fingers = new Map();
@@ -64,13 +65,14 @@ export function createInput({
     clearStick();
   }
   window.addEventListener('keydown', (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (!enabled() || event.metaKey || event.ctrlKey || event.altKey) return;
     const code = codeOf(event);
     if (code === 'Escape') {
       if (!event.repeat) onEscape();
       return;
     }
-    if (sheet.open || (code === 'Space' && document.activeElement?.closest('button, input'))) return;
+    if (sheet.open || (code === 'Space' && document.activeElement?.closest('button, input')))
+      return;
     if (!moveCodes.has(code) && !['Space', 'KeyF', 'KeyM'].includes(code)) return;
     event.preventDefault();
     if (event.repeat) return;

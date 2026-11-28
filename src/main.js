@@ -51,9 +51,7 @@ let player = temple.state,
   world,
   walked = false,
   altarReady = false;
-hall.ready.then((ok) => {
-  altarReady = ok;
-});
+
 runner.state.area = 'island';
 temple.state.appearance = runner.state.appearance = appearance;
 const local = createAvatar(scene, { variant: 'local', appearance });
@@ -245,6 +243,7 @@ const input = createInput({
   },
   onJournal: journal,
   onGesture: startSound,
+  enabled: () => boot.hidden,
   onLook: (dx, dy) => {
     yaw -= dx * 0.006;
     tilt = THREE.MathUtils.clamp(tilt + dy * 0.006, -0.45, 0.78);
@@ -265,7 +264,7 @@ function ritualEvents(events) {
   }
 }
 function choosePractice(kind) {
-  if (scene !== hallScene || sheet.open) return;
+  if (scene !== hallScene || sheet.open || !boot.hidden) return;
   startSound();
   input.reset();
   temple.select(kind);
@@ -665,6 +664,24 @@ window.islandSnapshot = () =>
 window.addEventListener('resize', resize);
 resize();
 paintUI();
-boot.hidden = true;
-canvas.focus();
+// Present the painted altar on the first playable frame. A slow connection can opt in early.
+const enterEarly = el('enter-early');
+const slowLoad = setTimeout(() => {
+  enterEarly.hidden = false;
+}, 5500);
+function revealHall() {
+  if (boot.hidden) return;
+  clearTimeout(slowLoad);
+  boot.hidden = true;
+  el('island').inert = false;
+  canvas.focus({ preventScroll: true });
+}
+enterEarly.onclick = revealHall;
+hall.ready.then((ok) => {
+  altarReady = ok;
+  requestAnimationFrame(() => {
+    revealHall();
+    if (!ok) announce('불단의 미술 자료 일부를 불러오지 못했어요. 수행은 계속할 수 있습니다.');
+  });
+});
 requestAnimationFrame(frame);
