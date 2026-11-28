@@ -1,0 +1,83 @@
+// Measure the hall's final sound mix without using a microphone or speakers.
+import assert from 'node:assert/strict';
+const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const url = process.argv[2] || 'http://127.0.0.1:4181/sigoku00/';
+
+for (const engine of [chromium, webkit]) {
+  const browser = await engine.launch(engine === chromium ? { channel: 'chrome' } : {});
+  try {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 750 }, locale: 'ko-KR' });
+    await page.addInitScript(() => {
+      const mix = new Map();
+      const connect = GainNode.prototype.connect;
+      GainNode.prototype.connect = function (to, ...args) {
+        if (to instanceof AudioDestinationNode) {
+          const meter = this.context.createAnalyser();
+          connect.call(this, meter);
+          mix.set(this.context, meter);
+        }
+        return connect.call(this, to, ...args);
+      };
+      const sound = (window.practiceSound = { peaks: {}, strikes: 0 });
+      const start = AudioBufferSourceNode.prototype.start;
+      let meter, segment;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        const duration = this.buffer?.duration;
+        if (Math.abs(duration - 2.4) < 0.04) segment = 'lead';
+        else if (Math.abs(duration - 0.55) < 0.12) {
+          segment = 'response';
+          sound.strikes++;
+        } else if (duration > 100 && this.loop) segment = 'listening';
+        else return start.call(this, ...args);
+        meter = mix.get(this.context);
+        return start.call(this, ...args);
+      };
+      const samples = new Uint8Array(2048);
+      setInterval(() => {
+        if (!meter) return;
+        meter.getByteTimeDomainData(samples);
+        let peak = 0;
+        for (const value of samples) peak = Math.max(peak, Math.abs(value - 128));
+        sound.now = peak;
+        sound.peaks[segment] = Math.max(sound.peaks[segment] || 0, peak);
+      }, 20);
+    });
+    await page.goto(url);
+    await page.locator('[data-practice=chant]').click();
+    await page.locator('#practice-next').click();
+    await page.waitForFunction(() => window.islandSnapshot().practice.count === 1, null, {
+      timeout: 30000,
+    });
+    const phrase = await page.evaluate(() => window.practiceSound);
+    assert.ok(phrase.peaks.lead > 2, 'recorded lead reaches the final audio output');
+    assert.ok(phrase.peaks.response > 2, 'recorded wood-block reaches the final audio output');
+    assert.equal(phrase.strikes, 6);
+
+    await page.locator('#chant-listen').click();
+    await page.waitForFunction(() => window.practiceSound.peaks.listening > 0);
+    await page.locator('#sound').click();
+    await page.waitForTimeout(400);
+    assert.equal(
+      await page.evaluate(() => window.practiceSound.now),
+      0,
+      'mute silences the recording',
+    );
+    await page.locator('#sound').click();
+    await page.waitForFunction(() => window.practiceSound.now > 0);
+    await page.locator('#practice-stop').click();
+    await page.waitForTimeout(400);
+    assert.equal(
+      await page.evaluate(() => window.practiceSound.now),
+      0,
+      'leaving stops the recording',
+    );
+    console.log(engine.name(), {
+      peaks: phrase.peaks,
+      strikes: phrase.strikes,
+      mute: 'silent',
+      exit: 'silent',
+    });
+  } finally {
+    await browser.close();
+  }
+}

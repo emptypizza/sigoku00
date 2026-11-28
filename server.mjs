@@ -3,11 +3,13 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { HALL_CUSHIONS, HALL_LAYOUT } from './src/art/hall-layout.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const visitors = new Map();
 const solo = process.argv.includes('--solo');
 const port = Number(process.env.PORT || (solo ? 4181 : 4180));
+const hallModes = new Set(['idle', 'walk', 'bow', 'pray', 'chant', 'meditate']);
 const allowedModes = new Set(['idle', 'walk', 'sprint', 'jump', 'fall', 'hang', 'climb', 'sit']);
 const mime = {
   '.html': 'text/html; charset=utf-8',
@@ -19,6 +21,9 @@ const mime = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.glb': 'model/gltf-binary',
 };
 const list = () =>
   Array.from(visitors.values(), (v) => ({ id: v.id, appearance: v.appearance, ...v.state }));
@@ -73,10 +78,11 @@ async function api(req, res, url, route) {
       appearance: body.appearance === 'girl' ? 'girl' : 'boy',
       seen: Date.now(),
       seat: null,
+      mat: null,
       state: {
-        x: 0,
-        y: 1,
-        z: 9,
+        area: 'hall',
+        mat: null,
+        ...HALL_LAYOUT.spawn,
         yaw: 0,
         mode: 'idle',
         phase: 0,
@@ -84,7 +90,7 @@ async function api(req, res, url, route) {
         cycles: 0,
         stage: 0,
         seat: null,
-        surfaceId: 'pier',
+        surfaceId: 'temple-floor',
       },
     };
     visitors.set(v.id, v);
@@ -108,11 +114,24 @@ async function api(req, res, url, route) {
     }
     return json(res, 200, { seat: v.seat });
   }
+  if (route === 'mat') {
+    if (!body.claim) v.mat = null;
+    else if (v.mat === null && Array.isArray(body.order)) {
+      const used = new Set([...visitors.values()].map((peer) => peer.mat));
+      v.mat =
+        body.order.find(
+          (i) => Number.isInteger(i) && i >= 0 && i < HALL_CUSHIONS.length && !used.has(i),
+        ) ?? null;
+    }
+    return json(res, 200, { mat: v.mat });
+  }
   if (route === 'move') {
     const s = body.state;
+    if (s && typeof s === 'object' && s.area === undefined) s.area = 'island';
     if (
       !s ||
-      !allowedModes.has(s.mode) ||
+      !['island', 'hall'].includes(s.area) ||
+      !(s.area === 'hall' ? hallModes : allowedModes).has(s.mode) ||
       !['x', 'y', 'z', 'yaw', 'phase', 'breath', 'cycles', 'stage'].every(
         (k) => Number.isFinite(s[k]) && Math.abs(s[k]) < 10000,
       ) ||
@@ -122,7 +141,15 @@ async function api(req, res, url, route) {
       return json(res, 400, {});
     // An in-flight sitting sample may arrive just after an explicit release.
     if (s.mode === 'sit' && (v.seat === null || s.seat !== v.seat)) return json(res, 200, {});
+    if (
+      s.area === 'hall' &&
+      !['idle', 'walk'].includes(s.mode) &&
+      (v.mat === null || s.mat !== v.mat)
+    )
+      return json(res, 200, {});
     v.state = {
+      area: s.area,
+      mat: s.area === 'hall' && s.mat === v.mat ? v.mat : null,
       x: s.x,
       y: s.y,
       z: s.z,

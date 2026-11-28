@@ -97,6 +97,7 @@ try {
   const mainSha256 = createHash('sha256').update(mainBytes).digest('hex');
   await wait(() => window.islandSnapshot?.().drawCalls > 0);
   assert.equal((await read()).mode, 'solo');
+  await page.locator('#travel').click();
   await pic('entry');
   await log('새 세션에서 새로고침 후 입장');
   await hangul('keyDown');

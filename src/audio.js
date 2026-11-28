@@ -68,7 +68,8 @@ export function createAudio() {
   function update(state, events, now) {
     if (!ctx || ctx.state !== 'running' || muted) return;
     swell.gain.setTargetAtTime(
-      0.14 + 0.055 * Math.sin(now * 0.52) + (state.mode === 'sit' ? 0.08 : 0),
+      (state.area === 'hall' ? 0.012 : 0.14 + 0.055 * Math.sin(now * 0.52)) +
+        (state.mode === 'sit' ? 0.08 : 0),
       ctx.currentTime,
       0.5,
     );
@@ -87,7 +88,8 @@ export function createAudio() {
       nextStep = now + (state.mode === 'sprint' ? 0.28 : 0.45);
     }
     if (events.includes('respawn')) sound('sine', 920, 0.38, 0.48, true);
-    if (events.includes('hang') || events.includes('climb')) sound('triangle', 560, 0.24, 0.19, true);
+    if (events.includes('hang') || events.includes('climb'))
+      sound('triangle', 560, 0.24, 0.19, true);
     if (state.mode === 'sit') {
       wind.frequency.setTargetAtTime(850 + 180 * state.breath, ctx.currentTime, 0.45);
       const half = state.phase < 0.5 ? 0 : 1;

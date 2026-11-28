@@ -1,0 +1,88 @@
+{
+  "url": "https://emptypizza.github.io/sansa2/",
+  "sourceCommit": "47894b39e31218e00d9457ccb900a5a96bc2ba67",
+  "date": "2026-11-28T05:36:39.203Z",
+  "browser": "158.0.8127.38",
+  "viewport": [
+    1200,
+    780
+  ],
+  "checks": [
+    {
+      "action": "지도에서 청연당 이동",
+      "observation": "방석에 앉기"
+    },
+    {
+      "action": "방석에 앉기",
+      "observation": {
+        "pose": "sit",
+        "seat": 21,
+        "bows": 0,
+        "travelling": false
+      }
+    },
+    {
+      "action": "절을 하는 중",
+      "observation": {
+        "pose": "bow",
+        "seat": 21,
+        "bows": 0,
+        "phase": 0.4131666666666666,
+        "travelling": false
+      }
+    },
+    {
+      "action": "절이 끝날 때 멈추기",
+      "observation": {
+        "pose": "idle",
+        "seat": null,
+        "bows": 1,
+        "travelling": false
+      }
+    },
+    {
+      "action": "합장 인사",
+      "observation": {
+        "pose": "greet",
+        "seat": null,
+        "bows": 1,
+        "travelling": false
+      }
+    },
+    {
+      "action": "염주 클릭·방향키",
+      "observation": {
+        "from": 0,
+        "to": 2
+      }
+    },
+    {
+      "action": "염불 듣기",
+      "observation": {
+        "label": "염불 멈추기",
+        "tracks": [
+          {
+            "readyState": 4,
+            "playing": true,
+            "time": 1.134807
+          }
+        ],
+        "requests": [
+          [
+            "/sansa2/assets/moktak.mp3",
+            200
+          ],
+          [
+            "/sansa2/assets/temple-chant.mp3",
+            206
+          ]
+        ]
+      }
+    },
+    {
+      "action": "목탁 수동 타격 후 자동재생",
+      "observation": "true"
+    }
+  ],
+  "errors": []
+}

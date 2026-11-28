@@ -91,7 +91,7 @@ async function summit(page) {
 }
 async function enterIsland(page) {
   page.on('pageerror', err => errors.push(err.message));
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90_000 });
   await local(page, { mode: 'idle' });
   await page.locator('#world').focus();
 }
@@ -127,7 +127,7 @@ try {
   let second = await state(b);
   let draws = 1;
   while (first.appearance === second.appearance && draws < 20) {
-    await b.reload({ waitUntil: 'domcontentloaded' });
+    await b.reload({ waitUntil: 'domcontentloaded', timeout: 90_000 });
     second = await local(b, { mode: 'idle' });
     draws++;
   }
@@ -142,6 +142,7 @@ try {
     chromeAppearance: first.appearance, webkitAppearance: second.appearance, webkitEntries: draws,
   });
 
+  await Promise.all([a,b].map(p=>p.locator('#travel').click()));
   await b.keyboard.down('d');
   await local(b, { x: { min: 1.05 } });
   await b.keyboard.up('d');

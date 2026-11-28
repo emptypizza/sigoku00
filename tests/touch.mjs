@@ -117,6 +117,7 @@ async function completeInOrientation(name, viewport) {
     if (process.env.EXPECTED_NAV_SHA256) assert.equal(navigationSha256, process.env.EXPECTED_NAV_SHA256);
     elapsedFrom = performance.now();
     assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
+    await page.locator('#travel').tap();
     await mark('entry');
     await orbit(Math.PI / 0.006);
     await wait(() => Math.abs(Math.abs(window.islandSnapshot().camera.yaw) - Math.PI) < 0.05);

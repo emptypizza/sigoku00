@@ -1,0 +1,14 @@
+청연당의 불단
+
+불좌상과 좌우의 보살상은 국립중앙박물관의 「금동불좌상·금동보살입상」(덕수2116) 3D 자료다.
+공공누리 제1유형(출처표시)으로 제공된다. 웹용 GLB는 sansa2가 변환한 파일을 사용했다.
+원본 자료, 변환 내용과 이용조건은 같은 폴더의 BUDDHA-LICENSE.txt에 있다.
+https://www.museum.go.kr/site/eng/relic/search/view?relicId=1116
+
+불단 뒤편의 아미타삼존도 구도 불화는 emptypizza/sansa2의 청연당에서 사용한 생성 이미지다.
+https://github.com/emptypizza/sansa2/blob/47894b39e31218e00d9457ccb900a5a96bc2ba67/public/assets/hall-mural.jpg
+https://github.com/emptypizza/sansa2/blob/47894b39e31218e00d9457ccb900a5a96bc2ba67/README.md
+
+건물, 목재 결, 단청 띠, 꽃살창, 방석, 촛불, 연등과 바깥 정경은 이 버전에 맞게 제작했다.
+기둥과 불단, 중앙 통로, 여섯 열 네 줄의 방석은 원본 청연당의 배치를 참고했다.
+https://github.com/emptypizza/sansa2/blob/47894b39e31218e00d9457ccb900a5a96bc2ba67/public/world.mjs

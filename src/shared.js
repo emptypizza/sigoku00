@@ -53,6 +53,8 @@ export function connectIsland({ appearance, onPeers, onStatus, onDisconnect }) {
   async function post(state) {
     if (!id || sending || performance.now() - lastPost < 65) return;
     const pose = {
+      area: state.area,
+      mat: state.mat ?? null,
       x: state.x,
       y: state.y,
       z: state.z,
@@ -87,6 +89,14 @@ export function connectIsland({ appearance, onPeers, onStatus, onDisconnect }) {
       return null;
     }
   }
+  async function mat(claim, order) {
+    if (!id) return null;
+    try {
+      return (await api('mat', { id, token, claim, order })).mat;
+    } catch {
+      return null;
+    }
+  }
   function leave() {
     closed = true;
     clearTimeout(reconnect);
@@ -105,5 +115,5 @@ export function connectIsland({ appearance, onPeers, onStatus, onDisconnect }) {
     }
   });
   join();
-  return { post, seat };
+  return { post, seat, mat };
 }
