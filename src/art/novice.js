@@ -60,6 +60,13 @@ function limbPart(parent, startRadius, endRadius, base, detail) {
       [0.39, startRadius * 1.02, startRadius],
       [0.77, endRadius * 1.14, endRadius * 1.08],
       [1, endRadius * 0.88, endRadius * 0.92],
+      ...(detail === 'knee'
+        ? [
+            [1.1, endRadius * 0.72, endRadius * 0.73],
+            [1.19, endRadius * 0.42, endRadius * 0.44],
+            [1.22, endRadius * 0.09, endRadius * 0.11],
+          ]
+        : []),
     ],
     11,
     base,
@@ -332,18 +339,33 @@ export function createAvatar(scene, { variant = 'local', appearance = 'boy' } = 
       0,
       0,
       [
-        [-0.068, 0.047, 0.053],
+        [-0.074, 0.001, 0.001],
+        [-0.063, 0.037, 0.043],
         [-0.015, 0.057, 0.06],
         [0.041, 0.052, 0.06],
-        [0.074, 0.044, 0.047],
+        [0.067, 0.039, 0.044],
+        [0.079, 0.011, 0.016],
       ],
-      7,
+      10,
+      skin,
+    );
+    handShape.profile(
+      -s * 0.039,
+      0,
+      -0.017,
+      [
+        [-0.032, 0.021, 0.02],
+        [0.001, 0.028, 0.025, -s * 0.008, -0.004],
+        [0.027, 0.015, 0.016, -s * 0.019, -0.009],
+        [0.033, 0.003, 0.004, -s * 0.019, -0.009],
+      ],
+      9,
       skin,
     );
 
     limbs.push({
       s,
-      thigh: limbPart(group, 0.143, 0.126, 0x737f80),
+      thigh: limbPart(group, 0.143, 0.126, 0x737f80, 'knee'),
       shin: limbPart(group, 0.113, 0.084, 0x8f9a96, 'sock'),
       sleeve: limbPart(group, 0.114, 0.098, shade),
       forearm: limbPart(group, 0.099, 0.072, shade, 'cuff'),
@@ -448,12 +470,51 @@ function hallShadow(r, state, wide, deep, along = 0) {
   r.shadow.material.opacity = 0.82;
 }
 
-function posePractice(r, state) {
+// Positive X mirrors each arm; Y is measured above the seated hip and Z points back.
+// The hands travel from the lap to the chest, soften at the wrists, then settle.
+const seatedHands = [
+  { elbow: [0.264, 0.131, -0.005], wrist: [0.049, 0.027, -0.267], pitch: 1.08, roll: 0.12 },
+  { elbow: [0.31, 0.151, -0.044], wrist: [0.171, 0.147, -0.267], pitch: 0.57, roll: 0.37 },
+  { elbow: [0.287, 0.191, -0.088], wrist: [0.052, 0.29, -0.236], pitch: -0.13, roll: 0.05 },
+  { elbow: [0.321, 0.158, -0.047], wrist: [0.184, 0.235, -0.268], pitch: 0.77, roll: 0.54 },
+  { elbow: [0.285, 0.137, -0.01], wrist: [0.126, 0.077, -0.271], pitch: 1.04, roll: 0.27 },
+];
+
+function beginSeiza(r, time) {
+  return {
+    time,
+    facing: r.group.quaternion.clone(),
+    pelvis: r.torso.position.clone(),
+    torso: r.torso.quaternion.clone(),
+    head: r.head.quaternion.clone(),
+    limbs: r.limbs.map((l) => ({
+      hip: l.thigh.position.clone(),
+      knee: l.shin.position.clone(),
+      ankle: V(0, l.shin.scale.y, 0).applyQuaternion(l.shin.quaternion).add(l.shin.position),
+      foot: l.foot.position.clone(),
+      sole: l.foot.quaternion.clone(),
+      shoulder: l.sleeve.position.clone(),
+      elbow: l.forearm.position.clone(),
+      wrist: l.palm.position.clone(),
+      palm: l.palm.quaternion.clone(),
+    })),
+  };
+}
+
+function posePractice(r, state, t) {
   const { group, torso, head } = r;
   const bow = state.mode === 'bow',
     pray = state.mode === 'pray',
     chant = state.mode === 'chant';
-  const meditation = state.mode === 'meditate';
+  const meditation = state.mode === 'meditate' || state.mode === 'sit';
+  const hands = seatedHands[state.gesture] || seatedHands[0];
+  const entry = r.seizaEntry;
+  const settle = entry ? easeRange(0, 0.45, t - entry.time) : 1;
+  const handBlend =
+    entry || r.meditationTime === undefined
+      ? 1
+      : 1 - Math.exp(-19 * Math.max(0, t - r.meditationTime));
+  r.meditationTime = meditation ? t : undefined;
   const p = Math.min(1, Math.max(0, state.phase || 0));
   const kneel = bow ? easeRange(0.1, 0.32, p) * (1 - easeRange(0.78, 0.97, p)) : 1;
   const fold = bow ? easeRange(0.28, 0.48, p) * (1 - easeRange(0.64, 0.81, p)) : 0;
@@ -466,18 +527,30 @@ function posePractice(r, state) {
   const pitch =
     -halfBow - fold * 1.53 - (pray ? 0.075 + bead * 0.045 : chant ? 0.05 - stickLift * 0.027 : 0);
   const hipY = 0.72 - kneel * (meditation ? 0.43 : 0.422) + breath * 0.021;
-  const hipZ = meditation ? 0.02 : kneel * 0.085;
+  const hipZ = meditation ? 0.119 : kneel * 0.085;
   group.position.set(state.x, state.y, state.z);
-  group.rotation.y = state.yaw || 0;
+  group.rotation.set(0, state.yaw || 0, 0);
   torso.rotation.set(pitch, 0, 0);
   torso.position.set(0, hipY, hipZ);
   head.rotation.set(
-    meditation ? 0.012 : pray ? -0.093 : chant ? -0.047 - stickLift * 0.036 : -fold * 0.055,
+    meditation
+      ? -0.043 + breath * 0.012
+      : pray
+        ? -0.093
+        : chant
+          ? -0.047 - stickLift * 0.036
+          : -fold * 0.055,
     0,
     0,
   );
+  if (entry) {
+    group.quaternion.slerp(entry.facing, 1 - settle);
+    torso.position.lerp(entry.pelvis, 1 - settle);
+    torso.quaternion.slerp(entry.torso, 1 - settle);
+    head.quaternion.slerp(entry.head, 1 - settle);
+  }
   r.tails.forEach((tail, i) => {
-    tail.rotation.x = -0.18 + fold * 1.22 - i * 0.16;
+    tail.rotation.x = -0.18 + fold * 1.22 - i * 0.16 - breath * 0.055;
     tail.rotation.z = 0.45 + i * 0.2;
   });
   if (pray && !r.beads) r.beads = prayerStrand(group);
@@ -491,14 +564,14 @@ function posePractice(r, state) {
     r.moktak.wood.visible = r.moktak.stick.visible = chant;
     r.moktak.wood.position.set(-0.135, hipY + 0.11, -0.302);
   }
-  for (const limb of r.limbs) {
+  for (const [i, limb] of r.limbs.entries()) {
     const s = limb.s;
     const hip = V(s * 0.122, hipY - 0.028, hipZ);
     const knee = meditation
-      ? V(s * 0.345, 0.184, -0.145)
+      ? V(s * 0.162, 0.132, -0.161)
       : V(s * 0.139, 0.438 - kneel * 0.317, -0.062 - kneel * 0.122);
     const ankle = meditation
-      ? V(-s * 0.068, 0.106 + (s > 0 ? 0.03 : 0), -0.103 + s * 0.028)
+      ? V(s * 0.119, 0.102, 0.238)
       : V(s * 0.14, 0.095 + kneel * 0.018, 0.005 + kneel * 0.293);
     const shoulder = V(s * 0.239, hipY + 0.363 * Math.cos(pitch), hipZ + 0.363 * Math.sin(pitch));
     let elbow, wrist;
@@ -524,24 +597,69 @@ function posePractice(r, state) {
         r.moktak.stick.scale.y /= 0.228;
       }
     } else {
-      elbow = V(s * 0.271, hipY + 0.118, -0.053);
-      wrist = V(s * 0.035, hipY - 0.013 + s * 0.02, -0.21);
+      elbow = V(s * hands.elbow[0], hipY + hands.elbow[1], hands.elbow[2]);
+      wrist = V(s * hands.wrist[0], hipY + hands.wrist[1], hands.wrist[2]);
+      if (hands === seatedHands[0]) {
+        wrist.y += s * 0.026;
+        wrist.z -= s * 0.022;
+      }
+      elbow.lerp(limb.forearm.position, 1 - handBlend);
+      wrist.lerp(limb.palm.position, 1 - handBlend);
+    }
+    const start = entry?.limbs[i];
+    if (start) {
+      hip.lerp(start.hip, 1 - settle);
+      knee.lerp(start.knee, 1 - settle);
+      ankle.lerp(start.ankle, 1 - settle);
+      ankle.y += Math.sin(Math.PI * settle) * 0.055;
+      shoulder.lerp(start.shoulder, 1 - settle);
+      elbow.lerp(start.elbow, 1 - settle);
+      wrist.lerp(start.wrist, 1 - settle);
     }
     bone(limb.thigh, hip, knee);
     bone(limb.shin, knee, ankle);
     limb.foot.position.copy(ankle);
-    limb.foot.position.y -= 0.082;
-    limb.foot.rotation.set(0, meditation ? s * 1.38 : kneel * Math.PI * s * 0.85, 0);
+    limb.foot.position.y -= start
+      ? THREE.MathUtils.lerp(start.ankle.y - start.foot.y, 0.082, settle)
+      : 0.082;
+    limb.foot.rotation.set(
+      meditation ? 0.14 : 0,
+      meditation ? Math.PI - s * 0.14 : kneel * Math.PI * s * 0.85,
+      0,
+    );
     bone(limb.sleeve, shoulder, elbow);
     bone(limb.forearm, elbow, wrist);
     limb.palm.position.copy(wrist);
-    limb.palm.rotation.x = meditation || chant ? 1.12 : fold * 1.5;
+    if (meditation) {
+      limb.palm.rotation.x = THREE.MathUtils.lerp(limb.palm.rotation.x, hands.pitch, handBlend);
+      limb.palm.rotation.z = THREE.MathUtils.lerp(limb.palm.rotation.z, s * hands.roll, handBlend);
+    } else limb.palm.rotation.set(chant ? 1.12 : fold * 1.5, 0, 0);
+    if (start) {
+      limb.foot.quaternion.slerp(start.sole, 1 - settle);
+      limb.palm.quaternion.slerp(start.palm, 1 - settle);
+    }
   }
-  hallShadow(r, state, meditation ? 1.07 : 0.91, 0.74 + 0.65 * fold, fold * 0.16);
+  if (settle >= 1) r.seizaEntry = undefined;
+  hallShadow(
+    r,
+    state,
+    meditation ? 0.86 : 0.91,
+    (meditation ? 0.94 : 0.74) + 0.65 * fold,
+    fold * 0.16,
+  );
 }
 
 export function poseAvatar(r, state, t = 0) {
-  if (['bow', 'pray', 'chant', 'meditate'].includes(state.mode)) return posePractice(r, state);
+  // Visitors share the physical gesture; their local choice/beat screen stays private.
+  const meditation =
+    state.mode === 'meditate' || (state.mode === 'sit' && Number.isInteger(state.gesture));
+  if (meditation && r.hasPose && r.meditationTime === undefined) r.seizaEntry = beginSeiza(r, t);
+  if (!meditation) r.seizaEntry = undefined;
+  r.hasPose = true;
+  r.head.userData.eyes.visible = !meditation;
+  r.head.userData.lids.visible = meditation;
+  if (meditation || ['bow', 'pray', 'chant'].includes(state.mode)) return posePractice(r, state, t);
+  r.meditationTime = undefined;
   if (r.beads) r.beads.visible = false;
   if (r.moktak) r.moktak.wood.visible = r.moktak.stick.visible = false;
   const { group, torso, head } = r,
@@ -562,7 +680,7 @@ export function poseAvatar(r, state, t = 0) {
   const lift = climb ? (1 - Math.min(1, p * 1.5)) * 0.065 : 0;
   const hipY = sit ? 0.29 : hang ? 0.77 : climb ? 0.73 + Math.max(0, p - 0.58) * 0.23 : 0.72;
   group.position.set(state.x, state.y, state.z);
-  group.rotation.y = state.yaw || 0;
+  group.rotation.set(0, state.yaw || 0, 0);
   torso.position.set(move ? sway * 0.016 : 0, hipY + bob + breath * 0.026 - lift, run ? -0.065 : 0);
   torso.rotation.set(
     sit ? -0.025 : run ? -0.22 : walk ? -0.059 : hang ? 0.06 : climb ? -0.25 : 0,
@@ -648,7 +766,7 @@ export function poseAvatar(r, state, t = 0) {
     bone(limb.sleeve, shoulder, elbow);
     bone(limb.forearm, elbow, wrist);
     limb.palm.position.copy(wrist);
-    limb.palm.rotation.x = hang || climb ? 1.15 : sit ? 0.32 : 0;
+    limb.palm.rotation.set(hang || climb ? 1.15 : sit ? 0.32 : 0, 0, 0);
   }
   if (state.area === 'hall') {
     hallShadow(r, state, 0.93, 0.67);

@@ -11,8 +11,7 @@
 .in-hall .map-open,
 .in-hall .touch-actions,
 .in-hall .keys-help,
-.in-hall .finish,
-.in-hall .breathing {
+.in-hall .finish {
   display: none;
 }
 .in-hall .hall-help {
@@ -280,21 +279,6 @@
   color: #ffe0a4;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-#breath-circle {
-  width: 25px;
-  height: 25px;
-  border: 1px solid #c3ae88;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-}
-#breath-circle i {
-  width: 21px;
-  height: 21px;
-  border-radius: 50%;
-  background: #debf8e;
-  box-shadow: 0 0 7px #f1ca8d66;
 }
 .rite-actions button:disabled {
   opacity: 0.48;

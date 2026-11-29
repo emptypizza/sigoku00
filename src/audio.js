@@ -90,7 +90,7 @@ export function createAudio() {
     if (events.includes('respawn')) sound('sine', 920, 0.38, 0.48, true);
     if (events.includes('hang') || events.includes('climb'))
       sound('triangle', 560, 0.24, 0.19, true);
-    if (state.mode === 'sit') {
+    if (state.mode === 'sit' && (!state.meditationStage || state.meditationStage === 'free')) {
       wind.frequency.setTargetAtTime(850 + 180 * state.breath, ctx.currentTime, 0.45);
       const half = state.phase < 0.5 ? 0 : 1;
       if (half !== lastBreathHalf) sound('cloth', 1600, 0.085, 0.48, true);

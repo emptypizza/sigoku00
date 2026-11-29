@@ -36,6 +36,8 @@ export function createInput({
   onJournal,
   onLook,
   onGesture,
+  onMeditationKey,
+  isMeditating,
   enabled = () => true,
 }) {
   const pressed = new Set(),
@@ -66,6 +68,11 @@ export function createInput({
   }
   window.addEventListener('keydown', (event) => {
     if (!enabled() || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (
+      event.target instanceof HTMLElement &&
+      (event.target.isContentEditable || event.target.closest('input, textarea, select'))
+    )
+      return;
     const code = codeOf(event);
     if (code === 'Escape') {
       if (!event.repeat) onEscape();
@@ -73,6 +80,13 @@ export function createInput({
     }
     if (sheet.open || (code === 'Space' && document.activeElement?.closest('button, input')))
       return;
+    if (isMeditating() && code !== 'KeyM') {
+      if (moveCodes.has(code) || code === 'Space' || code === 'KeyF') {
+        event.preventDefault();
+        if (!event.repeat) onMeditationKey(code);
+      }
+      return;
+    }
     if (!moveCodes.has(code) && !['Space', 'KeyF', 'KeyM'].includes(code)) return;
     event.preventDefault();
     if (event.repeat) return;
@@ -90,7 +104,7 @@ export function createInput({
   });
   canvas.addEventListener('pointerdown', (e) => {
     onGesture();
-    if (sheet.open || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (sheet.open || isMeditating() || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
     canvas.focus({ preventScroll: true });
     const walk = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.52;
@@ -137,11 +151,12 @@ export function createInput({
     canvas.addEventListener(type, release);
   jumpButton.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (sheet.open || isMeditating()) return;
     onGesture();
     pendingJump = axes();
   });
   jumpButton.addEventListener('click', (e) => {
-    if (e.detail === 0) pendingJump = axes();
+    if (!sheet.open && !isMeditating() && e.detail === 0) pendingJump = axes();
   });
   function axes() {
     const x =

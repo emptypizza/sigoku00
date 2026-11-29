@@ -6,6 +6,7 @@ import { createHall } from './art/hall.js';
 import { createTemple } from './temple.js';
 import { PRACTICES } from './practice.js';
 import { createPracticeAudio } from './practice-audio.js';
+import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { connectIsland } from './shared.js';
@@ -51,6 +52,13 @@ const temple = createTemple({
   emit: ritualEvents,
   announce,
 });
+const meditationView = createMeditationView({
+  choose: chooseMeditation,
+  strike,
+  stand: () => (player.mode === 'meditate' ? endPractice() : stand()),
+});
+let meditationClock = performance.now(),
+  windowBlurred = false;
 let altarReady = false;
 hall.ready.then((ok) => {
   altarReady = ok;
@@ -105,6 +113,7 @@ function openSheet(html) {
   input.reset();
   el('sheet-body').innerHTML = html;
   if (!sheet.open) sheet.showModal();
+  updateMeditationPause();
 }
 function journal() {
   if (sheet.open) return;
@@ -120,7 +129,7 @@ function journal() {
       ],
       [
         '정좌 명상',
-        '허리를 세우고 손을 포갠 뒤 천천히 세 번 숨을 고릅니다.',
+        '리듬 명상은 위·왼쪽·오른쪽·아래 네 박자 중 세 박자를 맞히면 한 호흡입니다. 자유 호흡은 원에 맞춰 편히 숨을 고릅니다.',
         totals.meditate + '호흡',
       ],
     ];
@@ -169,7 +178,9 @@ function journal() {
 function stand() {
   if (runner.stand()) {
     network?.seat(false);
+    practiceAudio.stop();
     input.reset();
+    canvas.focus({ preventScroll: true });
     announce('전망석에서 일어났습니다.');
   }
 }
@@ -200,13 +211,21 @@ async function interact() {
         return;
       }
       if (!runner.sit(seat)) network?.seat(false);
+      else {
+        meditationClock = performance.now();
+        updateMeditationPause();
+        paintUI();
+      }
     } finally {
       seatPending = false;
     }
   }
 }
 function restart() {
-  if (player.seat !== null) network?.seat(false);
+  if (player.seat !== null) {
+    network?.seat(false);
+    practiceAudio.stop();
+  }
   runner.restart();
   input.reset();
   yaw = tilt = seatMix = 0;
@@ -235,6 +254,21 @@ const input = createInput({
   jumpButton: el('jump'),
   sheet,
   onAction: interact,
+  isMeditating: () => Boolean(activeMeditation()),
+  onMeditationKey(code) {
+    const direction = {
+      ArrowUp: 'up',
+      KeyW: 'up',
+      ArrowLeft: 'left',
+      KeyA: 'left',
+      ArrowRight: 'right',
+      KeyD: 'right',
+      ArrowDown: 'down',
+      KeyS: 'down',
+    }[code];
+    if (direction) strike(direction);
+    else if (code === 'KeyF' && player.mode === 'sit') stand();
+  },
   onEscape: () => {
     if (sheet.open) sheet.close();
     else if (player.area === 'hall') endPractice();
@@ -244,6 +278,7 @@ const input = createInput({
   onGesture: startSound,
   enabled: () => boot.hidden,
   onLook: (dx, dy) => {
+    if (player.meditationStage && (player.mode === 'meditate' || player.mode === 'sit')) return;
     yaw -= dx * 0.006;
     tilt = THREE.MathUtils.clamp(tilt + dy * 0.006, -0.45, 0.78);
   },
@@ -282,6 +317,7 @@ document
 window.addEventListener('keydown', (event) => {
   if (
     player.area !== 'hall' ||
+    activeMeditation() ||
     sheet.open ||
     event.repeat ||
     event.altKey ||
@@ -318,7 +354,29 @@ el('sound').onclick = () => {
 el('journal-open').onclick = el('map-open').onclick = journal;
 // Opening the dialog already cleared the controls. Its deferred close event may
 // arrive after the first new movement key has been pressed on the canvas.
-sheet.addEventListener('close', () => canvas.focus());
+sheet.addEventListener('close', () => {
+  updateMeditationPause();
+  const session = activeMeditation();
+  if (session?.state.stage === 'choose') el('med-rhythm').focus();
+  else canvas.focus();
+});
+window.addEventListener('blur', () => {
+  windowBlurred = true;
+  updateMeditationPause();
+});
+window.addEventListener('focus', () => {
+  windowBlurred = false;
+  updateMeditationPause();
+});
+window.addEventListener('pagehide', () => {
+  windowBlurred = true;
+  updateMeditationPause();
+});
+window.addEventListener('pageshow', () => {
+  windowBlurred = false;
+  updateMeditationPause();
+});
+document.addEventListener('visibilitychange', updateMeditationPause);
 action.onclick = () => {
   audio.start();
   interact();
@@ -356,7 +414,7 @@ if (shared) {
     onPeers: receivePeers,
     onStatus: (s) => setText(el('presence'), s),
     onDisconnect: () => {
-      if (runner.state.seat !== null) runner.stand();
+      if (runner.state.seat !== null) stand();
       if (player.area === 'hall') endPractice();
     },
   });
@@ -373,7 +431,7 @@ function renderPeers(dt, t) {
     const x = d.x + (s.x - d.x) * blend,
       y = d.y + (s.y - d.y) * blend,
       z = d.z + (s.z - d.z) * blend;
-    Object.assign(d, s, { x, y, z });
+    Object.assign(d, s, { x, y, z, gesture: s.gesture ?? 0 });
     poseAvatar(peer.rig, d, t);
   }
 }
@@ -413,8 +471,85 @@ function clearTempleWalls(eye) {
   }
 }
 
+const meditationStartEye = new THREE.Vector3(),
+  meditationStartLook = new THREE.Vector3();
+const reducedCameraMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let meditationShot = '',
+  meditationShotTime = 0;
+
+function frameMeditation(dt, inside) {
+  const stage = player.meditationStage;
+  const opening = stage === 'choose',
+    resting = stage === 'rest';
+  // Lead, play and free share a shot. A hit, a gesture or a visitor joining never moves it.
+  const shot = (inside ? 'hall-' : 'summit-') + (opening ? 'entry' : resting ? 'rest' : 'hands');
+  if (shot !== meditationShot) {
+    meditationShot = shot;
+    meditationShotTime = 0;
+    meditationStartEye.copy(camera.position);
+    meditationStartLook.copy(focus);
+  }
+  const portrait = camera.aspect <= 0.75; // Matches the cue panel's bottom placement.
+  const side = inside && player.x >= 0 ? -1 : 1;
+  const angle = inside
+    ? opening
+      ? 0.12
+      : resting
+        ? 0.94
+        : 0.57
+    : opening
+      ? 1.51
+      : resting
+        ? 2.95
+        : 2.19;
+  const azimuth = player.yaw + Math.PI + side * angle;
+  const sx = Math.sin(azimuth),
+    sz = Math.cos(azimuth);
+  const distance = inside
+    ? (opening ? 2.8 : resting ? 3.45 : 1.94) + (portrait ? 0.46 : 0)
+    : (opening ? 3.1 : resting ? 6.1 : 3.35) + (portrait && !resting ? 0.34 : 0);
+  const subjectY = inside ? 0.62 : resting ? 0.91 : 0.65;
+  const elevation = inside ? 0.16 : resting ? 0.26 : opening ? 0.28 : 0.43;
+  const pitchSin = Math.sin(elevation),
+    pitchCos = Math.cos(elevation);
+  // Shift eye and target together in the view plane; the avatar stays the same size and angle.
+  const halfHeight = distance * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const offsetX = portrait ? 0 : -halfHeight * camera.aspect * (resting ? 0.24 : 0.39);
+  const offsetY = portrait ? -halfHeight * 0.34 : 0;
+  look.set(
+    player.x + sz * offsetX - sx * pitchSin * offsetY,
+    player.y + subjectY + pitchCos * offsetY,
+    player.z - sx * offsetX - sz * pitchSin * offsetY,
+  );
+  eye.set(
+    look.x + sx * pitchCos * distance,
+    look.y + pitchSin * distance,
+    look.z + sz * pitchCos * distance,
+  );
+  if (inside) clearTempleWalls(eye);
+  meditationShotTime += dt;
+  const blend =
+    cameraSnap || reducedCameraMotion.matches || stage === 'play'
+      ? 1
+      : THREE.MathUtils.smoothstep(meditationShotTime, 0, resting ? 1.1 : 0.72);
+  camera.position.lerpVectors(meditationStartEye, eye, blend);
+  focus.lerpVectors(meditationStartLook, look, blend);
+  camera.lookAt(focus);
+  cameraSnap = false;
+  if (!inside) {
+    showCompass(azimuth);
+    showMap(player, player.yaw);
+  }
+}
+
 function cameraFollow(dt) {
   const inside = player.area === 'hall';
+  if (player.meditationStage && (player.mode === 'meditate' || player.mode === 'sit')) {
+    seatMix = 1;
+    frameMeditation(dt, inside);
+    return;
+  }
+  meditationShot = '';
   const practice = inside && Boolean(temple.practice.state.kind);
   const summit = player.mode === 'sit';
   seatMix += ((practice || summit ? 1 : 0) - seatMix) * (1 - Math.exp(-dt * 2.8));
@@ -525,10 +660,6 @@ function paintTemple() {
     [...phrase.children].forEach((letter, i) =>
       letter.classList.toggle('lit', i === view.syllable),
     );
-  const circle = el('breath-circle');
-  circle.hidden = kind !== 'meditate' || Boolean(temple.desired);
-  if (!circle.hidden)
-    circle.firstElementChild.style.transform = 'scale(' + (0.45 + 0.55 * view.progress) + ')';
   el('chant-listen').disabled = kind === 'chant' && temple.practice.state.busy;
   setText(el('rite-counter'), view.counter || '');
   setText(el('rite-instruction'), view.instruction || '');
@@ -541,6 +672,7 @@ function paintTemple() {
   el('chant-listen').setAttribute('aria-pressed', String(practiceAudio.listening));
 }
 function paintUI() {
+  meditationView.paint(activeMeditation(), player.mode === 'sit', sheet.open);
   const indoors = player.area === 'hall';
   document.body.classList.toggle('in-hall', indoors);
   if (indoors) {
@@ -578,25 +710,61 @@ function paintUI() {
     uiAction = near;
   }
   document.body.classList.toggle('seated', player.mode === 'sit');
-  const breathing = document.querySelector('.breathing');
-  breathing.hidden = player.mode !== 'sit' || player.complete;
-  if (!breathing.hidden) {
-    setText(
-      el('breath-text'),
-      (player.phase < 0.5 ? '들이쉬기' : '내쉬기') + '　' + (player.cycles + 1) + ' / 3',
-    );
-    breathing.firstElementChild.style.transform = 'scale(' + (0.75 + 0.55 * player.breath) + ')';
-  }
   setText(el('elevation'), '해발 ' + Math.round(player.y) + ' m');
 }
-function frame(now) {
-  const dt = Math.max(0, Math.min(0.1, (now - lastTime) / 1000));
-  lastTime = now;
-  const controls = sheet.open || seatPending ? {} : input.read(yaw);
-  const previousArea = player.area;
-  const practicing = temple.active;
-  const events = practicing ? temple.step(dt) : runner.step(dt, controls);
+function activeMeditation() {
+  if (player.mode === 'meditate') return temple.practice.meditation;
+  if (player.mode === 'sit') return runner.meditation;
+  return null;
+}
+function tickMeditation(now) {
+  // Input can arrive between rendered frames. Advance to that same clock before judging it.
+  const time = Math.max(meditationClock, now);
+  const dt = (time - meditationClock) / 1000;
+  meditationClock = time;
+  return player.mode === 'meditate' ? temple.step(dt) : runner.step(dt);
+}
+function updateMeditationPause() {
+  const session = activeMeditation();
+  if (!session) return;
+  const paused = windowBlurred || document.hidden || sheet.open;
+  if (session.state.paused === paused) return;
+  const now = performance.now();
+  processEvents(tickMeditation(now), now, player.mode === 'meditate');
+  session.setPaused(paused);
+  input.reset();
+  if (paused) practiceAudio.stop();
+  meditationView.paint(session, player.mode === 'sit', sheet.open);
+}
+function chooseMeditation(style) {
+  const session = activeMeditation();
+  if (!session || session.state.paused || sheet.open) return;
+  startSound();
+  input.reset();
+  meditationClock = performance.now();
+  const events = session.choose(style);
+  processEvents(
+    events.concat(tickMeditation(meditationClock)),
+    meditationClock,
+    player.mode === 'meditate',
+  );
+  paintUI();
+  canvas.focus({ preventScroll: true });
+}
+function strike(direction) {
+  const session = activeMeditation();
+  if (!session || session.state.paused || sheet.open) return;
+  const now = performance.now();
+  const events = tickMeditation(now);
+  events.push(...session.press(direction));
+  // Publish the new hand pose immediately without advancing the beat a second time.
+  events.push(...tickMeditation(now));
+  processEvents(events, now, player.mode === 'meditate');
+  meditationView.paint(session, player.mode === 'sit', sheet.open);
+}
+function processEvents(events, now, practicing) {
   if (practicing) ritualEvents(events);
+  else if (player.mode === 'sit' && events.length) practiceAudio.handle(events, audio.muted);
   for (const name of practicing ? [] : events) {
     history.push({
       name,
@@ -613,9 +781,30 @@ function frame(now) {
     }
     if (name === 'complete') announce('바람마루 · 첫 수련을 마쳤습니다.');
   }
+  audio.update(player, events, now / 1000);
+}
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.1, (now - lastTime) / 1000));
+  lastTime = now;
+  const previousArea = player.area,
+    practicing = temple.active;
+  const wasSeated = activeMeditation();
+  const controls = sheet.open || seatPending || wasSeated ? {} : input.read(yaw);
+  const events = wasSeated
+    ? tickMeditation(now)
+    : practicing
+      ? temple.step(dt)
+      : runner.step(dt, controls);
+  if (!wasSeated) {
+    meditationClock = now;
+    if (activeMeditation()) {
+      input.reset();
+      updateMeditationPause();
+    }
+  }
+  processEvents(events, now, practicing);
   network?.post(player);
   renderPeers(dt, now / 1000);
-  audio.update(player, events, now / 1000);
   hall.update(now / 1000);
   world.update(now / 1000, dt, player);
   poseAvatar(local, player, now / 1000);
@@ -630,7 +819,7 @@ function frame(now) {
     paintUI();
     paintedAt = now;
     lastMode = player.mode;
-  }
+  } else if (wasSeated) meditationView.paint(wasSeated, player.mode === 'sit', sheet.open);
   requestAnimationFrame(frame);
 }
 // Read-only telemetry lets browser playtests observe rendered visitors and contact events.
@@ -647,6 +836,9 @@ window.islandSnapshot = () =>
     player,
     nearby: player.area === 'hall' ? 'practice' : runner.nearby(),
     practice: temple.practice.state,
+    meditation: activeMeditation()
+      ? { ...activeMeditation().state, preview: activeMeditation().preview }
+      : null,
     altarReady,
     world: { scene: scene.uuid, avatar: local.group.uuid, camera: camera.uuid },
     contacts: contacts(local),
