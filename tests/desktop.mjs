@@ -144,6 +144,8 @@ try {
   await walkTo(-175.4, { sprint: true });
   await page.keyboard.press('f');
   await mode('sit');
+  await page.locator('#med-free').focus();
+  await page.keyboard.press('Enter');
   await wait(() => window.islandSnapshot().player.cycles >= 1, null, 17000);
   await page.keyboard.press('Escape');
   await mode('idle');
@@ -151,6 +153,8 @@ try {
   await log('첫 호흡 후 중도 기립');
   await page.keyboard.press('f');
   await mode('sit');
+  await page.locator('#med-free').focus();
+  await page.keyboard.press('Enter');
   await wait(() => window.islandSnapshot().player.complete, null, 45000);
   assert.equal((await read()).player.cycles, 3);
   await log('다시 앉아 세 호흡 완주');

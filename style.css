@@ -331,7 +331,6 @@ footer {
 }
 .action,
 .finish,
-.breathing,
 .toast {
   position: absolute;
   left: 50%;
@@ -354,25 +353,6 @@ footer {
   padding: 10px 14px;
   white-space: nowrap;
   font-size: 14px;
-}
-.breathing {
-  top: 21%;
-  text-align: center;
-  font-size: 15px;
-  text-shadow: 0 1px 6px #152527;
-  background: #1e3432cf;
-  padding: 9px 15px;
-  border-radius: 30px;
-}
-.breathing i {
-  display: inline-block;
-  vertical-align: middle;
-  width: 12px;
-  height: 12px;
-  border: 1px solid #f8c188;
-  border-radius: 50%;
-  margin-right: 10px;
-  background: #f7d19f66;
 }
 .toast {
   top: 100px;
@@ -699,9 +679,6 @@ dialog small {
   }
   .action {
     bottom: 91px;
-  }
-  .breathing {
-    top: 58px;
   }
   .toast {
     top: 55px;

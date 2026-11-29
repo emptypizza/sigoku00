@@ -20,6 +20,8 @@ export function createTemple({ state, reserve, emit, announce }) {
     state.phase = p.phase;
     state.breath = p.breath;
     state.cycles = p.count;
+    state.meditationStage = practice.meditation.state.stage;
+    state.gesture = practice.meditation.state.gesture;
   }
 
   function stop() {
@@ -28,7 +30,15 @@ export function createTemple({ state, reserve, emit, announce }) {
     reservation(false, []);
     desired = aisle = null;
     emit(practice.stop());
-    Object.assign(state, { mode: 'idle', phase: 0, breath: 0, cycles: 0, mat: null });
+    Object.assign(state, {
+      mode: 'idle',
+      phase: 0,
+      breath: 0,
+      cycles: 0,
+      mat: null,
+      meditationStage: null,
+      gesture: 0,
+    });
   }
 
   async function select(kind) {

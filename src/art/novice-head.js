@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
-const portraitMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const portraitMaterial = new THREE.MeshLambertMaterial({
+  vertexColors: true,
+  side: THREE.DoubleSide,
+});
 
 // A smooth-shaded, vertex-colour portrait assembled into one mesh per head.
 class Sculpture {
@@ -22,7 +25,11 @@ class Sculpture {
       this.p.push(v.getX(j), v.getY(j), v.getZ(j));
       this.n.push(ns.getX(j), ns.getY(j), ns.getZ(j));
       if (colorAttr)
-        this.c.push(tint.r * colorAttr.getX(j), tint.g * colorAttr.getY(j), tint.b * colorAttr.getZ(j));
+        this.c.push(
+          tint.r * colorAttr.getX(j),
+          tint.g * colorAttr.getY(j),
+          tint.b * colorAttr.getZ(j),
+        );
       else this.c.push(tint.r, tint.g, tint.b);
     }
     geo.dispose();
@@ -50,7 +57,9 @@ class Sculpture {
 
 export function makeHead(parent, girl, mentor) {
   const group = new THREE.Group(),
-    b = new Sculpture();
+    b = new Sculpture(),
+    eyes = new Sculpture(),
+    lids = new Sculpture();
   parent.add(group);
   const skin = 0xefbd97,
     blush = 0xde9d89,
@@ -62,8 +71,17 @@ export function makeHead(parent, girl, mentor) {
     b.oval(side * 0.272, -0.027, 0.006, 0.066, 0.082, 0.052, skin, -side * 0.12);
     b.oval(side * 0.313, -0.022, -0.018, 0.02, 0.044, 0.018, blush);
     b.oval(side * 0.181, -0.06, -0.183, 0.047, 0.02, 0.016, 0xe7a68c, side * 0.13);
-    b.oval(side * 0.097, 0.017, -0.238, 0.026, 0.04, 0.015, ink, -side * 0.09);
-    b.oval(side * 0.097 - 0.006, 0.03, -0.251, 0.007, 0.009, 0.003, 0xfdf3dc);
+    eyes.oval(side * 0.097, 0.017, -0.238, 0.026, 0.04, 0.015, ink, -side * 0.09);
+    eyes.oval(side * 0.097 - 0.006, 0.03, -0.251, 0.007, 0.009, 0.003, 0xfdf3dc);
+    lids.stroke(
+      [
+        [side * 0.064, 0.015, -0.246],
+        [side * 0.096, 0.01, -0.241],
+        [side * 0.13, 0.017, -0.228],
+      ],
+      0.006,
+      ink,
+    );
     b.stroke(
       [
         [side * 0.066, 0.075, -0.238],
@@ -162,6 +180,9 @@ export function makeHead(parent, girl, mentor) {
     b.oval(0, 0.244, 0.002, 0.29, 0.127, 0.275, 0xbb9e6c);
     b.oval(0, 0.26, 0, 0.286, 0.02, 0.274, 0x937a52);
   }
-  group.add(b.mesh());
+  group.userData.eyes = eyes.mesh();
+  group.userData.lids = lids.mesh();
+  group.userData.lids.visible = false;
+  group.add(b.mesh(), group.userData.eyes, group.userData.lids);
   return group;
 }

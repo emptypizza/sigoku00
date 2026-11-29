@@ -169,13 +169,17 @@ async function select(actor, kind) {
   if (actor.touch) await actor.page.locator('[data-practice="' + kind + '"]').tap();
   else await actor.page.keyboard.press(keys[kind]);
   await mode(actor.page, kind);
+  if (kind === 'meditate') await activate(actor, '#med-free');
 }
 async function next(actor) {
   if (actor.touch) await actor.page.locator('#practice-next').tap();
   else await actor.page.keyboard.press('f');
 }
 async function stand(actor) {
-  if (actor.touch) await actor.page.locator('#practice-stop').tap();
+  if (actor.touch) {
+    const meditating = (await snap(actor.page)).practice.kind === 'meditate';
+    await actor.page.locator(meditating ? '#med-stand' : '#practice-stop').tap();
+  }
   else await actor.page.keyboard.press('Escape');
   await mode(actor.page, 'idle');
   assert.equal((await snap(actor.page)).player.mat, null);

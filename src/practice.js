@@ -1,3 +1,5 @@
+import { createMeditation } from './meditation.js';
+
 // Timings follow the figure and the audible wood-block pulse, in seconds.
 export const PRACTICES = Object.freeze({
   bow: { title: '절하기', description: '두 손을 모으고 부처님께 한 배 올립니다.' },
@@ -29,6 +31,7 @@ export function createPractice() {
     busy: false,
     totals: { bow: 0, pray: 0, chant: 0, meditate: 0 },
   };
+  const meditation = createMeditation(breathTime, { continuousFree: true });
   let elapsed = 0;
   function count() {
     state.totals[state.kind] += 1;
@@ -38,6 +41,7 @@ export function createPractice() {
     const events = state.kind ? ['stop'] : [];
     Object.assign(state, { kind: null, phase: 0, breath: 0, busy: false, count: 0 });
     elapsed = 0;
+    meditation.close();
     return events;
   }
   function act() {
@@ -58,28 +62,24 @@ export function createPractice() {
     state.kind = kind;
     state.count = state.totals[kind];
     if (kind === 'bow') events.push(...act());
-    if (kind === 'meditate') events.push('meditate-start');
+    if (kind === 'meditate') {
+      meditation.open();
+      events.push('meditate-start');
+    }
     return events;
   }
   function step(dt) {
     if (!state.kind || !Number.isFinite(dt) || dt <= 0) return [];
+    if (state.kind === 'meditate') {
+      const events = meditation.step(dt);
+      for (const event of events) if (event === 'breath') count();
+      state.phase = meditation.state.phase;
+      state.breath = meditation.state.breath;
+      return events;
+    }
     const previous = elapsed;
     elapsed += dt;
     const events = [];
-    if (state.kind === 'meditate') {
-      const cycles = Math.floor(elapsed / breathTime);
-      if (cycles) {
-        const previousRounds = Math.floor(state.count / 3);
-        state.totals.meditate += cycles;
-        state.count = state.totals.meditate;
-        elapsed %= breathTime;
-        events.push('breath');
-        if (Math.floor(state.count / 3) > previousRounds) events.push('meditation-round');
-      }
-      state.phase = elapsed / breathTime;
-      state.breath = (1 - Math.cos(state.phase * Math.PI * 2)) / 2;
-      return events;
-    }
     if (!state.busy) return [];
     const length = state.kind === 'bow' ? bowTime : state.kind === 'pray' ? beadTime : chantTime;
     state.phase = Math.min(1, elapsed / length);
@@ -160,5 +160,5 @@ export function createPractice() {
     }
     return { caption, instruction, action, counter, progress, syllable };
   }
-  return { state, start, act, step, stop, view };
+  return { state, meditation, start, act, step, stop, view };
 }

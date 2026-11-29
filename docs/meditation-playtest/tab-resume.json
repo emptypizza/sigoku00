@@ -1,0 +1,81 @@
+{
+  "url": "http://127.0.0.1:4198/sigoku00/",
+  "browser": "Chrome/158.0.8127.38",
+  "method": "Two real tabs, native Chrome window, CDP Target.activateTarget with no focus emulation",
+  "before": {
+    "visible": "visible",
+    "focus": true,
+    "m": {
+      "stage": "play",
+      "style": "rhythm",
+      "paused": false,
+      "beat": 0,
+      "untilBeat": 0.25749999999404016,
+      "phase": 0.20708333333432663,
+      "breath": 0.36680132589344905,
+      "cycles": 0,
+      "gesture": 0,
+      "opacity": 1,
+      "feedback": "",
+      "feedbackBeat": 0,
+      "preview": 0
+    }
+  },
+  "hidden": {
+    "visible": "hidden",
+    "focus": false,
+    "m": {
+      "stage": "play",
+      "style": "rhythm",
+      "paused": true,
+      "beat": 0,
+      "untilBeat": 0.24269999998808006,
+      "phase": 0.20955000000198665,
+      "breath": 0.37428625309354635,
+      "cycles": 0,
+      "gesture": 0,
+      "opacity": 1,
+      "feedback": "",
+      "feedbackBeat": 0,
+      "preview": 0
+    }
+  },
+  "after1100ms": {
+    "visible": "hidden",
+    "focus": false,
+    "m": {
+      "stage": "play",
+      "style": "rhythm",
+      "paused": true,
+      "beat": 0,
+      "untilBeat": 0.24269999998808006,
+      "phase": 0.20955000000198665,
+      "breath": 0.37428625309354635,
+      "cycles": 0,
+      "gesture": 0,
+      "opacity": 1,
+      "feedback": "",
+      "feedbackBeat": 0,
+      "preview": 0
+    }
+  },
+  "resumed": {
+    "visible": "visible",
+    "focus": true,
+    "m": {
+      "stage": "play",
+      "style": "rhythm",
+      "paused": false,
+      "beat": 0,
+      "untilBeat": 0.24269999998808006,
+      "phase": 0.20955000000198665,
+      "breath": 0.37428625309354635,
+      "cycles": 0,
+      "gesture": 0,
+      "opacity": 1,
+      "feedback": "",
+      "feedbackBeat": 0,
+      "preview": 1.4857999999999993
+    }
+  }
+}

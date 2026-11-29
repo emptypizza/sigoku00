@@ -111,6 +111,7 @@ test('the hall uses the same player for its cushion approach, rituals and walk b
   temple.step(delta);
   assert.equal(self.mat, mat);
   assert.equal(self.mode, 'meditate');
+  temple.practice.meditation.choose('free');
   for (let i = 0; i < 7 / delta; i++) temple.step(delta);
   const before = { x: self.x, y: self.y, z: self.z };
   temple.stop();

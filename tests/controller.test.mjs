@@ -77,10 +77,12 @@ test('short second jump falls and restores the last rock, followed by full succe
   drive(r, run, untilZ(-176));
   assert.equal(r.nearby(), 'sit');
   assert.ok(r.sit(1));
+  r.meditation.choose('free');
   drive(r, {}, s => s.cycles === 1);
   assert.ok(r.stand());
   assert.equal(r.state.complete, false);
   assert.ok(r.sit(0));
+  r.meditation.choose('free');
   drive(r, {}, s => s.complete);
   assert.equal(r.state.cycles, 3);
   const before = r.state;

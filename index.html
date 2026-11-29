@@ -13,6 +13,7 @@
     <link rel="icon" href="./assets/knot.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./src/temple.css" />
+    <link rel="stylesheet" href="./src/meditation.css" />
     <script type="importmap">
       { "imports": { "three": "./vendor/three.module.min.js" } }
     </script>
@@ -73,7 +74,6 @@
         <div id="active-practice" hidden>
           <div class="rite-heading">
             <span id="rite-icon"></span><strong id="rite-name"></strong
-            ><span id="breath-circle" aria-hidden="true" hidden><i></i></span
             ><span id="rite-counter"></span>
           </div>
           <p id="rite-caption"></p>
@@ -88,6 +88,24 @@
             ><button id="practice-stop">일어나기</button>
           </div>
         </div>
+      </section>
+      <section id="meditation" aria-labelledby="med-title" hidden>
+        <h2 id="med-title">정좌 명상</h2>
+        <p id="med-instruction"></p>
+        <div id="med-choices">
+          <button type="button" id="med-rhythm">리듬 명상</button>
+          <button type="button" id="med-free">자유 호흡</button>
+        </div>
+        <div id="med-pad" role="group" aria-label="네 방향 박자" hidden>
+          <button type="button" data-med-dir="up" aria-label="위 박자"><span>↑</span></button>
+          <button type="button" data-med-dir="left" aria-label="왼쪽 박자"><span>←</span></button>
+          <button type="button" data-med-dir="right" aria-label="오른쪽 박자"><span>→</span></button>
+          <button type="button" data-med-dir="down" aria-label="아래 박자"><span>↓</span></button>
+        </div>
+        <div id="med-orb" aria-hidden="true" hidden><i></i></div>
+        <div id="med-count" hidden></div>
+        <div id="med-message" class="med-sr" role="status"></div>
+        <button type="button" id="med-stand">일어나기</button>
       </section>
       <button id="map-open" class="map-open" title="산책 지도 보기" aria-label="산책 지도 보기">
         <canvas id="map" width="264" height="264"></canvas>
@@ -113,7 +131,6 @@
         </button>
       </div>
       <button id="action" class="action" hidden><kbd>F</kbd> <span></span></button>
-      <div class="breathing" hidden><i></i><span id="breath-text"></span></div>
       <div class="toast" id="notice" role="status"></div>
       <div class="finish" hidden>
         <button id="photo"><span data-icon="camera"></span>풍경 저장</button

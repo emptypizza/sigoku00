@@ -67,6 +67,7 @@ export function connectIsland({ appearance, onPeers, onStatus, onDisconnect }) {
       seat: state.seat,
       surfaceId: state.surfaceId,
     };
+    if (state.mode === 'meditate' || state.mode === 'sit') pose.gesture = state.gesture ?? 0;
     const encoded = JSON.stringify(pose);
     if (encoded === lastSent) return;
     sending = true;

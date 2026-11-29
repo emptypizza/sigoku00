@@ -143,6 +143,10 @@ async function api(req, res, url, route) {
     // An in-flight sitting sample may arrive just after an explicit release.
     if (s.mode === 'sit' && (v.seat === null || s.seat !== v.seat)) return json(res, 200, {});
     if (practices.has(s.mode) && (v.mat === null || s.mat !== v.mat)) return json(res, 200, {});
+    const seatedMeditation = s.mode === 'meditate' || s.mode === 'sit';
+    const gesture = s.gesture === undefined ? 0 : s.gesture;
+    if (seatedMeditation && (!Number.isInteger(gesture) || gesture < 0 || gesture > 4))
+      return json(res, 400, {});
     v.state = {
       area: s.area,
       mat: s.area === 'hall' && s.mat === v.mat ? v.mat : null,
@@ -157,6 +161,7 @@ async function api(req, res, url, route) {
       stage: s.stage,
       surfaceId: s.surfaceId,
       seat: s.mode === 'sit' ? v.seat : null,
+      ...(seatedMeditation ? { gesture } : {}),
     };
     json(res, 200, {});
     broadcast();
@@ -204,7 +209,7 @@ server.listen(port, process.env.HOST || '127.0.0.1', () =>
       ' http://' +
       (process.env.HOST || '127.0.0.1') +
       ':' +
-      port +
+      server.address().port +
       '/',
   ),
 );

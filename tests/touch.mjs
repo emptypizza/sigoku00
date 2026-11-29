@@ -200,6 +200,7 @@ async function completeInOrientation(name, viewport) {
     assert.ok(separated, 'jump and sit buttons have separate hit boxes');
     await action.tap();
     await isMode('sit');
+    await page.locator('#med-free').tap();
     await atStage(4);
     await mark('three breaths complete');
     await screenshot('complete');

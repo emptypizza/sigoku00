@@ -185,8 +185,10 @@ try {
   await Promise.all([summit(a), (async () => { await grabLedge(b); await summit(b); })()]);
   await a.keyboard.press('f');
   const seatA = await local(a, { mode: 'sit', appearance: first.appearance });
+  await a.locator('#med-free').click();
   await b.keyboard.press('f');
   const seatB = await local(b, { mode: 'sit', appearance: second.appearance });
+  await b.locator('#med-free').click();
   assert.notEqual(seatA.seat, seatB.seat);
   await Promise.all([remote(a, { mode: 'sit', seat: seatB.seat }), remote(b, { mode: 'sit', seat: seatA.seat })]);
   const inhaleA = await remote(b, { mode: 'sit', breath: { min: .65 } });
@@ -228,6 +230,7 @@ try {
   await summit(a);
   await a.keyboard.press('f');
   const returned = await local(a, { mode: 'sit' });
+  await a.locator('#med-free').click();
   await remote(b, { mode: 'sit', seat: returned.seat });
   assert.notEqual(returned.seat, seatB.seat);
   await local(a, { complete: true, cycles: 3 });

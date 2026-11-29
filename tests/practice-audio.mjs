@@ -27,7 +27,7 @@ for (const engine of [chromium, webkit]) {
         }
         return connect.call(this, to, ...args);
       };
-      const sound = (window.practiceSound = { peaks: {}, strikes: 0 });
+      const sound = (window.practiceSound = { peaks: {}, strikes: 0, bowls: 0 });
       const start = AudioBufferSourceNode.prototype.start;
       let meter, segment;
       AudioBufferSourceNode.prototype.start = function (...args) {
@@ -40,6 +40,16 @@ for (const engine of [chromium, webkit]) {
         else return start.call(this, ...args);
         meter = mix.get(this.context);
         return start.call(this, ...args);
+      };
+      const startTone = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        const cue = { 392: 'pulse', 880: 'correct', 220: 'miss', 494: 'cadence', 384: 'bowl' }[this.frequency.value];
+        if (cue) {
+          if (cue === 'bowl') sound.bowls++;
+          segment = cue;
+          meter = mix.get(this.context);
+        }
+        return startTone.call(this, ...args);
       };
       const samples = new Uint8Array(2048);
       setInterval(() => {
@@ -76,6 +86,31 @@ for (const engine of [chromium, webkit]) {
     await page.waitForTimeout(400);
     const after = await page.evaluate(() => window.practiceSound);
     assert.equal(after.now, 0, 'leaving stops the recording');
+
+    await page.locator('[data-practice=meditate]').click();
+    await page.locator('#med-rhythm').click();
+    const roundsStarted = await page.evaluate(() => window.practiceSound.bowls);
+    const keys = ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown'];
+    for (let cycle = 0; cycle < 3; cycle++) {
+      for (let beat = 0; beat < 4; beat++) {
+        // Let one note pass silently so the miss cue can also be measured.
+        if (cycle === 0 && beat === 1) continue;
+        await page.waitForFunction(({ beat, cycle }) => {
+          const s = window.islandSnapshot().meditation;
+          return s?.stage === 'play' && s.beat === beat && s.cycles === cycle && Math.abs(s.untilBeat) < 0.15;
+        }, { beat, cycle });
+        await page.keyboard.press(keys[beat]);
+      }
+    }
+    await page.waitForFunction(() => window.islandSnapshot().meditation?.stage === 'rest');
+    await page.waitForFunction(() => window.practiceSound.peaks.bowl > 2);
+    const meditation = await page.evaluate(() => window.practiceSound);
+    for (const cue of ['pulse', 'correct', 'miss', 'cadence', 'bowl'])
+      assert.ok(meditation.peaks[cue] > 2, cue + ' reaches the final mix');
+    assert.equal(meditation.bowls - roundsStarted, 1, 'one bowl at hall completion');
+    await page.locator('#med-stand').click();
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => window.practiceSound.now), 0);
     const observation = {
       engine: engine.name(),
       version: browser.version(),
@@ -86,6 +121,10 @@ for (const engine of [chromium, webkit]) {
       mutedPeak,
       resumedAfterUnmute: true,
       exitPeak: after.now,
+      meditationPeaks: Object.fromEntries(
+        ['pulse', 'correct', 'miss', 'cadence', 'bowl'].map(cue => [cue, meditation.peaks[cue]]),
+      ),
+      bowlsAtMeditationCompletion: meditation.bowls - roundsStarted,
     };
     report.browsers.push(observation);
     console.log(observation);

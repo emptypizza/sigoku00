@@ -14,6 +14,7 @@ export function createPracticeAudio() {
     listenOffset = 0,
     listenStarted = 0;
   const buffers = new Map();
+  const cues = new Map();
 
   function load(url) {
     if (!buffers.has(url)) {
@@ -103,8 +104,32 @@ export function createPracticeAudio() {
   function setMuted(value) {
     if (Boolean(value) === muted) return;
     muted = Boolean(value);
+    if (muted) stopCues();
     if (master) master.gain.setTargetAtTime(muted ? 0 : 0.65, ctx.currentTime, 0.018);
     if (fallback) fallback.muted = muted;
+  }
+  function connectCue(source, gain) {
+    source.connect(gain);
+    gain.connect(master);
+    cues.set(source, gain);
+    source.onended = () => {
+      cues.delete(source);
+      source.disconnect();
+      gain.disconnect();
+    };
+  }
+  function stopCues() {
+    for (const [source, gain] of cues) {
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0, now, 0.004);
+      source.stop(now + 0.02);
+    }
+    cues.clear();
+  }
+  function stop() {
+    endRecording();
+    stopCues();
   }
   function tone(hz, amplitude, length, delay = 0) {
     if (!ctx || muted) return;
@@ -115,14 +140,9 @@ export function createPracticeAudio() {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.exponentialRampToValueAtTime(amplitude, start + 0.009);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
-    voice.connect(gain);
-    gain.connect(master);
+    connectCue(voice, gain);
     voice.start(start);
     voice.stop(start + length + 0.02);
-    voice.onended = () => {
-      voice.disconnect();
-      gain.disconnect();
-    };
   }
   function strike() {
     if (muted || !ctx) return;
@@ -135,13 +155,8 @@ export function createPracticeAudio() {
     const gain = ctx.createGain();
     sound.buffer = moktak;
     gain.gain.value = 0.58;
-    sound.connect(gain);
-    gain.connect(master);
+    connectCue(sound, gain);
     sound.start();
-    sound.onended = () => {
-      sound.disconnect();
-      gain.disconnect();
-    };
   }
   function bowl() {
     tone(384, 0.115, 1.15);
@@ -153,7 +168,7 @@ export function createPracticeAudio() {
     if (!events?.length) return;
     for (const event of events) {
       if (event === 'stop') {
-        endRecording();
+        stop();
         continue;
       }
       unlock();
@@ -164,14 +179,26 @@ export function createPracticeAudio() {
         tone(1090, 0.082, 0.051);
         tone(770, 0.059, 0.064, 0.026);
       }
-      if (['bead-round', 'bow-end', 'meditate-start', 'meditation-round'].includes(event)) bowl();
+      if (event === 'meditation-pulse') tone(392, 0.085, 0.105);
+      if (event === 'meditation-correct') {
+        tone(587, 0.095, 0.15);
+        tone(880, 0.046, 0.20, 0.055);
+      }
+      if (event === 'meditation-miss') tone(220, 0.072, 0.16);
+      if (event === 'meditation-cadence' && !events.includes('meditation-round') && !events.includes('complete')) {
+        tone(392, 0.075, 0.24);
+        tone(494, 0.070, 0.25, 0.10);
+        tone(587, 0.070, 0.35, 0.21);
+      }
+      if (['bead-round', 'bow-end', 'meditate-start'].includes(event)) bowl();
+      if (event === 'meditation-round' && !events.includes('complete')) bowl();
     }
   }
   return {
     unlock,
     handle,
     setMuted,
-    stop: endRecording,
+    stop,
     get listening() {
       return listening;
     },

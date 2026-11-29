@@ -60,6 +60,7 @@ test('each chant follows an intentional start, a recorded lead and six response 
 test('meditation follows inhale and exhale and counts three entire cycles', () => {
   const p = createPractice();
   assert.deepEqual(p.start('meditate'), ['meditate-start']);
+  p.meditation.choose('free');
   p.step(1.5);
   assert.ok(Math.abs(p.state.breath - 0.5) < 1e-9);
   p.step(1.5);
@@ -67,7 +68,7 @@ test('meditation follows inhale and exhale and counts three entire cycles', () =
   assert.equal(p.state.count, 0);
   assert.equal(p.view().caption, '숨이 나갑니다');
   assert.deepEqual(p.step(3), ['breath']);
-  assert.deepEqual(p.step(12), ['breath', 'meditation-round']);
+  assert.deepEqual(p.step(12), ['breath', 'breath', 'meditation-round']);
   assert.equal(p.state.totals.meditate, 3);
   p.stop();
   p.step(60);

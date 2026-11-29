@@ -1,3 +1,4 @@
+import { createMeditation } from './meditation.js';
 import {
   COURTYARD_SPAWN,
   COURTYARD_POLYGON,
@@ -321,6 +322,8 @@ function spawnState(atPier = false) {
     phase: 0,
     breath: 0,
     cycles: 0,
+    meditationStage: null,
+    gesture: 0,
     complete: false,
     falls: 0,
     checkpoint: checkpointFor(floor),
@@ -334,6 +337,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 export function createRunner() {
   const state = spawnState();
+  const meditation = createMeditation(MOTION.breathSeconds);
   let vx = 0,
     vz = 0,
     vy = 0,
@@ -343,6 +347,7 @@ export function createRunner() {
     launchedByJump = false;
 
   function restart() {
+    meditation.close();
     Object.assign(state, spawnState(true));
     vx = vz = vy = timer = 0;
     launchedFrom = null;
@@ -365,7 +370,10 @@ export function createRunner() {
   function sit(seatIndex = 0) {
     const seat = LANDMARKS.seats[seatIndex];
     if (!seat || nearby() !== 'sit') return false;
+    meditation.open();
     Object.assign(state, seat, {
+      meditationStage: 'choose',
+      gesture: 0,
       seat: seatIndex,
       yaw: Math.PI,
       mode: 'sit',
@@ -379,7 +387,16 @@ export function createRunner() {
 
   function stand() {
     if (state.mode !== 'sit') return false;
-    Object.assign(state, { seat: null, mode: 'idle', phase: 0, breath: 0, cycles: 0 });
+    meditation.close();
+    Object.assign(state, {
+      seat: null,
+      mode: 'idle',
+      phase: 0,
+      breath: 0,
+      cycles: 0,
+      meditationStage: null,
+      gesture: 0,
+    });
     timer = 0;
     return true;
   }
@@ -407,21 +424,16 @@ export function createRunner() {
     events.push('respawn');
   }
 
-  function advanceSeat(dt, events) {
-    timer += dt;
-    const t = timer / MOTION.breathSeconds;
-    state.phase = t % 1;
-    state.breath = 0.5 - 0.5 * Math.cos(2 * Math.PI * state.phase);
-    const cycles = Math.min(3, Math.floor(t));
-    if (cycles > state.cycles) {
-      state.cycles = cycles;
-      events.push('breath');
-      if (cycles === 3 && !state.complete) {
-        state.complete = true;
-        state.stage = 4;
-        events.push('complete');
-      }
+  function advanceSeat(dt) {
+    const events = meditation.step(dt);
+    const { stage, phase, breath, cycles, gesture } = meditation.state;
+    Object.assign(state, { meditationStage: stage, phase, breath, cycles, gesture });
+    if (events.includes('meditation-round') && !state.complete) {
+      state.complete = true;
+      state.stage = 4;
+      events.push('complete');
     }
+    return events;
   }
 
   function advanceClimb(dt, events) {
@@ -544,7 +556,6 @@ export function createRunner() {
   }
 
   function substep(dt, input, jump, events) {
-    if (state.mode === 'sit') return advanceSeat(dt, events);
     if (state.mode === 'hang' || state.mode === 'climb') return advanceClimb(dt, events);
     if (!grounded(state.mode)) return air(dt, events);
 
@@ -581,6 +592,7 @@ export function createRunner() {
   }
 
   function step(dt, input = {}) {
+    if (state.mode === 'sit') return advanceSeat(dt);
     const events = [];
     let remaining = Math.min(0.1, Math.max(0, dt));
     let jump = Boolean(input.jump);
@@ -594,5 +606,5 @@ export function createRunner() {
     return events;
   }
 
-  return { state, step, sit, stand, restart, nearby };
+  return { state, meditation, step, sit, stand, restart, nearby };
 }

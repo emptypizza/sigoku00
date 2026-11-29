@@ -1,0 +1,253 @@
+/* Keep the training marks in the negative space beside the figure. */
+.meditating .place,
+.meditating .compass,
+.meditating .brand,
+.meditating .hall-panel,
+.meditating footer,
+.meditating .map-open,
+.meditating .touch-base,
+.meditating .touch-actions,
+.meditating #action {
+  display: none;
+}
+.meditating .topline {
+  justify-content: flex-end;
+  z-index: 2;
+}
+.meditating .shade {
+  background:
+    linear-gradient(90deg, #101c207c, transparent 60%),
+    linear-gradient(0deg, #17202581, transparent 27%);
+}
+#meditation {
+  position: absolute;
+  left: clamp(24px, 5vw, 96px);
+  top: 52%;
+  transform: translateY(-50%);
+  width: clamp(244px, 29vw, 372px);
+  text-align: center;
+  color: #fff7e6;
+  text-shadow:
+    0 1px 6px #172222,
+    0 0 18px #182422;
+  pointer-events: none;
+}
+#meditation button {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#med-title {
+  margin: 0;
+  font: 700 clamp(21px, 2.5vw, 32px) / 1.25 var(--serif);
+}
+#med-instruction {
+  margin: 7px 0 12px;
+  min-height: 1.5em;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+#med-choices {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#med-choices button,
+#med-stand {
+  min-height: 44px;
+  border: 1px solid #e0ccb48a;
+  border-radius: 22px;
+  padding: 6px 17px;
+  background: #1e2c2ce8;
+  color: #fff4dc;
+  font-size: 14px;
+}
+#med-choices #med-rhythm {
+  background: #f1ddba;
+  color: #392e21;
+}
+#med-stand {
+  margin-top: 13px;
+  background: #202a2bba;
+  font-size: 12px;
+}
+#med-pad {
+  --diameter: clamp(149px, 20vh, 205px);
+  position: relative;
+  width: var(--diameter);
+  height: var(--diameter);
+  margin: 12px auto;
+}
+#med-pad::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 1px solid #efe7cc3a;
+  pointer-events: none;
+}
+#med-pad button {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  -webkit-user-select: none;
+}
+#med-pad [data-med-dir='up'] {
+  left: 50%;
+  top: 14%;
+}
+#med-pad [data-med-dir='right'] {
+  left: 86%;
+  top: 50%;
+}
+#med-pad [data-med-dir='down'] {
+  left: 50%;
+  top: 86%;
+}
+#med-pad [data-med-dir='left'] {
+  left: 14%;
+  top: 50%;
+}
+#med-pad button span {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff9e7;
+  border: 1px solid #e4ddcaa3;
+  background: #1b292acc;
+  font: 19px/1 system-ui;
+  opacity: var(--guide, 1);
+}
+#med-pad button::after {
+  content: '';
+  position: absolute;
+  width: 35px;
+  height: 35px;
+  box-sizing: border-box;
+  border: 1.5px solid #fff3c8;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+#med-pad .current::after {
+  opacity: var(--guide, 1);
+  transform: scale(var(--ring, 1));
+}
+#med-pad .hit span {
+  color: #29342e;
+  background: #fff4d7;
+  box-shadow: 0 0 16px #f5db9399;
+  opacity: 1;
+}
+#med-pad .hit::before {
+  content: '';
+  position: absolute;
+  width: 35px;
+  height: 35px;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 1px solid #fff4cf;
+  border-radius: 50%;
+  animation: meditation-ripple 360ms ease-out both;
+}
+@keyframes meditation-ripple {
+  from {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #med-pad .hit::before {
+    animation: none;
+  }
+}
+#med-pad .miss span {
+  border: 2px dashed #f1a08d;
+  color: #ffe4d8;
+  opacity: 1;
+}
+#med-orb {
+  display: grid;
+  place-items: center;
+  margin: 17px auto;
+  width: 68px;
+  height: 68px;
+  border: 1px solid #e8d6af99;
+  border-radius: 50%;
+}
+#med-orb i {
+  width: 84%;
+  height: 84%;
+  border-radius: 50%;
+  background: #f2dcb3ad;
+}
+#med-count {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.med-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.meditating.seated .finish {
+  top: auto;
+  left: auto;
+  right: var(--pad);
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: none;
+}
+@media (max-aspect-ratio: 3/4) {
+  #meditation {
+    top: auto;
+    left: 50%;
+    width: min(94vw, 340px);
+    bottom: max(14px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+  }
+  .meditating .shade {
+    background: linear-gradient(0deg, #131e23cf, #17212166 29%, transparent 58%);
+  }
+  #med-pad {
+    --diameter: clamp(140px, 19vh, 185px);
+  }
+  .meditating.seated.complete #meditation {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px);
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 4/3) {
+  #meditation {
+    top: 50%;
+    width: 245px;
+  }
+  #med-instruction {
+    margin: 3px 0;
+    font-size: 12px;
+  }
+  #med-pad {
+    --diameter: 139px;
+    margin: 4px auto;
+  }
+  #med-stand {
+    margin-top: 5px;
+  }
+}
+.meditating:not(.med-finished) .finish {
+  display: none;
+}

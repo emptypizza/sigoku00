@@ -1,0 +1,75 @@
+{
+  "testedAt": "2026-11-29T11:42:24.341Z",
+  "measurement": "Peak absolute deviation from 128 in 8-bit time-domain output of the hall final mix",
+  "mode": "local static server",
+  "isolatedCues": [
+    {
+      "engine": "chromium",
+      "version": "158.0.8127.38",
+      "peakByteDeviationFromSilence": {
+        "meditation-pulse": 7,
+        "meditation-correct": 8,
+        "meditation-miss": 6,
+        "meditation-cadence": 7,
+        "paused": 0,
+        "muted": 0,
+        "unmuted": 8,
+        "summitDuplicate": 0
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "26.5",
+      "peakByteDeviationFromSilence": {
+        "meditation-pulse": 7,
+        "meditation-correct": 8,
+        "meditation-miss": 6,
+        "meditation-cadence": 7,
+        "paused": 0,
+        "muted": 0,
+        "unmuted": 4,
+        "summitDuplicate": 0
+      }
+    }
+  ],
+  "hallGameplay": [
+    {
+      "engine": "chromium",
+      "version": "158.0.8127.38",
+      "leadPeak": 28,
+      "responsePeak": 26,
+      "moktakStrikes": 6,
+      "fullRecordingPeak": 1,
+      "mutedPeak": 0,
+      "resumedAfterUnmute": true,
+      "exitPeak": 0,
+      "meditationPeaks": {
+        "pulse": 18,
+        "correct": 8,
+        "miss": 6,
+        "cadence": 7,
+        "bowl": 11
+      },
+      "bowlsAtMeditationCompletion": 1
+    },
+    {
+      "engine": "webkit",
+      "version": "26.5",
+      "leadPeak": 28,
+      "responsePeak": 26,
+      "moktakStrikes": 6,
+      "fullRecordingPeak": 1,
+      "mutedPeak": 0,
+      "resumedAfterUnmute": true,
+      "exitPeak": 0,
+      "meditationPeaks": {
+        "pulse": 17,
+        "correct": 8,
+        "miss": 6,
+        "cadence": 7,
+        "bowl": 11
+      },
+      "bowlsAtMeditationCompletion": 1
+    }
+  ]
+}

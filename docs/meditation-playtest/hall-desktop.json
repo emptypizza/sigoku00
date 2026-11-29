@@ -1,0 +1,92 @@
+{
+  "url": "http://127.0.0.1:4198/sigoku00/",
+  "site": "hall",
+  "profile": "desktop",
+  "testedAt": "2026-11-29T11:48:09.301Z",
+  "modules": {
+    "src/main.js": "0c644361788ca6569a035e0ea2d3d3d4a88f65724238eee2779da65a5d0f35d2",
+    "src/meditation.js": "4b76f9c43f61ff2eb797b42f71031ea05ab84f1c336ca22b4956c1038c191e7a",
+    "src/art/novice.js": "e233ad4073c6e7c861e91a72bb52598dbf0d6aab8046dc26c8c80a42dd45e036"
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "browser": "158.0.8127.38",
+  "api": [],
+  "checks": [
+    {
+      "check": "Fresh seat before selecting a style",
+      "mat": 21,
+      "seat": null,
+      "avatar": "girl",
+      "yaw": 3.141592653589793,
+      "palmAheadOfHeel": 0.504999999999999,
+      "feet": [
+        {
+          "x": -1.531,
+          "y": 1.6800000000000002,
+          "z": 35.542
+        },
+        {
+          "x": -1.769,
+          "y": 1.6800000000000002,
+          "z": 35.542
+        }
+      ],
+      "palms": [
+        {
+          "x": -1.601,
+          "y": 1.951,
+          "z": 36.025
+        },
+        {
+          "x": -1.6989999999999998,
+          "y": 2.003,
+          "z": 36.069
+        }
+      ]
+    },
+    {
+      "check": "Journal freezes the beat and returns to a preview"
+    },
+    {
+      "check": "Held key, wrong direction, double input and omitted beat yield no breath"
+    },
+    {
+      "check": "Three credited breaths, three-of-four accepted, fading and restored guide",
+      "stage": "rest",
+      "cycles": 3,
+      "buttonSizes": [
+        [
+          "[data-med-dir=\"up\"]",
+          48,
+          48
+        ],
+        [
+          "[data-med-dir=\"left\"]",
+          48,
+          48
+        ],
+        [
+          "[data-med-dir=\"right\"]",
+          48,
+          48
+        ],
+        [
+          "[data-med-dir=\"down\"]",
+          48,
+          48
+        ]
+      ],
+      "mode": "meditate",
+      "mat": 21,
+      "seat": null
+    },
+    {
+      "check": "Continued in free mode, stood and canceled another round midphrase",
+      "total": 4
+    }
+  ],
+  "errors": []
+}
