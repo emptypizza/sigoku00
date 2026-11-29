@@ -1,0 +1,68 @@
+{
+  "url": "https://emptypizza.github.io/sigoku00/",
+  "checkedAt": "2026-11-29T12:04:08.935Z",
+  "engine": "WebKit",
+  "version": "26.5",
+  "start": {
+    "mode": "solo",
+    "area": "courtyard",
+    "pose": "idle",
+    "mat": null,
+    "z": 22,
+    "total": 0
+  },
+  "walked": {
+    "mode": "solo",
+    "area": "hall",
+    "pose": "idle",
+    "mat": null,
+    "z": 36.04945000000009,
+    "total": 0
+  },
+  "choose": {
+    "mode": "solo",
+    "area": "hall",
+    "pose": "meditate",
+    "mat": 21,
+    "z": 35.78,
+    "stage": "choose",
+    "cycles": 0,
+    "total": 0
+  },
+  "oneBreath": {
+    "mode": "solo",
+    "area": "hall",
+    "pose": "meditate",
+    "mat": 21,
+    "z": 35.78,
+    "stage": "free",
+    "cycles": 1,
+    "total": 1
+  },
+  "stand": {
+    "mode": "solo",
+    "area": "hall",
+    "pose": "idle",
+    "mat": null,
+    "z": 35.78,
+    "total": 1
+  },
+  "pageErrors": [],
+  "httpErrors": [],
+  "failedRequests": [],
+  "apiRequests": 0,
+  "meditationModules": [
+    {
+      "path": "/sigoku00/src/meditation.css",
+      "status": 200
+    },
+    {
+      "path": "/sigoku00/src/meditation-view.js",
+      "status": 200
+    },
+    {
+      "path": "/sigoku00/src/meditation.js",
+      "status": 200
+    }
+  ]
+}

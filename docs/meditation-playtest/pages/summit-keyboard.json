@@ -1,0 +1,280 @@
+{
+  "url": "https://emptypizza.github.io/sigoku00/",
+  "browser": "158.0.8127.38",
+  "device": "Chrome on macOS · keyboard / CDP Hangul key",
+  "viewport": [
+    1440,
+    900
+  ],
+  "mainSha256": "0c644361788ca6569a035e0ea2d3d3d4a88f65724238eee2779da65a5d0f35d2",
+  "observations": [
+    {
+      "label": "새 세션에서 새로고침 후 입장",
+      "seconds": 5.51,
+      "appearance": "girl",
+      "mode": "idle",
+      "stage": 0,
+      "x": 0,
+      "y": 1,
+      "z": 8.973,
+      "surface": "pier",
+      "falls": 0,
+      "cycles": 0
+    },
+    {
+      "label": "한글 전진·선배 대화·Space로 닫기",
+      "seconds": 12.86,
+      "appearance": "girl",
+      "mode": "idle",
+      "stage": 0,
+      "x": 0,
+      "y": 1.143,
+      "z": -3.126,
+      "surface": "harbor",
+      "falls": 0,
+      "cycles": 0
+    },
+    {
+      "label": "첫 일반 도약·공중 관성·착지 정지",
+      "seconds": 25.49,
+      "appearance": "girl",
+      "mode": "idle",
+      "stage": 1,
+      "x": 0,
+      "y": 2.4,
+      "z": -49.35,
+      "surface": "steppingStone",
+      "falls": 0,
+      "cycles": 0
+    },
+    {
+      "label": "짧은 두 번째 도약 실패·안전 발판 복귀",
+      "seconds": 33.77,
+      "appearance": "girl",
+      "mode": "idle",
+      "stage": 1,
+      "x": 0,
+      "y": 2.4,
+      "z": -56.4,
+      "surface": "steppingStone",
+      "falls": 1,
+      "cycles": 0
+    },
+    {
+      "label": "질주 도약 착지·다음 숲길 안내",
+      "seconds": 35.75,
+      "appearance": "girl",
+      "mode": "idle",
+      "stage": 2,
+      "x": 0,
+      "y": 2.416,
+      "z": -64.432,
+      "surface": "farBank",
+      "falls": 1,
+      "cycles": 0
+    },
+    {
+      "label": "정면에서 두 손으로 턱을 잡아 올라섬",
+      "seconds": 49.18,
+      "appearance": "girl",
+      "mode": "idle",
+      "stage": 3,
+      "x": 0,
+      "y": 6.54,
+      "z": -111.72,
+      "surface": "ledge",
+      "falls": 1,
+      "cycles": 0
+    },
+    {
+      "label": "첫 호흡 후 중도 기립",
+      "seconds": 70.54,
+      "appearance": "girl",
+      "mode": "idle",
+      "stage": 3,
+      "x": 0.9,
+      "y": 13.64,
+      "z": -176,
+      "surface": "summit",
+      "falls": 1,
+      "cycles": 0
+    },
+    {
+      "label": "다시 앉아 세 호흡 완주",
+      "seconds": 87.37,
+      "appearance": "girl",
+      "mode": "sit",
+      "stage": 4,
+      "x": 0.9,
+      "y": 13.64,
+      "z": -176,
+      "surface": "summit",
+      "falls": 1,
+      "cycles": 3
+    },
+    {
+      "label": "PNG 저장·포구 재시작",
+      "seconds": 87.52,
+      "appearance": "girl",
+      "mode": "idle",
+      "stage": 0,
+      "x": 0,
+      "y": 1,
+      "z": 9,
+      "surface": "pier",
+      "falls": 0,
+      "cycles": 0
+    }
+  ],
+  "events": [
+    {
+      "name": "jump",
+      "t": 23189,
+      "x": 0.000016881619994668462,
+      "y": 2.501336439999988,
+      "z": -47.782399999996855,
+      "stage": 0
+    },
+    {
+      "name": "land",
+      "t": 24139,
+      "x": 0.00001726081318453511,
+      "y": 2.4,
+      "z": -49.349844999997025,
+      "stage": 1
+    },
+    {
+      "name": "jump",
+      "t": 31172,
+      "x": 0.000020014930085608386,
+      "y": 2.501958860000013,
+      "z": -60.734349999998344,
+      "stage": 1
+    },
+    {
+      "name": "fall",
+      "t": 32455,
+      "x": 0.000020527178186126863,
+      "y": -0.45893506500003345,
+      "z": -62.85179499999857,
+      "stage": 1
+    },
+    {
+      "name": "respawn",
+      "t": 32555,
+      "x": 0,
+      "y": 2.4,
+      "z": -56.4,
+      "stage": 1
+    },
+    {
+      "name": "jump",
+      "t": 33588,
+      "x": 0.0000010123942521178758,
+      "y": 2.5025622150000255,
+      "z": -60.58486499999963,
+      "stage": 1
+    },
+    {
+      "name": "land",
+      "t": 34538,
+      "x": 0.000001943043195901575,
+      "y": 2.415896857923477,
+      "z": -64.43182499999926,
+      "stage": 2
+    },
+    {
+      "name": "jump",
+      "t": 45605,
+      "x": 0.000012785351598869167,
+      "y": 3.9025622149999815,
+      "z": -109.24993499999667,
+      "stage": 2
+    },
+    {
+      "name": "hang",
+      "t": 45921,
+      "x": 0.000013087348748755723,
+      "y": 4.890000000000001,
+      "z": -110.73,
+      "stage": 2
+    },
+    {
+      "name": "climb",
+      "t": 46905,
+      "x": 0.000013087348748755723,
+      "y": 4.890455477545688,
+      "z": -110.73,
+      "stage": 2
+    },
+    {
+      "name": "ridge",
+      "t": 47971,
+      "x": 0.000013087348748755723,
+      "y": 6.54,
+      "z": -111.72,
+      "stage": 3
+    },
+    {
+      "name": "land",
+      "t": 47971,
+      "x": 0.000013087348748755723,
+      "y": 6.54,
+      "z": -111.72,
+      "stage": 3
+    },
+    {
+      "name": "breath",
+      "t": 69320,
+      "x": 0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 3
+    },
+    {
+      "name": "breath",
+      "t": 74953,
+      "x": 0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 3
+    },
+    {
+      "name": "breath",
+      "t": 80553,
+      "x": 0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 3
+    },
+    {
+      "name": "breath",
+      "t": 86153,
+      "x": 0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 4
+    },
+    {
+      "name": "meditation-round",
+      "t": 86153,
+      "x": 0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 4
+    },
+    {
+      "name": "complete",
+      "t": 86153,
+      "x": 0.9,
+      "y": 13.64,
+      "z": -176,
+      "stage": 4
+    }
+  ],
+  "drawCalls": 39,
+  "triangles": 139284,
+  "apiRequests": [],
+  "errors": [],
+  "pngBytes": 779238
+}

@@ -1,5 +1,18 @@
 # 네 박자 명상 플레이 기록
 
+## GitHub Pages 공개판 검증
+
+2026년 11월 29일 배포를 마친 뒤 공개 주소의 새 브라우저 세션에서 앞마당부터 플레이했다. 공개 서버에서 받은 HTML·스크립트·스타일·에셋 등 44개 파일은 게임 커밋 `e0984fe`의 파일과 바이트 단위로 일치했다. [공개 플레이](https://emptypizza.github.io/sigoku00/) · [게임 커밋](https://github.com/emptypizza/sigoku00/commit/e0984fe5b9e5cc9fa0485d17d0cadbb281d8a8bf) · [Pages 배포 기록](https://github.com/emptypizza/sigoku00/actions/runs/46260177120)
+
+| 장소 | 공개 사이트에서 확인한 동작 | 플레이 기록 |
+| --- | --- | --- |
+| 청연당 방석 | Chrome 키보드와 세로 터치로 리듬 명상 세 호흡을 마친 뒤 자유 호흡을 이어갔다. WebKit에서도 한 호흡 후 일어나자 방석이 해제되고 누적 횟수가 유지됐다. | [키보드](pages/hall-keyboard.json) · [세로 터치](pages/hall-touch.json) · [터치 화면](pages/hall-touch.jpg) · [WebKit](pages/hall-webkit.json) |
+| 바람마루 전망석 | Chrome 키보드로 자유 호흡을, 가로 터치로 리듬 명상을 각각 완주했다. 게임에서 풍경 PNG를 내려받은 뒤 포구에서 다시 시작했다. | [키보드](pages/summit-keyboard.json) · [가로 터치](pages/summit-touch.json) · [게임에서 저장한 PNG](pages/summit-photo.png) |
+
+데스크톱은 1440×900, 모바일은 Chrome 터치 에뮬레이션 390×844와 844×390을 사용했다. 공개 플레이 다섯 세션 모두 페이지 오류, HTTP 오류, 게임 API 요청이 0건이었다.
+
+## 로컬 플레이 검증
+
 2026년 11월 29일 로컬 단독 모드에서 청연당과 바람마루 전망석을 각각 세 화면 크기로 플레이했다. 데스크톱은 macOS Chrome 158의 키보드, 세로·가로는 같은 브라우저의 터치 에뮬레이션이었다. 모든 세션은 앞마당에서 시작했다. 공유 모드는 별도 Node 서버에 두 브라우저로 접속했다.
 
 | 화면 | 청연당 | 바람마루 |
