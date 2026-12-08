@@ -760,3 +760,42 @@ dialog small {
     bottom: 65px;
   }
 }
+.nameplates {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.nameplate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(18, 32, 33, 0.54);
+  border: 1px solid rgba(255, 243, 214, 0.22);
+  color: #fff7e2;
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(10, 22, 23, 0.9);
+  will-change: transform, opacity;
+}
+.nameplate.self {
+  border-color: rgba(255, 190, 129, 0.42);
+  color: #ffe8c8;
+}
+.novice-badge {
+  margin: 0 0 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 246, 223, 0.07);
+  border: 1px solid rgba(255, 241, 207, 0.2);
+  color: #f3e4c3;
+  font-size: 13px;
+}
+.novice-badge b {
+  color: #ffd095;
+}

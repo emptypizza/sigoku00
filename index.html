@@ -8,20 +8,30 @@
       name="description"
       content="청연당 앞마당에서 돌계단을 올라 절을 하고, 염주를 넘기고, 숨을 고르세요. 어린 동자승의 산책은 바람마루까지 이어집니다."
     />
-    <meta name="island-mode" content="solo" />
+    <meta name="island-mode" content="shared" />
+    <meta
+      name="island-ws"
+      content="wss://sigoku00-sanctuary.sigoku00-sanctuary-worker.workers.dev/ws"
+    />
     <title>바람매듭 · 바람마루 수련섬</title>
     <link rel="icon" href="./assets/knot.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./src/temple.css" />
     <link rel="stylesheet" href="./src/meditation.css" />
     <script type="importmap">
-      { "imports": { "three": "./vendor/three.module.min.js" } }
+      {
+        "imports": {
+          "three": "./vendor/three.module.min.js",
+          "trystero/nostr": "./vendor/trystero-nostr.min.js"
+        }
+      }
     </script>
   </head>
   <body>
     <main id="island" aria-label="바람매듭 수련섬" inert>
       <canvas id="world" tabindex="0" aria-label="바람마루 수련섬 게임 화면"></canvas>
       <div class="shade" aria-hidden="true"></div>
+      <div id="nameplates" class="nameplates" aria-hidden="true"></div>
       <header class="topline">
         <div class="brand">
           <img src="./assets/knot.svg" width="48" height="48" alt="" />
