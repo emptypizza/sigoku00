@@ -47,20 +47,26 @@
 
 소리 버튼은 법당 녹음, 목탁, 파도, 옷자락과 발소리를 함께 조절한다. 발판과 벼랑의 목표는 흔들리는 천으로, 호흡은 어깨와 허리끈의 움직임으로도 알 수 있다.
 
-## 실행
+## 온라인 공동 수련
 
-GitHub Pages 주소는 단독 모드다. 게임 파일과 글꼴을 저장소에서 함께 제공하며, 이 모드의 수련은 브라우저 안에서 진행된다.
+GitHub Pages 공개 주소(`https://emptypizza.github.io/sigoku00/`)에 접속하면 별도 설치나 로그인, 로컬 서버 없이 바로 실시간 온라인 도량으로 연결된다.
 
-로컬 실행에는 Node.js 22 이상을 사용한다. 게임과 서버에 별도로 설치할 패키지는 없다.
+- **고요한 연대(무채팅)**: 온라인 절 《산사》처럼 텍스트·음성 채팅 없이, 접속마다 `고요한 구름`, `다정한 이끼` 같은 두 어절 감성 이름이 자동으로 부여되어 머리 위에 표시된다.
+- **실시간 동작과 합석**: 앞마당·청연당·바람마루를 오가는 다른 방문객의 모습, 절·염주·염불·명상 손동작과 전망석 호흡이 실시간으로 보인다. 청연당 방석 24개와 바람마루 전망석 2자리는 겹치지 않게 배정되고, 자리를 비우면 곧바로 반환된다.
+- **서버리스 2중 연결**:
+  1. **Cloudflare Workers + SQLite Durable Objects** (`worker/`): 단일 WebSocket(Hibernation)으로 24명 단위 도량(`sanctuary-1..20`)과 방석·전망석 상태를 관리한다.
+  2. **무가입 WebRTC P2P (`trystero/nostr`)**: Worker 엔드포인트가 비어 있거나 연결할 수 없을 때 공용 WSS 릴레이를 통해 브라우저끼리 직접 연결한다.
+- **단독 모드 및 도량 지정**: `?mode=solo`를 붙이면 혼자 수련 모드로 열 수 있고, `?room=이름`을 붙이면 지인과 같은 도량으로 바로 모일 수 있다.
+
+## 배포·검증
 
 ```sh
-node server.mjs           # 공유 수련
-node server.mjs --solo    # 다른 터미널에서 단독 모드 비교
+npm test               # 단위·네트워크 프로토콜 테스트
+npm run publish        # 브라우저 파일을 gh-pages에 배포
+npm run deploy:worker  # Cloudflare Workers + Durable Objects 배포
 ```
 
-- **공유 수련**은 두 브라우저에서 같은 [로컬 공유 섬](http://127.0.0.1:4180/)을 열면 된다. 서버가 현재 방문자, 청연당 방석 24개, 바람마루 전망석 두 곳의 사용 상태를 관리한다. 계단에서 열린 문 안을 바라보면 방석에서 수행하는 다른 방문객을 볼 수 있다. 추락, 재시작과 호흡 횟수는 각 플레이어에게 속한다.
-- **로컬 단독**은 [Pages와 같은 하위 경로](http://127.0.0.1:4181/sigoku00/)에서 확인할 수 있다.
-- 같은 Wi-Fi의 휴대전화와 공유하려면 `HOST=0.0.0.0 node server.mjs`로 시작하고 휴대전화에서 컴퓨터의 LAN IP와 포트 4180으로 접속한다. 포트는 `PORT`로 변경할 수 있다.
+`worker/`는 Cloudflare Workers 무료 플랜의 SQLite 기반 Durable Objects(`new_sqlite_classes`) 설정을 사용하며, `cd worker && npx wrangler deploy` 또는 `npm run deploy:worker`로 직접 배포한다.
 
 ## 구현·검증
 
@@ -84,6 +90,7 @@ node --test tests/*.test.mjs
 
 - 섬, 바위, 파도, 구름, 수목, 배, 깃발, 동자승 두 모델과 애니메이션, 지도와 매듭 표식은 이 프로젝트에서 제작했다. 발소리·파도·옷자락 효과음은 Web Audio로 합성한다. 섬의 지형은 [UNESCO 제주 세계지질공원](https://www.unesco.org/en/iggp/jeju-island-unesco-global-geopark)과 [일본정부관광국 이야 계곡 자료](https://www.japan.travel/en/spot/ma_188/)를 관찰해 구성했다.
 - 로컬 렌더러는 기준 게임에 포함된 Three.js 배포본(MIT)이다. 해당 커밋의 물리 키와 터치 처리, 카메라, PNG 저장, SSE 방문자 동기화, 동자승 비례를 참고했다. [sansa2 기준 커밋](https://github.com/emptypizza/sansa2/tree/47894b39e31218e00d9457ccb900a5a96bc2ba67) · [Three.js 라이선스](vendor/THREE-LICENSE.txt)
+- 서버리스 WebRTC P2P 동기화 번들은 Trystero(MIT)를 포함해 빌드했다. [Trystero 라이선스](vendor/TRYSTERO-LICENSE.txt)
 - 장소 제목에는 나눔명조 Bold의 Google Fonts 제공 서브셋을 사용한다. 나머지 한글은 기기의 시스템 글꼴이다. [나눔명조 원본](https://github.com/google/fonts/tree/main/ofl/nanummyeongjo) · [SIL Open Font License](assets/NanumMyeongjo-OFL.txt)
 
 ## Pages 배포

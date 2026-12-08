@@ -1,0 +1,24 @@
+{
+  "name": "sigoku00-sanctuary",
+  "account_id": "5050a5ed494a522a1f181053c1a44cf6",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGINS": "https://emptypizza.github.io"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TEMPLE_ROOM",
+        "class_name": "TempleRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["TempleRoom"]
+    }
+  ]
+}

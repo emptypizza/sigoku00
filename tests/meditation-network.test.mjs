@@ -1,75 +1,130 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { test } from 'node:test';
+import { createRoomCore, MAX_ROOM_VISITORS } from '../worker/src/room-core.mjs';
+import {
+  isValidNoviceName,
+  noviceNameFromId,
+  pickNoviceName,
+  sanitizeRoomId,
+  uniqueNoviceName,
+} from '../src/names.js';
+import { validateMoveState } from '../src/sanctuary-protocol.js';
 
-async function* peerUpdates(stream) {
-  let pending = '';
-  for await (const text of stream.pipeThrough(new TextDecoderStream())) {
-    pending += text;
-    let end;
-    while ((end = pending.indexOf('\n\n')) !== -1) {
-      const message = pending.slice(0, end);
-      pending = pending.slice(end + 2);
-      if (message.startsWith('data: ')) yield JSON.parse(message.slice(6));
-    }
-  }
-}
+test('poetic novice names allow curated combinations only and deduplicate peers', () => {
+  const randomName = pickNoviceName();
+  assert.ok(isValidNoviceName(randomName));
+  assert.ok(isValidNoviceName(noviceNameFromId('peer-123')));
+  assert.equal(isValidNoviceName('임의 채팅 문장'), false);
+  assert.equal(isValidNoviceName('hello world'), false);
+  assert.equal(sanitizeRoomId('  My-Temple-1 '), 'my-temple-1');
+  assert.equal(sanitizeRoomId('bad/room?'), null);
 
-test('only a seated visitor’s hand gesture is shared while meditating', { timeout: 12000 }, async t => {
-  const server = spawn(process.execPath, ['server.mjs'], {
-    cwd: new URL('..', import.meta.url),
-    env: { ...process.env, PORT: '0', HOST: '127.0.0.1' },
-  });
-  const eventsAbort = new AbortController();
-  t.after(async () => {
-    eventsAbort.abort();
-    const exited = once(server, 'exit');
-    server.kill();
-    await exited;
-  });
-  const [line] = await once(server.stdout, 'data');
-  const base = String(line).match(/http:\/\/127\.0\.0\.1:\d+\//)[0];
-  const post = (route, data) => fetch(base + 'api/' + route, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  const actor = await (await post('join', { appearance: 'boy' })).json();
-  const observer = await (await post('join', { appearance: 'girl' })).json();
-  const params = new URLSearchParams({ id: observer.id, key: observer.token });
-  const stream = await fetch(base + 'api/events?' + params, { signal: eventsAbort.signal });
-  const updates = peerUpdates(stream.body);
-  const readActor = async () => (await updates.next()).value.find(peer => peer.id === actor.id);
+  const used = new Set(['고요한 구름']);
+  const deduped = uniqueNoviceName('고요한 구름', used, 'seed-1');
+  assert.notEqual(deduped, '고요한 구름');
+  assert.ok(isValidNoviceName(deduped));
+});
+
+test('only a seated visitor’s hand gesture is shared while meditating', () => {
+  const room = createRoomCore({ roomName: 'sanctuary-1' });
+  const actor = room.join({ id: 'actor', appearance: 'boy', name: '고요한 구름' });
+  const observer = room.join({ id: 'observer', appearance: 'girl', name: '고요한 구름' });
+
+  assert.equal(actor.visitor.name, '고요한 구름');
+  assert.notEqual(observer.visitor.name, '고요한 구름');
+  assert.ok(isValidNoviceName(observer.visitor.name));
+  assert.equal(room.snapshot('observer').length, 1);
+
   const state = {
-    x: 1, y: 2, z: 3, yaw: 0, phase: 0.4, breath: 0.9, cycles: 2, stage: 0,
-    area: 'hall', mode: 'meditate', mat: 1, surfaceId: 'hall',
-    meditationStage: 'play', score: 8,
+    x: 1,
+    y: 2,
+    z: 3,
+    yaw: 0,
+    phase: 0.4,
+    breath: 0.9,
+    cycles: 2,
+    stage: 0,
+    area: 'hall',
+    mode: 'meditate',
+    mat: 1,
+    surfaceId: 'hall',
+    meditationStage: 'play',
+    score: 8,
   };
-  const move = (patch = {}) => post('move', { ...actor, state: { ...state, ...patch } });
-  assert.ok(await readActor());
-  await post('mat', { ...actor, claim: true, order: [1] });
-  for (const gesture of [1, 2, 3, 4, 0]) {
-    assert.equal((await move({ gesture })).status, 200);
-    const peer = await readActor();
-    assert.equal(peer.gesture, gesture);
-    assert.equal(peer.phase, state.phase);
-    assert.equal(peer.breath, state.breath);
-    assert.equal(peer.cycles, state.cycles);
-    assert.equal(peer.meditationStage, undefined);
-    assert.equal(peer.score, undefined);
-  }
-  for (const invalid of [-1, 5, 1.2, '1', null]) {
-    assert.equal((await move({ gesture: invalid })).status, 400);
-  }
-  assert.equal((await move()).status, 200);
-  assert.equal((await readActor()).gesture, 0, 'older seated clients rest their hands in their lap');
 
-  await post('mat', { ...actor, claim: false });
-  await post('seat', { ...actor, claim: true, preferred: 0 });
-  assert.equal((await move({ area: 'island', mode: 'sit', mat: null, seat: 0, gesture: 3 })).status, 200);
-  assert.equal((await readActor()).gesture, 3);
-  await post('seat', { ...actor, claim: false });
-  assert.equal((await move({ area: 'island', mode: 'idle', mat: null, gesture: 3 })).status, 200);
-  assert.ok(!Object.hasOwn(await readActor(), 'gesture'));
+  assert.equal(room.claimMat('actor', true, [1, 2]).mat, 1);
+  assert.equal(room.claimMat('observer', true, [1, 2]).mat, 2);
+
+  for (const gesture of [1, 2, 3, 4, 0]) {
+    const res = room.move('actor', { ...state, gesture });
+    assert.equal(res.ok, true);
+    assert.equal(res.ignore, false);
+    assert.equal(res.peer.gesture, gesture);
+    assert.equal(res.peer.phase, state.phase);
+    assert.equal(res.peer.breath, state.breath);
+    assert.equal(res.peer.cycles, state.cycles);
+    assert.equal(res.peer.meditationStage, undefined);
+    assert.equal(res.peer.score, undefined);
+  }
+
+  for (const invalid of [-1, 5, 1.2, '1', null]) {
+    assert.equal(room.move('actor', { ...state, gesture: invalid }).ok, false);
+  }
+
+  const fallback = room.move('actor', state);
+  assert.equal(fallback.ok, true);
+  assert.equal(fallback.peer.gesture, 0, 'older seated clients rest their hands in their lap');
+
+  assert.equal(room.claimMat('actor', false).mat, null);
+  assert.equal(room.claimSeat('actor', true, 0).seat, 0);
+  const summit = room.move('actor', {
+    ...state,
+    area: 'island',
+    mode: 'sit',
+    mat: null,
+    seat: 0,
+    gesture: 3,
+  });
+  assert.equal(summit.ok, true);
+  assert.equal(summit.peer.gesture, 3);
+
+  assert.equal(room.claimSeat('actor', false).seat, null);
+  const standing = room.move('actor', {
+    ...state,
+    area: 'island',
+    mode: 'idle',
+    mat: null,
+    gesture: 3,
+  });
+  assert.equal(standing.ok, true);
+  assert.ok(!Object.hasOwn(standing.peer, 'gesture'));
+
+  // Releasing observer makes mat 2 available again for a new visitor.
+  assert.equal(room.leave('observer'), true);
+  room.join({ id: 'latecomer', appearance: 'girl', name: '다정한 이끼' });
+  assert.equal(room.claimMat('latecomer', true, [2]).mat, 2);
+});
+
+test('room core caps auto-sharded sanctuary rooms at 24 visitors and validates hibernation hydration', () => {
+  const room = createRoomCore({ roomName: 'sanctuary-1' });
+  for (let i = 0; i < MAX_ROOM_VISITORS; i++) {
+    assert.equal(room.canJoin(false), true);
+    room.join({ id: 'v-' + i, appearance: i % 2 ? 'girl' : 'boy', name: '맑은 바람' });
+  }
+  assert.equal(room.canJoin(false), false);
+  assert.equal(room.canJoin(true), true, 'explicit ?room= bypasses auto-shard cap');
+
+  const rehydrated = createRoomCore({ roomName: 'sanctuary-1' });
+  const restored = room.snapshot();
+  rehydrated.hydrate(
+    restored.map((peer) => ({
+      id: peer.id,
+      name: peer.name,
+      appearance: peer.appearance,
+      mat: peer.mat,
+      seat: peer.seat,
+      state: validateMoveState(peer, peer.mat, peer.seat).state,
+    })),
+  );
+  assert.equal(rehydrated.size, MAX_ROOM_VISITORS);
 });

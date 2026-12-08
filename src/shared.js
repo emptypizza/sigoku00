@@ -1,120 +1,522 @@
-export function connectIsland({ appearance, onPeers, onStatus, onDisconnect }) {
-  let id,
-    token,
-    stream,
-    sending = false,
-    lastSent = '',
-    lastPost = 0,
-    closed = false,
-    reconnect;
-  const api = (path, body) =>
-    fetch('./api/' + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      cache: 'no-store',
-    }).then(async (res) => {
-      if (!res.ok) throw new Error(String(res.status));
-      return res.json();
-    });
-  function lost() {
+import { COURTYARD_SPAWN, HALL_CUSHIONS } from './art/hall-layout.js';
+import { isValidNoviceName, noviceNameFromId, pickNoviceName, uniqueNoviceName } from './names.js';
+import { MAX_ROOM_VISITORS, validateMoveState } from './sanctuary-protocol.js';
+
+const P2P_APP_ID = 'emptypizza-sigoku00-windknot-v1';
+const P2P_RELAYS = [
+  'wss://nos.lol',
+  'wss://relay.ditto.pub',
+  'wss://nostr.mom',
+  'wss://relay.snort.social',
+  'wss://relay.primal.net',
+];
+const RTC_CONFIG = {
+  iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }],
+};
+
+function defaultPose() {
+  return {
+    area: 'courtyard',
+    mat: null,
+    ...COURTYARD_SPAWN,
+    yaw: Math.PI,
+    mode: 'idle',
+    phase: 0,
+    breath: 0,
+    cycles: 0,
+    stage: 0,
+    seat: null,
+    surfaceId: 'courtyard',
+  };
+}
+
+function extractPose(state) {
+  const pose = {
+    area: state.area,
+    mat: state.mat ?? null,
+    x: state.x,
+    y: state.y,
+    z: state.z,
+    yaw: state.yaw,
+    mode: state.mode,
+    phase: state.phase,
+    stage: state.stage,
+    breath: state.breath,
+    cycles: state.cycles,
+    seat: state.seat,
+    surfaceId: state.surfaceId,
+  };
+  if (state.mode === 'meditate' || state.mode === 'sit') pose.gesture = state.gesture ?? 0;
+  return pose;
+}
+
+export function connectIsland({
+  wsUrl = '',
+  room = null,
+  appearance,
+  name,
+  onWelcome,
+  onPeers,
+  onStatus,
+  onDisconnect,
+}) {
+  const peersMap = new Map();
+  let currentName = isValidNoviceName(name) ? name : pickNoviceName();
+  let currentRoom = room || 'sanctuary-1';
+  let transport = null;
+  let closed = false;
+  let lastPose = null;
+  let lastEncoded = '';
+  let lastPost = 0;
+
+  // Worker state
+  let ws = null;
+  let wsAttempt = 0;
+  let wsPingTimer = null;
+  let wsConnectTimer = null;
+  let reconnectTimer = null;
+  let reqSeq = 0;
+  const pendingReqs = new Map();
+
+  // P2P state
+  let p2pRoom = null;
+  let p2pSelfId = null;
+  let sendHello = null;
+  let sendPose = null;
+  let sendClaim = null;
+  let localMat = null;
+  let localSeat = null;
+
+  function emitStatus() {
     if (closed) return;
-    stream?.close();
-    stream = null;
-    id = null;
-    token = null;
-    lastSent = '';
-    onPeers([]);
-    onDisconnect();
-    onStatus('다시 연결 중');
-    clearTimeout(reconnect);
-    reconnect = setTimeout(join, 1200);
+    if (peersMap.size === 0) onStatus?.(currentName + ' · 온라인 1명');
+    else onStatus?.('함께 수련 · ' + (peersMap.size + 1) + '명 · ' + currentName);
   }
-  async function join() {
-    try {
-      const session = await api('join', { appearance });
-      if (closed) return;
-      id = session.id;
-      token = session.token;
-      lastSent = '';
-      stream = new EventSource(
-        './api/events?id=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(token),
-      );
-      stream.onmessage = (e) => {
-        const peers = JSON.parse(e.data).filter((p) => p.id !== id);
-        onPeers(peers);
-        onStatus('함께 수련 · ' + (peers.length + 1) + '명');
-      };
-      stream.onerror = lost;
-    } catch {
-      lost();
+
+  function emitPeers() {
+    if (closed) return;
+    onPeers?.([...peersMap.values()]);
+    emitStatus();
+  }
+
+  function clearPendingReqs(fallbackValue = null) {
+    for (const resolve of pendingReqs.values()) resolve(fallbackValue);
+    pendingReqs.clear();
+  }
+
+  function clearWorkerTimers() {
+    clearTimeout(wsConnectTimer);
+    clearInterval(wsPingTimer);
+    wsConnectTimer = null;
+    wsPingTimer = null;
+  }
+
+  function peerNamesExcluding(peerId) {
+    const used = new Set([currentName]);
+    for (const [id, peer] of peersMap) {
+      if (id !== peerId && peer.name) used.add(peer.name);
     }
+    return used;
   }
-  async function post(state) {
-    if (!id || sending || performance.now() - lastPost < 65) return;
-    const pose = {
-      area: state.area,
-      mat: state.mat ?? null,
-      x: state.x,
-      y: state.y,
-      z: state.z,
-      yaw: state.yaw,
-      mode: state.mode,
-      phase: state.phase,
-      stage: state.stage,
-      breath: state.breath,
-      cycles: state.cycles,
-      seat: state.seat,
-      surfaceId: state.surfaceId,
+
+  function upsertP2PPeer(peerId, raw, isHello) {
+    if (!raw || typeof raw !== 'object') return;
+    const prev = peersMap.get(peerId) || {
+      id: peerId,
+      name: noviceNameFromId(peerId),
+      appearance: 'boy',
+      mat: null,
+      seat: null,
+      ...defaultPose(),
     };
-    if (state.mode === 'meditate' || state.mode === 'sit') pose.gesture = state.gesture ?? 0;
+    if (isHello) {
+      prev.appearance = raw.appearance === 'girl' ? 'girl' : 'boy';
+      if (raw.name !== undefined) {
+        const candidate = isValidNoviceName(raw.name) ? raw.name : noviceNameFromId(peerId);
+        prev.name = uniqueNoviceName(candidate, peerNamesExcluding(peerId), peerId);
+      }
+      if (raw.mat === null || (Number.isInteger(raw.mat) && raw.mat >= 0 && raw.mat < HALL_CUSHIONS.length)) {
+        prev.mat = raw.mat;
+      }
+      if (raw.seat === null || raw.seat === 0 || raw.seat === 1) {
+        prev.seat = raw.seat;
+      }
+    }
+    const rawState = isHello ? raw.state : raw;
+    if (rawState) {
+      const checked = validateMoveState(rawState, prev.mat, prev.seat);
+      if (checked.ok && !checked.ignore) {
+        Object.assign(prev, checked.state);
+      }
+    }
+    peersMap.set(peerId, prev);
+    emitPeers();
+  }
+
+  async function connectP2P(shard = 1) {
+    if (closed) return;
+    transport = 'p2p-connecting';
+    try {
+      const { joinRoom } = await import('trystero/nostr');
+      if (closed) return;
+      const targetRoom = room || 'cheongyeondang-' + shard;
+      const joinedAt = performance.now();
+      const roomObj = joinRoom(
+        {
+          appId: P2P_APP_ID,
+          maxUsers: MAX_ROOM_VISITORS,
+          relayConfig: { urls: P2P_RELAYS, redundancy: P2P_RELAYS.length },
+          rtcConfig: RTC_CONFIG,
+        },
+        targetRoom,
+      );
+      p2pRoom = roomObj;
+      const helloAction = roomObj.makeAction('hello');
+      const poseAction = roomObj.makeAction('pose');
+      const claimAction = roomObj.makeAction('claim');
+
+      helloAction.onMessage((data, { peerId }) => upsertP2PPeer(peerId, data, true));
+      poseAction.onMessage((data, { peerId }) => upsertP2PPeer(peerId, data, false));
+      claimAction.onMessage((data, { peerId }) => {
+        if (!data || typeof data !== 'object') return;
+        let peer = peersMap.get(peerId);
+        if (!peer) {
+          peer = {
+            id: peerId,
+            name: noviceNameFromId(peerId),
+            appearance: 'boy',
+            mat: null,
+            seat: null,
+            ...defaultPose(),
+          };
+          peersMap.set(peerId, peer);
+        }
+        if (
+          data.kind === 'mat' &&
+          (data.value === null ||
+            (Number.isInteger(data.value) && data.value >= 0 && data.value < HALL_CUSHIONS.length))
+        ) {
+          peer.mat = data.value;
+        } else if (data.kind === 'seat' && (data.value === null || data.value === 0 || data.value === 1)) {
+          peer.seat = data.value;
+        }
+      });
+
+      roomObj.onPeerJoin(({ peerId }) => {
+        if (closed || roomObj !== p2pRoom) return;
+        if (!room && shard < 20 && peersMap.size >= MAX_ROOM_VISITORS && performance.now() - joinedAt < 3500) {
+          peersMap.clear();
+          p2pRoom = null;
+          roomObj.leave().catch(() => {});
+          connectP2P(shard + 1);
+          return;
+        }
+        helloAction
+          .send(
+            {
+              appearance,
+              name: currentName,
+              mat: localMat,
+              seat: localSeat,
+              state: lastPose || defaultPose(),
+            },
+            { target: peerId },
+          )
+          .catch(() => {});
+      });
+
+      roomObj.onPeerLeave(({ peerId }) => {
+        if (closed || roomObj !== p2pRoom) return;
+        if (peersMap.delete(peerId)) emitPeers();
+      });
+
+      await roomObj.ready;
+      const self = await roomObj.getSelf();
+      if (closed) {
+        roomObj.leave().catch(() => {});
+        return;
+      }
+
+      p2pSelfId = self.peerId;
+      sendHello = (payload, opts) => helloAction.send(payload, opts).catch(() => {});
+      sendPose = (payload) => poseAction.send(payload).catch(() => {});
+      sendClaim = (payload) => claimAction.send(payload).catch(() => {});
+      transport = 'p2p';
+      currentRoom = targetRoom;
+      lastEncoded = '';
+      onWelcome?.({ id: p2pSelfId, name: currentName, room: currentRoom, transport: 'p2p' });
+      emitStatus();
+      if (lastPose) sendHello({ appearance, name: currentName, mat: localMat, seat: localSeat, state: lastPose });
+    } catch {
+      if (closed) return;
+      onStatus?.('다시 연결 중');
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => connectP2P(1), 2500);
+    }
+  }
+
+  function buildWorkerUrl(base) {
+    const url = new URL(base);
+    url.searchParams.set('appearance', appearance === 'girl' ? 'girl' : 'boy');
+    url.searchParams.set('name', currentName);
+    if (room) url.searchParams.set('room', room);
+    return url.toString();
+  }
+
+  function connectWorker() {
+    if (closed) return;
+    if (!wsUrl) {
+      connectP2P(1);
+      return;
+    }
+
+    let welcomed = false;
+    let socket;
+    try {
+      socket = new WebSocket(buildWorkerUrl(wsUrl));
+    } catch {
+      connectP2P(1);
+      return;
+    }
+    ws = socket;
+
+    const failBeforeWelcome = () => {
+      if (socket !== ws || welcomed || closed) return;
+      clearWorkerTimers();
+      try {
+        socket.close();
+      } catch {}
+      ws = null;
+      connectP2P(1);
+    };
+
+    wsConnectTimer = setTimeout(failBeforeWelcome, 3500);
+
+    socket.addEventListener('open', () => {
+      if (socket !== ws || closed) return;
+      wsPingTimer = setInterval(() => {
+        if (socket.readyState === WebSocket.OPEN) socket.send('{"t":"ping"}');
+      }, 25000);
+    });
+
+    socket.addEventListener('message', (event) => {
+      if (socket !== ws || closed || typeof event.data !== 'string') return;
+      let msg;
+      try {
+        msg = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.t === 'welcome') {
+        welcomed = true;
+        wsAttempt = 0;
+        clearTimeout(wsConnectTimer);
+        wsConnectTimer = null;
+        transport = 'worker';
+        currentName = isValidNoviceName(msg.name) ? msg.name : currentName;
+        currentRoom = msg.room || currentRoom;
+        peersMap.clear();
+        for (const p of msg.peers || []) peersMap.set(p.id, p);
+        lastEncoded = '';
+        onWelcome?.({ id: msg.id, name: currentName, room: currentRoom, transport: 'worker' });
+        emitPeers();
+        if (lastPose && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ t: 'move', state: lastPose }));
+        }
+        return;
+      }
+
+      if (msg.t === 'peer_join' || msg.t === 'peer') {
+        if (msg.peer?.id) {
+          peersMap.set(msg.peer.id, msg.peer);
+          emitPeers();
+        }
+        return;
+      }
+
+      if (msg.t === 'peer_leave') {
+        if (peersMap.delete(msg.id)) emitPeers();
+        return;
+      }
+
+      if ((msg.t === 'mat' || msg.t === 'seat') && msg.reqId && pendingReqs.has(msg.reqId)) {
+        const resolve = pendingReqs.get(msg.reqId);
+        pendingReqs.delete(msg.reqId);
+        resolve(msg.t === 'mat' ? msg.mat : msg.seat);
+      }
+    });
+
+    const onDrop = () => {
+      if (socket !== ws || closed) return;
+      if (!welcomed) {
+        failBeforeWelcome();
+        return;
+      }
+      clearWorkerTimers();
+      ws = null;
+      transport = null;
+      clearPendingReqs(null);
+      peersMap.clear();
+      lastEncoded = '';
+      onPeers?.([]);
+      onDisconnect?.();
+      onStatus?.('다시 연결 중');
+      wsAttempt++;
+      clearTimeout(reconnectTimer);
+      if (wsAttempt >= 2) {
+        reconnectTimer = setTimeout(() => connectP2P(1), 800);
+      } else {
+        const delay = Math.min(8000, 1200 * 2 ** (wsAttempt - 1));
+        reconnectTimer = setTimeout(connectWorker, delay);
+      }
+    };
+
+    socket.addEventListener('close', onDrop);
+    socket.addEventListener('error', onDrop);
+  }
+
+  function post(state) {
+    if (closed) return;
+    const pose = extractPose(state);
+    lastPose = pose;
+    if (transport !== 'worker' && transport !== 'p2p') return;
+    if (performance.now() - lastPost < 65) return;
     const encoded = JSON.stringify(pose);
-    if (encoded === lastSent) return;
-    sending = true;
+    if (encoded === lastEncoded) return;
     lastPost = performance.now();
-    const current = id;
-    try {
-      await api('move', { id, token, state: pose });
-      if (current === id) lastSent = encoded;
-    } catch {
-      if (current === id) lost();
-    } finally {
-      sending = false;
+    lastEncoded = encoded;
+
+    if (transport === 'worker' && ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ t: 'move', state: pose }));
+    } else if (transport === 'p2p' && sendPose) {
+      sendPose(pose);
     }
   }
+
+  function workerRequest(type, payload) {
+    return new Promise((resolve) => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        resolve(null);
+        return;
+      }
+      const reqId = ++reqSeq;
+      const timer = setTimeout(() => {
+        if (pendingReqs.delete(reqId)) resolve(null);
+      }, 4000);
+      pendingReqs.set(reqId, (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      });
+      ws.send(JSON.stringify({ t: type, reqId, ...payload }));
+    });
+  }
+
   async function seat(claim, preferred) {
-    if (!id) return null;
-    try {
-      return (await api('seat', { id, token, claim, preferred })).seat;
-    } catch {
+    if (closed) return null;
+    if (transport === 'worker') {
+      return workerRequest('seat', { claim: Boolean(claim), preferred });
+    }
+    if (!claim) {
+      localSeat = null;
+      sendClaim?.({ kind: 'seat', value: null });
       return null;
     }
+    if (localSeat !== null) return localSeat;
+    const pref = preferred === 1 ? 1 : 0;
+    const order = [pref, 1 - pref];
+    const used = new Set();
+    for (const peer of peersMap.values()) {
+      if (peer.seat !== null && peer.seat !== undefined) used.add(peer.seat);
+    }
+    let choice = order.find((idx) => !used.has(idx)) ?? null;
+    if (choice === null) return null;
+    localSeat = choice;
+    sendClaim?.({ kind: 'seat', value: choice });
+    await new Promise((r) => setTimeout(r, 90));
+    if (closed) return null;
+    for (const [peerId, peer] of peersMap) {
+      if (peer.seat === choice && p2pSelfId && peerId < p2pSelfId) {
+        used.add(choice);
+        choice = order.find((idx) => !used.has(idx)) ?? null;
+        localSeat = choice;
+        sendClaim?.({ kind: 'seat', value: choice });
+        break;
+      }
+    }
+    return localSeat;
   }
+
   async function mat(claim, order) {
-    if (!id) return null;
-    try {
-      return (await api('mat', { id, token, claim, order })).mat;
-    } catch {
+    if (closed) return null;
+    if (transport === 'worker') {
+      return workerRequest('mat', { claim: Boolean(claim), order });
+    }
+    if (!claim) {
+      localMat = null;
+      sendClaim?.({ kind: 'mat', value: null });
       return null;
     }
+    if (localMat !== null) return localMat;
+    if (!Array.isArray(order)) return null;
+    const used = new Set();
+    for (const peer of peersMap.values()) {
+      if (peer.mat !== null && peer.mat !== undefined) used.add(peer.mat);
+    }
+    let choice =
+      order.find((i) => Number.isInteger(i) && i >= 0 && i < HALL_CUSHIONS.length && !used.has(i)) ??
+      null;
+    if (choice === null) return null;
+    localMat = choice;
+    sendClaim?.({ kind: 'mat', value: choice });
+    await new Promise((r) => setTimeout(r, 90));
+    if (closed) return null;
+    for (const [peerId, peer] of peersMap) {
+      if (peer.mat === choice && p2pSelfId && peerId < p2pSelfId) {
+        used.add(choice);
+        choice =
+          order.find(
+            (i) => Number.isInteger(i) && i >= 0 && i < HALL_CUSHIONS.length && !used.has(i),
+          ) ?? null;
+        localMat = choice;
+        sendClaim?.({ kind: 'mat', value: choice });
+        break;
+      }
+    }
+    return localMat;
   }
+
   function leave() {
     closed = true;
-    clearTimeout(reconnect);
-    stream?.close();
-    if (id) navigator.sendBeacon('./api/leave', JSON.stringify({ id, token }));
+    clearWorkerTimers();
+    clearTimeout(reconnectTimer);
+    clearPendingReqs(null);
+    if (ws) {
+      try {
+        ws.close(1000, 'leave');
+      } catch {}
+      ws = null;
+    }
+    if (p2pRoom) {
+      p2pRoom.leave().catch(() => {});
+      p2pRoom = null;
+    }
   }
+
   window.addEventListener('pagehide', leave);
   window.addEventListener('pageshow', (event) => {
     if (event.persisted && closed) {
       closed = false;
-      stream = null;
-      id = token = null;
-      onPeers([]);
-      onDisconnect();
-      join();
+      peersMap.clear();
+      localMat = localSeat = null;
+      lastEncoded = '';
+      onPeers?.([]);
+      onDisconnect?.();
+      connectWorker();
     }
   });
-  join();
-  return { post, seat, mat };
+
+  connectWorker();
+  return { post, seat, mat, leave };
 }

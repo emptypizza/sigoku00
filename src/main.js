@@ -10,6 +10,8 @@ import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { connectIsland } from './shared.js';
+import { pickNoviceName, sanitizeRoomId } from './names.js';
+import { createNameplates } from './nameplates.js';
 import { mountIcons, icon } from './icons.js';
 import { locations, locationOf, taskOf, miniMap, compassDisplay } from './navigation.js';
 
@@ -18,7 +20,10 @@ const canvas = el('world'),
   sheet = el('sheet'),
   action = el('action'),
   boot = el('boot');
-const shared = document.querySelector('meta[name="island-mode"]').content === 'shared';
+const urlParams = new URLSearchParams(location.search);
+const shared =
+  urlParams.get('mode') !== 'solo' &&
+  document.querySelector('meta[name="island-mode"]').content === 'shared';
 const runner = createRunner(),
   audio = createAudio(),
   practiceAudio = createPracticeAudio();
@@ -43,6 +48,11 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const appearance = crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? 'girl' : 'boy';
 const player = runner.state;
 player.appearance = appearance;
+let noviceName = pickNoviceName();
+player.name = noviceName;
+let transportMode = shared ? 'connecting' : 'solo';
+let activeRoom = null;
+const nameplates = createNameplates(el('nameplates'));
 const world = createWorld(scene);
 const hall = createHall(scene);
 const local = createAvatar(scene, { variant: 'local', appearance });
@@ -117,6 +127,9 @@ function openSheet(html) {
 }
 function journal() {
   if (sheet.open) return;
+  const badge = shared
+    ? '<p class="novice-badge">이번 걸음의 이름 · <b>' + noviceName + '</b></p>'
+    : '';
   if (player.area === 'hall') {
     const totals = temple.practice.state.totals;
     const rows = [
@@ -134,7 +147,9 @@ function journal() {
       ],
     ];
     openSheet(
-      '<h2>청연당 수행 수첩</h2><ol>' +
+      '<h2>청연당 수행 수첩</h2>' +
+        badge +
+        '<ol>' +
         rows
           .map(
             ([name, help, count]) =>
@@ -162,7 +177,9 @@ function journal() {
     )
     .join('');
   openSheet(
-    '<h2>산책 수첩</h2><p>앞마당의 돌계단을 올라 열린 문으로 들어가면 청연당입니다. 산책로는 마당 반대편 나무 부두에서 시작합니다.</p><h3>첫 코스 · 바람마루</h3><ol>' +
+    '<h2>산책 수첩</h2>' +
+      badge +
+      '<p>앞마당의 돌계단을 올라 열린 문으로 들어가면 청연당입니다. 산책로는 마당 반대편 나무 부두에서 시작합니다.</p><h3>첫 코스 · 바람마루</h3><ol>' +
       items +
       '</ol><h3>조작법</h3><p>' +
       (touch
@@ -395,10 +412,12 @@ function receivePeers(states) {
           variant: 'visitor',
           appearance: s.appearance,
         }),
+        name: s.name || '',
         draw: { ...s },
         target: s,
       });
     const peer = peers.get(s.id);
+    peer.name = s.name || peer.name;
     peer.target = s;
   }
   for (const [id, peer] of peers)
@@ -410,7 +429,16 @@ function receivePeers(states) {
 if (shared) {
   el('presence').textContent = '동행 연결 중';
   network = connectIsland({
+    wsUrl: urlParams.get('ws') || document.querySelector('meta[name="island-ws"]')?.content || '',
+    room: sanitizeRoomId(urlParams.get('room')),
     appearance,
+    name: noviceName,
+    onWelcome({ name, room, transport }) {
+      noviceName = player.name = name;
+      activeRoom = room;
+      transportMode = transport;
+      network?.post(player);
+    },
     onPeers: receivePeers,
     onStatus: (s) => setText(el('presence'), s),
     onDisconnect: () => {
@@ -810,6 +838,12 @@ function frame(now) {
   poseAvatar(local, player, now / 1000);
   cameraFollow(dt);
   renderer.render(scene, camera);
+  nameplates.update(
+    camera,
+    shared ? { rig: local, state: player, name: noviceName } : null,
+    peers,
+    Boolean(activeMeditation()),
+  );
   if (
     previousArea !== player.area ||
     now - paintedAt > 70 ||
@@ -833,6 +867,9 @@ function contacts(rig) {
 window.islandSnapshot = () =>
   structuredClone({
     mode: shared ? 'shared' : 'solo',
+    transport: transportMode,
+    room: activeRoom,
+    name: noviceName,
     player,
     nearby: player.area === 'hall' ? 'practice' : runner.nearby(),
     practice: temple.practice.state,
@@ -842,7 +879,11 @@ window.islandSnapshot = () =>
     altarReady,
     world: { scene: scene.uuid, avatar: local.group.uuid, camera: camera.uuid },
     contacts: contacts(local),
-    peers: [...peers.values()].map((p) => ({ ...p.draw, contacts: contacts(p.rig) })),
+    peers: [...peers.values()].map((p) => ({
+      ...p.draw,
+      name: p.name,
+      contacts: contacts(p.rig),
+    })),
     events: history,
     drawCalls: renderer.info.render.calls,
     triangles: renderer.info.render.triangles,

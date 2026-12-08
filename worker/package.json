@@ -1,0 +1,9 @@
+{
+  "name": "sigoku00-sanctuary-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  }
+}
