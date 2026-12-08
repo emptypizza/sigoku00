@@ -290,7 +290,7 @@ export function connectIsland({
       connectP2P(1);
     };
 
-    wsConnectTimer = setTimeout(failBeforeWelcome, 3500);
+    wsConnectTimer = setTimeout(failBeforeWelcome, 8500);
 
     socket.addEventListener('open', () => {
       if (socket !== ws || closed) return;
