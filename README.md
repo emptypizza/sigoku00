@@ -49,14 +49,14 @@
 
 ## 온라인 공동 수련
 
-GitHub Pages 공개 주소(`https://emptypizza.github.io/sigoku00/`)에 접속하면 별도 설치나 로그인, 로컬 서버 없이 바로 실시간 온라인 도량으로 연결된다.
+GitHub Pages 공개 주소(`https://emptypizza.github.io/sigoku00/`)에 접속하면 별도 설치나 로그인, 로컬 컴퓨터 실행 없이 **24시간 상시 동작하는 클라우드 실시간 도량**으로 연결된다.
 
-- **고요한 연대(무채팅)**: 온라인 절 《산사》처럼 텍스트·음성 채팅 없이, 접속마다 `고요한 구름`, `다정한 이끼` 같은 두 어절 감성 이름이 자동으로 부여되어 머리 위에 표시된다.
+- **고요한 연대(무채팅)**: 온라인 절 《산사》처럼 텍스트·음성 채팅 없이, 접속마다 `단정한 물결`, `포근한 이끼` 같은 두 어절 감성 이름이 자동으로 부여되어 실제 접속자 머리 위에 표시된다.
 - **실시간 동작과 합석**: 앞마당·청연당·바람마루를 오가는 다른 방문객의 모습, 절·염주·염불·명상 손동작과 전망석 호흡이 실시간으로 보인다. 청연당 방석 24개와 바람마루 전망석 2자리는 겹치지 않게 배정되고, 자리를 비우면 곧바로 반환된다.
-- **서버리스 2중 연결**:
-  1. **Cloudflare Workers + SQLite Durable Objects** (`worker/`): 단일 WebSocket(Hibernation)으로 24명 단위 도량(`sanctuary-1..20`)과 방석·전망석 상태를 관리한다.
-  2. **무가입 WebRTC P2P (`trystero/nostr`)**: Worker 엔드포인트가 비어 있거나 연결할 수 없을 때 공용 WSS 릴레이를 통해 브라우저끼리 직접 연결한다.
-- **단독 모드 및 도량 지정**: `?mode=solo`를 붙이면 혼자 수련 모드로 열 수 있고, `?room=이름`을 붙이면 지인과 같은 도량으로 바로 모일 수 있다.
+- **동시 접속 수용 및 서버리스 2중 연결**:
+  1. **Cloudflare Workers + SQLite Durable Objects** (`worker/`, 엔드포인트 `wss://sigoku00-sanctuary.sigoku00-sanctuary-worker.workers.dev/ws`): 단일 WebSocket(Hibernation)으로 방당 **24명** × 기본 **20개** 도량(`sanctuary-1..20`, 기본 **동시 480명**)을 관리한다. Cloudflare 무료 플랜(일 100,000요청, WebSocket 수신 20건당 1요청)에서 유휴 시 절전 상태를 유지한다.
+  2. **무가입 WebRTC P2P (`trystero/nostr`)**: Worker 연결이 불능이거나 무료 한도를 소진할 때 공용 WSS 릴레이를 통해 브라우저끼리 직접 연결하는 자동 페일오버 계층으로 무중단 동작한다.
+- **URL 옵션**: `?mode=solo`를 붙이면 혼자 수련 모드로 열 수 있고, `?room=이름`을 붙이면 지인과 같은 도량으로 바로 모일 수 있다.
 
 ## 배포·검증
 
@@ -64,11 +64,14 @@ GitHub Pages 공개 주소(`https://emptypizza.github.io/sigoku00/`)에 접속�
 npm test               # 단위·네트워크 프로토콜 테스트
 npm run publish        # 브라우저 파일을 gh-pages에 배포
 npm run deploy:worker  # Cloudflare Workers + Durable Objects 배포
+npm run publish:wiki   # docs/wiki/*.md 문서를 GitHub Wiki로 동기화
 ```
 
 `worker/`는 Cloudflare Workers 무료 플랜의 SQLite 기반 Durable Objects(`new_sqlite_classes`) 설정을 사용하며, `cd worker && npx wrangler deploy` 또는 `npm run deploy:worker`로 직접 배포한다.
 
 ## 구현·검증
+
+이번 서버리스 멀티플레이 전환, 감성 이름표 및 공개 주소 2브라우저 동시 접속 확인은 [서버리스 온라인 공동 수련 구축·검증 기록](docs/online-multiplayer/README.md)과 [프로젝트 위키 문서 (아키텍처·운영 가이드)](docs/wiki/Home.md)에 정리했다.
 
 청연당과 바람마루에서 세 화면 크기로 진행한 [명상 플레이 기록](docs/meditation-playtest/README.md)에 첫 박과 마지막 호흡의 화면, 두 방문객의 손동작, 정상에서 저장한 풍경이 있다.
 

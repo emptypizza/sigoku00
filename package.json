@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "publish": "node scripts/publish.mjs",
-    "deploy:worker": "npx --prefix worker wrangler deploy"
+    "deploy:worker": "npx --prefix worker wrangler deploy",
+    "publish:wiki": "node scripts/publish-wiki.mjs"
   }
 }
