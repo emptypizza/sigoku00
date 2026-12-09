@@ -1,14 +1,10 @@
-청연당의 불단
+청운사 구름무대 · 운림당의 불단과 목조 건축 에셋
 
 불좌상과 좌우의 보살상은 국립중앙박물관의 「금동불좌상·금동보살입상」(덕수2116) 3D 자료다.
-공공누리 제1유형(출처표시)으로 제공된다. 웹용 GLB는 sansa2가 변환한 파일을 사용했다.
+공공누리 제1유형(출처표시)으로 제공된다.
 원본 자료, 변환 내용과 이용조건은 같은 폴더의 BUDDHA-LICENSE.txt에 있다.
 https://www.museum.go.kr/site/eng/relic/search/view?relicId=1116
 
-불단 뒤편의 아미타삼존도 구도 불화는 emptypizza/sansa2의 청연당에서 사용한 생성 이미지다.
-https://github.com/emptypizza/sansa2/blob/47894b39e31218e00d9457ccb900a5a96bc2ba67/public/assets/hall-mural.jpg
-https://github.com/emptypizza/sansa2/blob/47894b39e31218e00d9457ccb900a5a96bc2ba67/README.md
+운림당 내진 벽화(`unlimdang-mural.jpg`), 히와다부키 편백 껍질 지붕 텍스처(`hiwadabuki-roof.jpg`), 고목 케야키·히노키 무대 마루 텍스처(`keyaki-wood.jpg`)는 본 프로젝트의 가상 절벽 사찰 구성을 위해 새롭게 제작한 이미지 에셋이다.
 
-건물, 목재 결, 단청 띠, 꽃살창, 방석, 촛불, 연등과 바깥 정경은 이 버전에 맞게 제작했다.
-기둥과 불단, 중앙 통로, 여섯 열 네 줄의 방석은 원본 청연당의 배치를 참고했다.
-https://github.com/emptypizza/sansa2/blob/47894b39e31218e00d9457ccb900a5a96bc2ba67/public/world.mjs
+6단 카케즈쿠리(懸造) 목조 기둥 격자, 돌출 구름무대·좌우 익랑 발코니와 고란 난간, 우진각·박공 지붕, 가을 단풍 절벽 협곡, 대향로·츠리도로·코시도 격자문·좌복 방석과 불단은 본 프로젝트에서 독자 모델링했다.

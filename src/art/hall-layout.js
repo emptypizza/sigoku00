@@ -1,17 +1,15 @@
-// The hall is built in local coordinates and faces the courtyard to the north in the island world.
-export const HALL_ORIGIN = Object.freeze({ x: 0, y: 1.52, z: 38 });
-export const COURTYARD_SPAWN = Object.freeze({ x: 0, y: 1, z: 22 });
+// The hall and cliffside stage sit in local coordinates facing south/north toward the overlook and harbor.
+export const HALL_ORIGIN = Object.freeze({ x: 0, y: 5.4, z: 46 });
+export const COURTYARD_SPAWN = Object.freeze({ x: 0, y: 1.2, z: 18 });
 export const COURTYARD_POLYGON = [
-  [-12.6, 32.8],
-  [12.6, 32.8],
-  [13.3, 28],
-  [13.3, 20],
-  [10, 17.4],
-  [5.6, 14],
-  [-5.6, 14],
-  [-10, 17.4],
-  [-13.3, 20],
-  [-13.3, 28],
+  [-8.8, 23.0],
+  [8.8, 23.0],
+  [9.6, 19.8],
+  [8.2, 16.4],
+  [4.6, 14.0],
+  [-4.6, 14.0],
+  [-8.2, 16.4],
+  [-9.6, 19.8],
 ];
 
 export function toHallLocal({ x, y, z }) {
