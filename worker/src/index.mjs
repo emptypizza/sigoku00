@@ -153,6 +153,14 @@ export class TempleRoom extends DurableObject {
       try {
         ws.send(JSON.stringify({ t: 'seat', reqId: msg.reqId ?? null, seat: result.seat }));
       } catch {}
+      return;
+    }
+
+    if (msg.t === 'punch') {
+      const result = this.core.punch(id, msg);
+      if (result.ok) {
+        broadcast(this.ctx.getWebSockets(), result.event, ws);
+      }
     }
   }
 

@@ -371,6 +371,12 @@ footer {
 .toast.show {
   opacity: 1;
 }
+.toast.merit-down {
+  border-left-color: #e06d53;
+}
+.toast.merit-up {
+  border-left-color: #8fd19e;
+}
 dialog {
   color: #f4efda;
   background: #20322ff5;
@@ -471,6 +477,7 @@ dialog small {
   bottom: max(36px, env(safe-area-inset-bottom));
   right: 24px;
   align-items: center;
+  gap: 12px;
 }
 .jump {
   width: 62px;
@@ -484,6 +491,14 @@ dialog small {
   gap: 0;
   font-size: 11px;
   touch-action: none;
+  transition: transform 0.1s ease;
+}
+.jump:active {
+  transform: scale(0.93);
+}
+.punch-btn {
+  border-color: #f3b883c4;
+  background: #2c2622c4;
 }
 .jump svg {
   width: 25px;

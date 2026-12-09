@@ -118,6 +118,59 @@ export function createRoomCore({ roomName = 'sanctuary-1', maxVisitors = MAX_ROO
     return { ok: true, ignore: false, visitor: v, peer: toPeer(v) };
   }
 
+  function punch(id, raw, nowMs = Date.now()) {
+    const v = visitors.get(id);
+    if (!v || !raw || typeof raw !== 'object') return { ok: false };
+    if (nowMs - (v.lastPunchAt || 0) < 220) return { ok: false };
+    v.lastPunchAt = nowMs;
+
+    const useRawPos =
+      Number.isFinite(raw.x) &&
+      Number.isFinite(raw.y) &&
+      Number.isFinite(raw.z) &&
+      Math.hypot(raw.x - v.state.x, raw.z - v.state.z) <= 4 &&
+      Math.abs(raw.y - v.state.y) <= 2.5;
+    const ax = useRawPos ? raw.x : v.state.x;
+    const ay = useRawPos ? raw.y : v.state.y;
+    const az = useRawPos ? raw.z : v.state.z;
+    const ayaw = Number.isFinite(raw.yaw) && Math.abs(raw.yaw) < 1000 ? raw.yaw : v.state.yaw;
+    const arm = raw.arm === -1 ? -1 : 1;
+
+    let fx = -Math.sin(ayaw),
+      fz = -Math.cos(ayaw);
+    const flen = Math.hypot(fx, fz);
+    if (flen > 1e-5) {
+      fx /= flen;
+      fz /= flen;
+    } else {
+      fx = 0;
+      fz = -1;
+    }
+
+    let targetId = null;
+    let dirX = fx;
+    let dirZ = fz;
+    if (typeof raw.targetId === 'string' && raw.targetId !== id && visitors.has(raw.targetId)) {
+      const target = visitors.get(raw.targetId);
+      const dx = target.state.x - ax;
+      const dz = target.state.z - az;
+      const dy = Math.abs(target.state.y - ay);
+      const dist = Math.hypot(dx, dz);
+      if (dist <= 3.1 && dy <= 1.9) {
+        targetId = target.id;
+        if (dist > 0.05) {
+          dirX = dx / dist;
+          dirZ = dz / dist;
+        }
+      }
+    }
+
+    return {
+      ok: true,
+      event: { t: 'punch', id, arm, targetId, dirX, dirZ },
+    };
+  }
+
   function snapshot(excludeId = null) {
     const list = [];
     for (const v of visitors.values()) {
@@ -140,6 +193,7 @@ export function createRoomCore({ roomName = 'sanctuary-1', maxVisitors = MAX_ROO
     claimMat,
     claimSeat,
     move,
+    punch,
     snapshot,
   };
 }

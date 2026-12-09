@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createRunner, WORLD_SURFACES } from './course.js';
 import { createWorld, createAvatar, poseAvatar, disposeAvatar } from './world.js';
+import { createPunchFx } from './art/punch-fx.js';
 import { HALL_ORIGIN } from './art/hall-layout.js';
 import { createHall } from './art/hall.js';
 import { createTemple } from './temple.js';
@@ -52,9 +53,15 @@ let noviceName = pickNoviceName();
 player.name = noviceName;
 let transportMode = shared ? 'connecting' : 'solo';
 let activeRoom = null;
+let selfId = null;
+let punchArm = -1;
+let lastPunchAt = -Infinity;
+let hitStreak = 0;
+let lastHitAt = -Infinity;
 const nameplates = createNameplates(el('nameplates'));
 const world = createWorld(scene);
 const hall = createHall(scene);
+const punchFx = createPunchFx(scene);
 const local = createAvatar(scene, { variant: 'local', appearance });
 const temple = createTemple({
   state: player,
@@ -101,9 +108,11 @@ function resize() {
   camera.updateProjectionMatrix();
   cameraSnap = true;
 }
-function announce(message) {
+function announce(message, tone = '') {
   const box = el('notice');
   box.textContent = message;
+  box.classList.remove('merit-down', 'merit-up');
+  if (tone) box.classList.add(tone);
   box.classList.add('show');
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => box.classList.remove('show'), 2350);
@@ -183,8 +192,8 @@ function journal() {
       items +
       '</ol><h3>조작법</h3><p>' +
       (touch
-        ? '왼쪽 화면을 짧게 밀어 걷고, 끝까지 밀어 질주합니다. 스틱을 유지한 채 오른손으로 점프를 누르세요. 오른쪽 빈 화면을 밀면 둘러볼 수 있습니다.'
-        : 'WASD · ㅈㅁㄴㅇ · 방향키로 이동합니다. Shift를 누르면 질주하고, Space로 도약합니다. F로 대화하거나 앉고, 마우스를 드래그해 둘러봅니다.') +
+        ? '왼쪽 화면을 짧게 밀어 걷고, 끝까지 밀어 질주합니다. 오른손 버튼으로 점프와 펀치를 누르세요. 오른쪽 빈 화면을 밀면 둘러볼 수 있습니다.'
+        : 'WASD · ㅈㅁㄴㅇ · 방향키로 이동합니다. Shift를 누르면 질주하고, Space로 도약하며, F로 행동합니다. E(또는 J)로 펀치하고 마우스를 드래그해 둘러봅니다.') +
       '</p><button type="button" class="sheet-btn" id="restart-run">포구에서 다시 시작</button>',
   );
   el('restart-run').onclick = () => {
@@ -192,13 +201,13 @@ function journal() {
     restart();
   };
 }
-function stand() {
+function stand(silent = false) {
   if (runner.stand()) {
     network?.seat(false);
     practiceAudio.stop();
     input.reset();
     canvas.focus({ preventScroll: true });
-    announce('전망석에서 일어났습니다.');
+    if (silent !== true) announce('전망석에서 일어났습니다.');
   }
 }
 async function interact() {
@@ -266,11 +275,158 @@ function savePhoto() {
     announce('바람마루 풍경을 PNG로 저장했습니다.');
   }, 'image/png');
 }
+function findPunchTarget(fx, fz) {
+  let best = null;
+  let bestDist = Infinity;
+  for (const [id, peer] of peers) {
+    const dx = peer.draw.x - player.x;
+    const dz = peer.draw.z - player.z;
+    const dy = Math.abs(peer.draw.y - player.y);
+    const dist = Math.hypot(dx, dz);
+    if (dist > 1.85 || dy > 1.35) continue;
+    const dot = dist > 0.01 ? (dx * fx + dz * fz) / dist : 1;
+    if (dist > 0.45 && dot < 0.2) continue;
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = { id, peer, dx, dz, dist };
+    }
+  }
+  return best;
+}
+
+function triggerPunch() {
+  if (
+    !boot.hidden ||
+    sheet.open ||
+    seatPending ||
+    activeMeditation() ||
+    temple.active ||
+    ['hang', 'climb', 'sit'].includes(player.mode)
+  )
+    return;
+  const now = performance.now();
+  if (now - lastPunchAt < 360) return;
+  lastPunchAt = now;
+  const t = now / 1000;
+  startSound();
+  punchArm = -punchArm;
+  local.punch = { start: t, arm: punchArm };
+  audio.punchSwing();
+
+  const fx = -Math.sin(player.yaw || 0),
+    fz = -Math.cos(player.yaw || 0);
+  punchFx.spawnSwing(player.x + fx * 0.62, player.y + 1.02, player.z + fz * 0.62, player.yaw || 0);
+
+  const hit = findPunchTarget(fx, fz);
+  network?.punch({
+    arm: punchArm,
+    targetId: hit ? hit.id : null,
+    x: player.x,
+    y: player.y,
+    z: player.z,
+    yaw: player.yaw,
+  });
+
+  history.push({
+    name: hit ? 'punch-hit' : 'punch',
+    t: Math.round(now),
+    target: hit ? hit.peer.name : null,
+    x: player.x,
+    y: player.y,
+    z: player.z,
+  });
+  if (history.length > 160) history.shift();
+
+  if (hit) {
+    const len = hit.dist > 0.05 ? hit.dist : 1;
+    const dirX = hit.dist > 0.05 ? hit.dx / len : fx;
+    const dirZ = hit.dist > 0.05 ? hit.dz / len : fz;
+    hit.peer.rig.hit = { start: t, dirX, dirZ };
+    const mid = Math.min(hit.dist * 0.65, 0.85);
+    punchFx.spawnHit(player.x + fx * mid, hit.peer.draw.y + 0.92, player.z + fz * mid);
+    audio.punchHit();
+    announce('폭력으로 공덕이 내려갔습니다.', 'merit-down');
+  }
+}
+
+function handleRemotePunch(evt) {
+  if (!evt || typeof evt !== 'object') return;
+  const now = performance.now();
+  const t = now / 1000;
+  const attacker = peers.get(evt.id);
+  if (attacker) {
+    attacker.rig.punch = { start: t, arm: evt.arm === -1 ? -1 : 1 };
+    const yawA = attacker.draw.yaw || 0;
+    const afx = -Math.sin(yawA),
+      afz = -Math.cos(yawA);
+    punchFx.spawnSwing(
+      attacker.draw.x + afx * 0.62,
+      attacker.draw.y + 1.02,
+      attacker.draw.z + afz * 0.62,
+      yawA,
+    );
+    if (Math.hypot(attacker.draw.x - player.x, attacker.draw.z - player.z) < 16) {
+      audio.punchSwing();
+    }
+  }
+
+  if (selfId && evt.targetId === selfId) {
+    const dirX = Number.isFinite(evt.dirX) ? evt.dirX : -Math.sin(player.yaw || 0);
+    const dirZ = Number.isFinite(evt.dirZ) ? evt.dirZ : -Math.cos(player.yaw || 0);
+    local.hit = { start: t, dirX, dirZ };
+    audio.punchHit();
+
+    hitStreak = now - lastHitAt <= 2500 ? hitStreak + 1 : 1;
+    lastHitAt = now;
+    const cultivating = temple.active || player.mode === 'sit' || Boolean(activeMeditation());
+    punchFx.spawnHit(
+      player.x - dirX * 0.2,
+      player.y + (cultivating ? 0.66 : 0.94),
+      player.z - dirZ * 0.2,
+    );
+
+    if (cultivating && hitStreak >= 2) {
+      if (temple.active) endPractice();
+      if (player.mode === 'sit') stand(true);
+      paintUI();
+      runner.impulse(dirX, dirZ, 5.8);
+      hitStreak = 0;
+      network?.post(player, true);
+    } else if (!cultivating) {
+      if (runner.impulse(dirX, dirZ, 4.8)) network?.post(player, true);
+    }
+
+    history.push({
+      name: 'punched',
+      t: Math.round(now),
+      streak: hitStreak,
+      x: player.x,
+      y: player.y,
+      z: player.z,
+    });
+    if (history.length > 160) history.shift();
+    announce('인내로 공덕이 올라갑니다', 'merit-up');
+  } else if (evt.targetId && peers.has(evt.targetId)) {
+    const victim = peers.get(evt.targetId);
+    victim.rig.hit = {
+      start: t,
+      dirX: Number.isFinite(evt.dirX) ? evt.dirX : 0,
+      dirZ: Number.isFinite(evt.dirZ) ? evt.dirZ : 1,
+    };
+    punchFx.spawnHit(victim.draw.x, victim.draw.y + 0.9, victim.draw.z);
+    if (Math.hypot(victim.draw.x - player.x, victim.draw.z - player.z) < 16) {
+      audio.punchHit();
+    }
+  }
+}
+
 const input = createInput({
   canvas,
   jumpButton: el('jump'),
+  punchButton: el('punch'),
   sheet,
   onAction: interact,
+  onPunch: triggerPunch,
   isMeditating: () => Boolean(activeMeditation()),
   onMeditationKey(code) {
     const direction = {
@@ -433,13 +589,15 @@ if (shared) {
     room: sanitizeRoomId(urlParams.get('room')),
     appearance,
     name: noviceName,
-    onWelcome({ name, room, transport }) {
+    onWelcome({ id, name, room, transport }) {
+      selfId = id;
       noviceName = player.name = name;
       activeRoom = room;
       transportMode = transport;
       network?.post(player);
     },
     onPeers: receivePeers,
+    onPunch: handleRemotePunch,
     onStatus: (s) => setText(el('presence'), s),
     onDisconnect: () => {
       if (runner.state.seat !== null) stand();
@@ -848,6 +1006,7 @@ function frame(now) {
   world.update(now / 1000, dt, player);
   poseAvatar(local, player, now / 1000);
   cameraFollow(dt);
+  punchFx.update(dt, camera);
   renderer.render(scene, camera);
   nameplates.update(
     camera,

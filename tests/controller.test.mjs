@@ -126,3 +126,28 @@ test('a reachable handhold needs room for the body above the mantle', async () =
   assert.equal(r.state.stage, 2);
   assert.equal(r.state.surfaceId, 'wallRun');
 });
+
+test('knockback impulse pushes standing novice without rotating yaw and respects sit lock', () => {
+  const r = createRunner();
+  const initialYaw = r.state.yaw;
+  const startZ = r.state.z;
+  assert.equal(r.impulse(0, -1, 5), true);
+  for (let i = 0; i < 60; i++) r.step(step, {});
+  assert.ok(r.state.z < startZ - 0.35, 'knockback shifts position along impulse direction');
+  assert.equal(r.state.yaw, initialYaw, 'knockback leaves facing yaw intact');
+  assert.equal(r.state.mode, 'idle', 'knockback does not trigger walk mode');
+
+  // Cannot apply knockback while seated at summit overlook until stand() is called.
+  farBank(r);
+  drive(r, run, untilZ(-109.17));
+  leap(r, run);
+  drive(r, {}, s => s.stage === 3);
+  drive(r, run, untilZ(-176));
+  assert.equal(r.sit(0), true);
+  const sitZ = r.state.z;
+  assert.equal(r.impulse(0, -1, 5.8), false);
+  r.stand();
+  assert.equal(r.impulse(0, -1, 5.8), true);
+  for (let i = 0; i < 60; i++) r.step(step, {});
+  assert.ok(r.state.z < sitZ - 0.35);
+});

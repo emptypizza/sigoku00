@@ -458,6 +458,30 @@ const easeRange = (from, to, value) => {
   return t * t * (3 - 2 * t);
 };
 
+const PUNCH_DURATION = 0.38;
+const HIT_DURATION = 0.42;
+
+function computeHitRecoil(r, state, t) {
+  if (!r.hit) return { pitch: 0, roll: 0, shiftX: 0, shiftZ: 0 };
+  const u = (t - r.hit.start) / HIT_DURATION;
+  if (u < 0 || u >= 1) {
+    r.hit = null;
+    return { pitch: 0, roll: 0, shiftX: 0, shiftZ: 0 };
+  }
+  const env = Math.sin(Math.PI * Math.pow(u, 0.56)) * (1 - u * 0.32);
+  const yaw = state.yaw || 0;
+  const dx = r.hit.dirX || 0;
+  const dz = r.hit.dirZ || 0;
+  const localBack = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  const localRight = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+  return {
+    pitch: localBack * 0.38 * env,
+    roll: -localRight * 0.3 * env,
+    shiftX: localRight * 0.055 * env,
+    shiftZ: localBack * 0.068 * env,
+  };
+}
+
 function hallShadow(r, state, wide, deep, along = 0) {
   r.shadow.visible = true;
   r.shadow.position.set(
@@ -528,20 +552,22 @@ function posePractice(r, state, t) {
     -halfBow - fold * 1.53 - (pray ? 0.075 + bead * 0.045 : chant ? 0.05 - stickLift * 0.027 : 0);
   const hipY = 0.72 - kneel * (meditation ? 0.43 : 0.422) + breath * 0.021;
   const hipZ = meditation ? 0.119 : kneel * 0.085;
+  const recoil = computeHitRecoil(r, state, t);
   group.position.set(state.x, state.y, state.z);
   group.rotation.set(0, state.yaw || 0, 0);
-  torso.rotation.set(pitch, 0, 0);
-  torso.position.set(0, hipY, hipZ);
+  torso.rotation.set(pitch + recoil.pitch * 0.65, 0, recoil.roll * 0.65);
+  torso.position.set(recoil.shiftX * 0.6, hipY, hipZ + recoil.shiftZ * 0.6);
   head.rotation.set(
-    meditation
+    (meditation
       ? -0.043 + breath * 0.012
       : pray
         ? -0.093
         : chant
           ? -0.047 - stickLift * 0.036
-          : -fold * 0.055,
+          : -fold * 0.055) +
+      recoil.pitch * 0.45,
     0,
-    0,
+    recoil.roll * 0.45,
   );
   if (entry) {
     group.quaternion.slerp(entry.facing, 1 - settle);
@@ -634,6 +660,7 @@ function posePractice(r, state, t) {
       limb.palm.rotation.x = THREE.MathUtils.lerp(limb.palm.rotation.x, hands.pitch, handBlend);
       limb.palm.rotation.z = THREE.MathUtils.lerp(limb.palm.rotation.z, s * hands.roll, handBlend);
     } else limb.palm.rotation.set(chant ? 1.12 : fold * 1.5, 0, 0);
+    limb.palm.scale.set(1, 1, 1);
     if (start) {
       limb.foot.quaternion.slerp(start.sole, 1 - settle);
       limb.palm.quaternion.slerp(start.palm, 1 - settle);
@@ -679,23 +706,50 @@ export function poseAvatar(r, state, t = 0) {
     bob = move ? Math.abs(Math.cos(step)) * (run ? 0.05 : 0.03) : 0;
   const lift = climb ? (1 - Math.min(1, p * 1.5)) * 0.065 : 0;
   const hipY = sit ? 0.29 : hang ? 0.77 : climb ? 0.73 + Math.max(0, p - 0.58) * 0.23 : 0.72;
+  const recoil = computeHitRecoil(r, state, t);
+  let punchArm = 0,
+    punchWind = 0,
+    punchExt = 0,
+    punchBlend = 0;
+  if (r.punch && !sit && !hang && !climb) {
+    const u = (t - r.punch.start) / PUNCH_DURATION;
+    if (u >= 0 && u < 1) {
+      punchArm = r.punch.arm === -1 ? -1 : 1;
+      punchWind = easeRange(0, 0.16, u) * (1 - easeRange(0.16, 0.28, u));
+      punchExt = easeRange(0.14, 0.32, u) * (1 - easeRange(0.52, 1.0, u));
+      punchBlend = easeRange(0, 0.1, u) * (1 - easeRange(0.68, 1.0, u));
+    } else if (u >= 1) {
+      r.punch = null;
+    }
+  }
+  const twist = punchArm * (-0.22 * punchWind + 0.46 * punchExt);
   group.position.set(state.x, state.y, state.z);
   group.rotation.set(0, state.yaw || 0, 0);
-  torso.position.set(move ? sway * 0.016 : 0, hipY + bob + breath * 0.026 - lift, run ? -0.065 : 0);
+  torso.position.set(
+    (move ? sway * 0.016 : 0) + recoil.shiftX,
+    hipY + bob + breath * 0.026 - lift,
+    (run ? -0.065 : 0) - punchExt * 0.07 + recoil.shiftZ,
+  );
   torso.rotation.set(
-    sit ? -0.025 : run ? -0.22 : walk ? -0.059 : hang ? 0.06 : climb ? -0.25 : 0,
-    move ? sway * 0.077 : 0,
-    sit ? breath * 0.015 : move ? -sway * 0.043 : 0,
+    (sit ? -0.025 : run ? -0.22 : walk ? -0.059 : hang ? 0.06 : climb ? -0.25 : 0) -
+      punchExt * 0.15 +
+      recoil.pitch,
+    (move ? sway * 0.077 : 0) + twist,
+    (sit ? breath * 0.015 : move ? -sway * 0.043 : 0) + recoil.roll,
   );
   head.rotation.set(
-    hang ? -0.29 : climb ? -0.18 : sit ? 0.08 : run ? 0.05 : 0.01,
-    mentor ? Math.sin(t * 0.5) * 0.16 : move ? -sway * 0.065 : Math.sin(t * 0.43) * 0.045,
-    0,
+    (hang ? -0.29 : climb ? -0.18 : sit ? 0.08 : run ? 0.05 : 0.01) + recoil.pitch * 0.55,
+    (mentor ? Math.sin(t * 0.5) * 0.16 : move ? -sway * 0.065 : Math.sin(t * 0.43) * 0.045) -
+      twist * 0.55,
+    recoil.roll * 0.45,
   );
   const wind = Math.sin(t * 4.1 - state.z * 0.12);
   r.tails.forEach((tail, i) => {
     tail.rotation.x =
-      -(run ? 1.16 : walk ? 0.58 : sit ? 0.18 : 0.28) - wind * (run ? 0.13 : 0.085) - i * 0.11;
+      -(run ? 1.16 : walk ? 0.58 : sit ? 0.18 : 0.28) -
+      wind * (run ? 0.13 : 0.085) -
+      i * 0.11 -
+      punchExt * 0.45;
     tail.rotation.z = 0.55 + i * 0.26 + Math.sin(t * 4.4 + i) * 0.18 + (sit ? breath * 0.15 : 0);
   });
 
@@ -707,7 +761,7 @@ export function poseAvatar(r, state, t = 0) {
     let hip = V(s * 0.122, hipY + bob - 0.03, 0),
       knee,
       ankle;
-    let shoulder = V(s * 0.239, torso.position.y + 0.363, torso.position.z - (run ? 0.073 : 0)),
+    let shoulder = V(s * 0.239, 0.363, 0).applyEuler(torso.rotation).add(torso.position),
       elbow,
       wrist;
     if (sit) {
@@ -763,10 +817,33 @@ export function poseAvatar(r, state, t = 0) {
       sit ? s * 0.72 : 0,
       0,
     );
+    if (punchArm && !hang && !climb && !sit) {
+      if (s === punchArm) {
+        const elbowW = V(s * 0.29, torso.position.y + 0.16, 0.17);
+        const wristW = V(s * 0.2, torso.position.y + 0.21, -0.05);
+        const elbowS = V(s * 0.15, torso.position.y + 0.3, -0.35);
+        const wristS = V(s * 0.04, torso.position.y + 0.33, -0.58);
+        elbow.lerp(elbowW, punchWind).lerp(elbowS, punchExt);
+        wrist.lerp(wristW, punchWind).lerp(wristS, punchExt);
+      } else {
+        const elbowG = V(s * 0.27, torso.position.y + 0.13, 0.06);
+        const wristG = V(s * 0.15, torso.position.y + 0.28, -0.19);
+        const guardMix = punchBlend * 0.85;
+        elbow.lerp(elbowG, guardMix);
+        wrist.lerp(wristG, guardMix);
+      }
+    }
     bone(limb.sleeve, shoulder, elbow);
     bone(limb.forearm, elbow, wrist);
     limb.palm.position.copy(wrist);
-    limb.palm.rotation.set(hang || climb ? 1.15 : sit ? 0.32 : 0, 0, 0);
+    if (punchArm && !hang && !climb && !sit) {
+      const fistMix = s === punchArm ? punchBlend : punchBlend * 0.85;
+      limb.palm.rotation.set(1.48 * fistMix, s * 0.65 * fistMix, 0);
+      limb.palm.scale.set(1 + 0.05 * fistMix, 1 - 0.28 * fistMix, 1 + 0.16 * fistMix);
+    } else {
+      limb.palm.rotation.set(hang || climb ? 1.15 : sit ? 0.32 : 0, 0, 0);
+      limb.palm.scale.set(1, 1, 1);
+    }
   }
   if (state.area === 'hall') {
     hallShadow(r, state, 0.93, 0.67);

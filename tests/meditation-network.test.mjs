@@ -128,3 +128,56 @@ test('room core caps auto-sharded sanctuary rooms at 24 visitors and validates h
   );
   assert.equal(rehydrated.size, MAX_ROOM_VISITORS);
 });
+
+test('punch validation broadcasts air punches, accepts close hits, rate-limits, and drops spoofed far hits', () => {
+  const room = createRoomCore({ roomName: 'sanctuary-1' });
+  room.join({ id: 'a', appearance: 'boy', name: '맑은 바람' });
+  room.join({ id: 'b', appearance: 'girl', name: '단정한 소나무' });
+
+  const baseState = {
+    area: 'courtyard',
+    mat: null,
+    x: 0,
+    y: 1.2,
+    z: 20,
+    yaw: Math.PI,
+    mode: 'idle',
+    phase: 0,
+    breath: 0,
+    cycles: 0,
+    stage: 0,
+    seat: null,
+    surfaceId: 'courtyard',
+  };
+  room.move('a', baseState);
+  room.move('b', { ...baseState, x: 0, z: 21.1 });
+
+  // Air punch without target
+  const air = room.punch('a', { arm: 1, targetId: null, x: 0, y: 1.2, z: 20, yaw: Math.PI }, 1000);
+  assert.equal(air.ok, true);
+  assert.deepEqual(air.event, {
+    t: 'punch',
+    id: 'a',
+    arm: 1,
+    targetId: null,
+    dirX: air.event.dirX,
+    dirZ: air.event.dirZ,
+  });
+
+  // Cooldown blocks immediate spam within 220ms
+  assert.equal(room.punch('a', { arm: -1, targetId: 'b' }, 1100).ok, false);
+
+  // Valid close PvP punch resolves hit target and unit push direction (+z)
+  const hit = room.punch('a', { arm: -1, targetId: 'b', x: 0, y: 1.2, z: 20, yaw: Math.PI }, 1400);
+  assert.equal(hit.ok, true);
+  assert.equal(hit.event.arm, -1);
+  assert.equal(hit.event.targetId, 'b');
+  assert.ok(Math.abs(hit.event.dirX) < 0.01);
+  assert.ok(hit.event.dirZ > 0.99);
+
+  // Far-away spoofed hit (>3.1m) is downgraded to an air punch with targetId: null
+  room.move('b', { ...baseState, x: 0, z: 26.5 });
+  const spoof = room.punch('a', { arm: 1, targetId: 'b', x: 0, y: 1.2, z: 20, yaw: Math.PI }, 1800);
+  assert.equal(spoof.ok, true);
+  assert.equal(spoof.event.targetId, null);
+});
