@@ -28,17 +28,19 @@ function scene(reserve = (_claim, order) => order[0] ?? null) {
   return { runner, temple };
 }
 
-test('a single player walks from the courtyard, up the stairs into the hall, then back to the pier', () => {
+test('a single player walks from the overlook, up the stair-bridge across Cloud Stage into Unlimdang, then back to the pier', () => {
   const { runner } = scene(),
     self = runner.state;
   assert.deepEqual({ x: self.x, y: self.y, z: self.z }, COURTYARD_SPAWN);
   assert.equal(self.yaw, Math.PI);
   assert.equal(self.area, 'courtyard');
   walk(runner, forward, (s) => s.surfaceId === 'temple-steps');
-  walk(runner, forward, (s) => s.y > 1.25);
+  walk(runner, forward, (s) => s.y > 2.5);
   assert.ok(self.y < HALL_ORIGIN.y && self.area === 'courtyard');
+  walk(runner, forward, (s) => s.surfaceId === 'temple-stage');
+  assert.equal(self.y, HALL_ORIGIN.y);
   walk(runner, forward, (s) => s.area === 'hall');
-  assert.ok(self.z >= 34 && self.z < 34.05);
+  assert.ok(self.z >= HALL_ORIGIN.z - 4 && self.z < HALL_ORIGIN.z - 3.9);
   assert.equal(self.y, HALL_ORIGIN.y);
   walk(runner, { z: -1, sprint: true }, (s) => s.area === 'courtyard');
   walk(runner, { z: -1, sprint: true }, (s) => s.area === 'island');
@@ -47,13 +49,17 @@ test('a single player walks from the courtyard, up the stairs into the hall, the
   assert.equal(self.falls, 0);
 });
 
-test('walking or jumping against a closed facade does not enter the hall', () => {
+test('walking or jumping against closed facades or stage balustrades stays safely bounded', () => {
   const { runner } = scene();
-  walk(runner, forward, (s) => s.z > 33.15);
-  walk(runner, { x: 1, sprint: true }, (s) => s.x > 5);
+  walk(runner, forward, (s) => s.z > 37);
+  walk(runner, { x: 1, sprint: true }, (s) => s.x > 12);
+  for (let i = 0; i < 180; i++) runner.step(delta, { z: -1, sprint: true });
+  assert.ok(runner.state.z > 35.4 && runner.state.z < 36.0);
+  assert.equal(runner.state.y, HALL_ORIGIN.y);
+  walk(runner, forward, (s) => s.z > 41.1);
   for (let i = 0; i < 240; i++) runner.step(delta, forward);
   const stop = runner.state.z;
-  assert.ok(stop > 33.5 && stop < 33.7);
+  assert.ok(stop > 41.5 && stop < 41.8);
   assert.equal(runner.state.area, 'courtyard');
   runner.step(delta, { ...forward, jump: true });
   for (let i = 0; i < 180; i++) runner.step(delta, forward);

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/addons/loaders/GLTFLoader.js';
 import { HALL_CUSHIONS, HALL_ORIGIN } from './hall-layout.js';
-import { addTempleGrounds, addTileRoof } from './temple-grounds.js';
+import { addHiwadabukiRoofs, addTempleGrounds } from './temple-grounds.js';
 import {
-  dancheongTexture,
   doorwayPlaque,
   floorTexture,
+  keyakiBeamTexture,
   paperTexture,
   softContact,
   windowLight,
@@ -13,19 +13,19 @@ import {
 import { seededRandom } from './mesh.js';
 
 const resource = (file) => new URL('../../assets/hall/' + file, import.meta.url).href;
-const clay = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.86 });
-const painted = (texture) => new THREE.MeshStandardMaterial({ map: texture, roughness: 0.82 });
+const clay = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.88 });
+const painted = (texture) => new THREE.MeshStandardMaterial({ map: texture, roughness: 0.84 });
 const metal = (color, glow = 0) =>
   new THREE.MeshStandardMaterial({
     color,
-    metalness: 0.35,
-    roughness: 0.52,
+    metalness: 0.42,
+    roughness: 0.48,
     emissive: glow,
     emissiveIntensity: 0.2,
   });
 const cube = new THREE.BoxGeometry();
 const round = new THREE.SphereGeometry(1, 10, 7);
-const post = new THREE.CylinderGeometry(0.97, 1, 1, 16);
+const post = new THREE.CylinderGeometry(0.95, 1, 1, 16);
 const disc = new THREE.CylinderGeometry(1, 1, 1, 20);
 const torus = new THREE.TorusGeometry(1, 0.045, 5, 24);
 const flat = new THREE.PlaneGeometry(1, 1);
@@ -75,38 +75,41 @@ function texturedFace(parent, map, x, y, z, w, h, repeat = 1, yaw = 0) {
   parent.add(plane);
 }
 
-function shell(group, materials, batch) {
-  const add = batch.add,
-    { wine, red, jade, green, wood, dark, gold, paper, plaster, stone } = materials;
-  const front = 4.0,
-    back = -11.25,
-    side = 11.12;
-  const ornament = dancheongTexture();
-  // The single continuous floor texture keeps long boards and their end joints in room scale.
-  const woodFloor = painted(floorTexture());
-  woodFloor.color.set(0xb09d91);
-  const floor = new THREE.Mesh(flat, woodFloor);
+function shell(group, materials, batch, hallFloorMat) {
+  const add = batch.add;
+  const { keyaki, cedar, hinoki, dark, verdigris, gold, paper, plaster, stone } = materials;
+  const front = 4.0;
+  const back = -11.25;
+  const side = 11.12;
+  const beamTrim = keyakiBeamTexture();
+
+  // Continuous aged keyaki & cypress sanctuary floor inside Unlimdang.
+  const floor = new THREE.Mesh(flat, hallFloorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0, -3.4);
-  floor.scale.set(23.3, 17.2, 1);
+  floor.position.set(0, 0, -3.62);
+  floor.scale.set(23.3, 15.6, 1);
   group.add(floor);
-  add(cube, stone, 0, -0.37, -3.4, 23.7, 0.72, 17.5);
-  add(cube, wood, 0, 6.08, -3.62, 24, 0.2, 17.1);
-  for (let x = -11.7; x <= 11.8; x += 0.34) add(cube, dark, x, 5.99, -3.65, 0.115, 0.14, 17);
+  add(cube, keyaki, 0, -0.37, -3.62, 23.7, 0.72, 16.0);
+
+  // Dark coffered timber ceiling (격천장) & tie-beams with subtle bronze hardware.
+  add(cube, dark, 0, 6.08, -3.62, 24, 0.2, 16.6);
+  for (let x = -11.4; x <= 11.5; x += 0.92) add(cube, keyaki, x, 5.95, -3.62, 0.14, 0.16, 16.2);
+  for (let z = -11.0; z <= 3.8; z += 1.45) add(cube, keyaki, 0, 5.95, z, 22.8, 0.16, 0.14);
+
   for (const z of [front, 0.05, -3.7, -7.48, back]) {
-    add(cube, wood, 0, 5.66, z, 22.6, 0.31, 0.38);
-    add(cube, green, 0, 5.52, z, 22.8, 0.15, 0.46);
-    texturedFace(group, ornament, 0, 5.53, z + 0.234, 22.6, 0.2, 9);
-    texturedFace(group, ornament, 0, 5.53, z - 0.234, 22.6, 0.2, 9, Math.PI);
+    add(cube, keyaki, 0, 5.66, z, 22.6, 0.34, 0.4);
+    add(cube, cedar, 0, 5.5, z, 22.8, 0.15, 0.46);
+    texturedFace(group, beamTrim, 0, 5.53, z + 0.234, 22.6, 0.2, 9);
+    texturedFace(group, beamTrim, 0, 5.53, z - 0.234, 22.6, 0.2, 9, Math.PI);
   }
   for (const x of [-side, side]) {
-    add(cube, wood, x, 5.75, -3.62, 0.29, 0.66, 15.6);
-    add(cube, wood, x, 5.34, -3.62, 0.5, 0.44, 15.6);
-    add(cube, jade, x, 5.1, -3.62, 0.39, 0.11, 15.6);
+    add(cube, keyaki, x, 5.75, -3.62, 0.3, 0.66, 15.6);
+    add(cube, cedar, x, 5.34, -3.62, 0.5, 0.44, 15.6);
+    add(cube, verdigris, x, 5.1, -3.62, 0.39, 0.11, 15.6);
     add(cube, plaster, x, 4.49, -3.6, 0.16, 0.98, 15.48);
   }
 
-  // Divided timber frames, raised threshold, pale silk paper and a two-tone lower panel.
+  // Heavy slatted dark-wood koshido (코시도) screens and warm translucent shoji upper panels.
   function screen(x, z, width, yaw = 0) {
     function block(mat, dx, y, dz, w, h, d) {
       add(
@@ -122,18 +125,21 @@ function shell(group, materials, batch) {
         yaw,
       );
     }
-    block(wood, 0, 2.45, 0, width, 4.84, 0.16);
-    block(paper, 0, 2.96, 0.089, width - 0.18, 2.75, 0.028);
-    block(wine, 0, 0.86, 0.093, width - 0.17, 1.28, 0.033);
-    block(red, 0, 0.85, 0.116, width - 0.4, 0.91, 0.035);
-    for (let i = 1; i <= 5; i++)
-      block(wood, (i / 6 - 0.5) * (width - 0.17), 2.96, 0.132, 0.034, 2.77, 0.035);
-    for (let i = 0; i < 9; i++) block(wood, 0, 1.59 + i * 0.345, 0.134, width - 0.17, 0.035, 0.034);
-    block(jade, 0, 1.53, 0.14, width - 0.13, 0.055, 0.06);
-    block(gold, 0, 1.47, 0.143, width - 0.15, 0.017, 0.034);
-    for (const dx of [-1, 1]) block(wood, dx * (width / 2 - 0.04), 2.45, 0.12, 0.095, 4.83, 0.08);
-    block(wood, 0, 4.65, 0.11, width, 0.41, 0.1);
+    block(keyaki, 0, 2.45, 0, width, 4.84, 0.16);
+    block(paper, 0, 3.06, 0.088, width - 0.18, 2.45, 0.028);
+    block(dark, 0, 0.92, 0.092, width - 0.17, 1.56, 0.036);
+    block(cedar, 0, 0.92, 0.116, width - 0.36, 1.24, 0.032);
+    for (let i = 1; i <= 7; i++) {
+      block(keyaki, (i / 8 - 0.5) * (width - 0.17), 3.06, 0.132, 0.036, 2.48, 0.038);
+    }
+    for (let i = 0; i < 7; i++) {
+      block(keyaki, 0, 1.88 + i * 0.38, 0.134, width - 0.17, 0.036, 0.034);
+    }
+    block(cedar, 0, 1.72, 0.142, width - 0.13, 0.075, 0.068);
+    for (const dx of [-1, 1]) block(keyaki, dx * (width / 2 - 0.04), 2.45, 0.12, 0.1, 4.83, 0.09);
+    block(keyaki, 0, 4.65, 0.11, width, 0.42, 0.11);
   }
+
   for (const x of [-9.98, -8.16, -6.34, -4.52, 4.52, 6.34, 8.16, 9.98]) {
     screen(x, front, 1.81, Math.PI);
     screen(x, front + 0.015, 1.81);
@@ -147,10 +153,9 @@ function shell(group, materials, batch) {
   const sunlit = new THREE.MeshBasicMaterial({
     map: windowLight(),
     transparent: true,
-    opacity: 0.19,
+    opacity: 0.17,
     depthWrite: false,
   });
-  // Late-afternoon light from the paper screens falls between the side cushions and the wall.
   for (const [x, z, k] of [
     [7.2, -3.4, 1],
     [7.4, 2.1, 0.83],
@@ -162,56 +167,62 @@ function shell(group, materials, batch) {
     patch.scale.set(5.15 * k, 5.4 * k, 1);
     group.add(patch);
   }
+
+  // Massive aged keyaki sanctuary columns & natural dark wood kumimono brackets.
   const columns = [];
-  for (const x of [-11.12, -7.35, -3.66, 3.66, 7.35, 11.12])
+  for (const x of [-11.12, -7.35, -3.66, 3.66, 7.35, 11.12]) {
     for (const z of [front, back]) columns.push([x, z]);
-  for (const z of [-7.47, -3.7, 0.05]) for (const x of [-side, side]) columns.push([x, z]);
+  }
+  for (const z of [-7.47, -3.7, 0.05]) {
+    for (const x of [-side, side]) columns.push([x, z]);
+  }
   for (const [x, z] of columns) {
-    add(post, z === front ? red : wood, x, 2.68, z, 0.264, 4.89, 0.264);
-    add(disc, stone, x, 0.115, z, 0.37, 0.23, 0.37);
-    add(disc, wine, x, 0.27, z, 0.3, 0.11, 0.3);
-    add(disc, jade, x, 5.02, z, 0.305, 0.2, 0.305);
+    add(post, keyaki, x, 2.68, z, 0.285, 4.9, 0.285);
+    add(disc, stone, x, 0.115, z, 0.4, 0.23, 0.4);
+    add(disc, dark, x, 0.27, z, 0.32, 0.11, 0.32);
+    add(disc, cedar, x, 5.02, z, 0.33, 0.2, 0.33);
     for (let k = 0; k < 3; k++) {
-      add(cube, k % 2 ? green : jade, x, 5.13 + k * 0.14, z, 0.65 + k * 0.32, 0.17, 0.38);
-      add(cube, k % 2 ? jade : green, x, 5.16 + k * 0.14, z, 0.39, 0.15, 0.66 + k * 0.31);
-      add(cube, wine, x, 5.22 + k * 0.14, z, 0.41, 0.07, 0.43);
+      add(cube, k % 2 ? keyaki : cedar, x, 5.13 + k * 0.14, z, 0.68 + k * 0.32, 0.17, 0.4);
+      add(cube, k % 2 ? cedar : keyaki, x, 5.16 + k * 0.14, z, 0.41, 0.15, 0.68 + k * 0.31);
+      add(cube, dark, x, 5.22 + k * 0.14, z, 0.43, 0.07, 0.45);
     }
   }
-  // Narrow ornamental end wall frames the original Amitabha triad image.
+
+  // Ornamental gilt-framed back wall for the Unlimdang mural.
   add(cube, dark, 0, 2.82, -10.8, 14.88, 5.65, 0.18);
   add(cube, gold, 0, 2.85, -10.678, 14.44, 5.39, 0.035);
-  const canvasPanel = new THREE.Mesh(flat, clay(0x997548));
-  canvasPanel.name = 'Cheongyeondang mural';
+  const canvasPanel = new THREE.Mesh(flat, clay(0x523e28));
+  canvasPanel.name = 'Unlimdang mural';
   canvasPanel.position.set(0, 2.86, -10.642);
   canvasPanel.scale.set(14.31, 5.29, 1);
   group.add(canvasPanel);
   for (const x of [-7.42, 7.42]) {
-    add(cube, red, x, 2.75, -10.55, 0.21, 5.55, 0.26);
-    add(cube, gold, x, 2.77, -10.4, 0.023, 5.13, 0.019);
+    add(cube, keyaki, x, 2.75, -10.55, 0.22, 5.55, 0.26);
+    add(cube, gold, x, 2.77, -10.4, 0.025, 5.13, 0.019);
   }
   for (const z of [back, front]) {
-    add(cube, wine, 0, 5.88, z, 23.6, 0.3, 0.45);
-    add(cube, jade, 0, 6.05, z, 24.1, 0.14, 0.53);
+    add(cube, dark, 0, 5.88, z, 23.6, 0.3, 0.45);
+    add(cube, cedar, 0, 6.05, z, 24.1, 0.14, 0.53);
   }
 
-  const sign = new THREE.Mesh(flat, painted(doorwayPlaque('검은돌 포구')));
+  // Carved dark-hinoki & antique-gold doorway plaques.
+  const sign = new THREE.Mesh(flat, painted(doorwayPlaque('구 름 무 대')));
   sign.position.set(0, 4.9, front - 0.26);
-  sign.scale.set(3.15, 0.77, 1);
+  sign.scale.set(3.25, 0.78, 1);
   sign.rotation.y = Math.PI;
   group.add(sign);
-  const hallName = new THREE.Mesh(flat, painted(doorwayPlaque('청 연 당')));
+  const hallName = new THREE.Mesh(flat, painted(doorwayPlaque('운 림 당')));
   hallName.position.set(0, 4.91, front + 0.264);
-  hallName.scale.set(3.23, 0.8, 1);
+  hallName.scale.set(3.28, 0.8, 1);
   group.add(hallName);
-  add(cube, dark, 0, 4.91, front, 3.34, 0.86, 0.46);
+  add(cube, dark, 0, 4.91, front, 3.4, 0.86, 0.46);
   return canvasPanel;
 }
 
-// Five rounded rectangular outlines form the rolled edge and slightly bowed top.
 function cushionGeometry() {
-  const perimeter = [],
-    vertices = [],
-    triangles = [];
+  const perimeter = [];
+  const vertices = [];
+  const triangles = [];
   for (const [cx, cz, start] of [
     [0.35, 0.35, 0],
     [-0.35, 0.35, 1],
@@ -236,8 +247,8 @@ function cushionGeometry() {
   const count = perimeter.length;
   for (let row = 0; row < levels.length - 1; row++) {
     for (let i = 0; i < count; i++) {
-      const a = row * count + i,
-        b = row * count + ((i + 1) % count);
+      const a = row * count + i;
+      const b = row * count + ((i + 1) % count);
       triangles.push(a, a + count, b, b, a + count, b + count);
     }
   }
@@ -252,18 +263,18 @@ function cushionGeometry() {
 
 function cushions(batch, materials) {
   const pillow = cushionGeometry();
-  const linen = clay(0xffffff),
-    piping = clay(0x716b52),
-    random = seededRandom(5018);
+  const linen = clay(0xffffff);
+  const piping = clay(0x4b463d);
+  const random = seededRandom(5018);
   const contacts = new THREE.MeshBasicMaterial({
     map: softContact(),
     transparent: true,
     depthWrite: false,
   });
-  const fabric = [0x7b8983, 0x89948c, 0x919185, 0x78867c, 0x8b958c, 0x909589];
+  const fabric = [0x616d6b, 0x5c666a, 0x6c6e63, 0x576362, 0x676b64, 0x5d645e];
   for (const { x, z } of HALL_CUSHIONS) {
-    const tilt = (random() - 0.5) * 0.026,
-      col = fabric[Math.floor(random() * fabric.length)];
+    const tilt = (random() - 0.5) * 0.024;
+    const col = fabric[Math.floor(random() * fabric.length)];
     batch.add(flat, contacts, x, 0.006, z, 1.77, 1.45, 1, -Math.PI / 2);
     batch.add(pillow, materials.dark, x, 0.038, z, 1.32, 0.059, 1.0, 0, tilt);
     batch.add(pillow, piping, x, 0.066, z, 1.34, 0.043, 1.016, 0, tilt);
@@ -271,17 +282,45 @@ function cushions(batch, materials) {
   }
 }
 
+function incenseWispGroup(parent, x, y, z, count, heightScale = 1) {
+  const smoke = new THREE.Group();
+  smoke.position.set(x, y, z);
+  for (let i = 0; i < count; i++) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0.045, 0.18 * heightScale, -0.01),
+      new THREE.Vector3(-0.055, 0.42 * heightScale, 0.025),
+      new THREE.Vector3(0.045, 0.68 * heightScale, 0.02),
+      new THREE.Vector3(0.09, 0.92 * heightScale, -0.05),
+    ]);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xe6e1cd,
+      transparent: true,
+      opacity: 0.14 - i * 0.025,
+      depthWrite: false,
+    });
+    const wisp = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 18, 0.012 + i * 0.004, 4, false),
+      mat,
+    );
+    wisp.position.set((i - (count - 1) / 2) * 0.06, 0, 0);
+    smoke.add(wisp);
+  }
+  parent.add(smoke);
+  return smoke;
+}
+
 function altar(group, batch, m) {
-  const add = batch.add,
-    z = -8.52;
+  const add = batch.add;
+  const z = -8.52;
   add(cube, m.dark, 0, 0.12, z, 8.0, 0.24, 2.73);
-  add(cube, m.wine, 0, 0.43, z, 7.78, 0.46, 2.6);
+  add(cube, m.keyaki, 0, 0.43, z, 7.78, 0.46, 2.6);
   add(cube, m.gold, 0, 0.7, z, 7.96, 0.066, 2.72);
-  add(cube, m.red, 0, 0.8, z, 8.05, 0.14, 2.86);
-  const panel = dancheongTexture();
-  texturedFace(group, panel, 0, 0.443, z + 1.306, 7.6, 0.295, 4);
-  const flames = [],
-    candleWax = clay(0xead1a0);
+  add(cube, m.dark, 0, 0.8, z, 8.05, 0.14, 2.86);
+  texturedFace(group, keyakiBeamTexture(), 0, 0.443, z + 1.306, 7.6, 0.295, 4);
+
+  const flames = [];
+  const candleWax = clay(0xead1a0);
   const flameMat = new THREE.MeshBasicMaterial({ color: 0xffdda1 });
   for (const side of [-1, 1]) {
     for (const [x, cz, h] of [
@@ -303,10 +342,10 @@ function altar(group, batch, m) {
       add(round, m.bronze, x, 0.43, cz, 0.28, 0.39, 0.28);
       add(disc, m.gold, x, 0.7, cz, 0.15, 0.08, 0.15);
       for (let i = 0; i < 4; i++) {
-        const rx = x + (i - 1.5) * 0.15,
-          rz = cz + ((i % 2) - 0.5) * 0.17,
-          h = 0.99 + (i % 3) * 0.18;
-        add(post, m.green, rx, 0.76 + (h - 0.76) / 2, rz, 0.016, h - 0.76, 0.016);
+        const rx = x + (i - 1.5) * 0.15;
+        const rz = cz + ((i % 2) - 0.5) * 0.17;
+        const h = 0.99 + (i % 3) * 0.18;
+        add(post, m.verdigris, rx, 0.76 + (h - 0.76) / 2, rz, 0.016, h - 0.76, 0.016);
         for (let j = 0; j < 6; j++) {
           const a = (j * Math.PI) / 3;
           add(
@@ -327,22 +366,23 @@ function altar(group, batch, m) {
       }
     }
   }
-  // Gilt altar vessels rest low enough to preserve the central line of sight.
+
+  // Gilt altar vessels & offering incense table.
   for (const x of [-1.08, -0.56, 0, 0.56, 1.08]) {
     add(disc, m.gold, x, 0.91, -7.64, 0.135, 0.04, 0.135);
     add(round, m.bronze, x, 0.97, -7.64, 0.143, 0.086, 0.143);
     add(torus, m.gold, x, 1.007, -7.64, 0.13, 0.13, 0.13, Math.PI / 2);
   }
   const sand = clay(0xad9980);
-  add(cube, m.wood, 0, 0.34, -5.88, 2.34, 0.16, 0.71);
-  for (const x of [-0.91, 0.91]) add(cube, m.wine, x, 0.166, -5.88, 0.16, 0.33, 0.55);
+  add(cube, m.keyaki, 0, 0.34, -5.88, 2.34, 0.16, 0.71);
+  for (const x of [-0.91, 0.91]) add(cube, m.dark, x, 0.166, -5.88, 0.16, 0.33, 0.55);
   add(round, m.bronze, 0.03, 0.56, -5.88, 0.23, 0.17, 0.22);
   add(disc, m.gold, 0.03, 0.665, -5.88, 0.21, 0.037, 0.19);
   add(disc, sand, 0.03, 0.69, -5.88, 0.17, 0.028, 0.151);
-  for (let i = 0; i < 3; i++)
+  for (let i = 0; i < 3; i++) {
     add(
       post,
-      m.wood,
+      m.keyaki,
       (i - 1) * 0.055,
       0.854,
       -5.88 + (i % 2) * 0.031,
@@ -353,54 +393,54 @@ function altar(group, batch, m) {
       0,
       (i - 1) * 0.08,
     );
-  const smoke = new THREE.Group();
-  for (let i = 0; i < 3; i++) {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0.035, 0.14, -0.008),
-      new THREE.Vector3(-0.045, 0.32, 0.02),
-      new THREE.Vector3(0.035, 0.53, 0.018),
-      new THREE.Vector3(0.08, 0.68, -0.043),
-    ]);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xdfd5b2,
-      transparent: true,
-      opacity: 0.13 - i * 0.027,
-      depthWrite: false,
-    });
-    const wisp = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.008 + i * 0.003, 4, false), mat);
-    wisp.position.set((i - 1) * 0.049, 1.015, -5.88);
-    smoke.add(wisp);
   }
-  group.add(smoke);
+
+  // Grand standing cast-bronze stage censer (대향로) off-center on Cloud Stage (keeps x=0 walkway open).
+  const cx = 2.6;
+  const cz = 5.9;
+  add(disc, m.stone, cx, 0.14, cz, 0.64, 0.28, 0.64);
+  add(post, m.bronze, cx, 0.48, cz, 0.24, 0.42, 0.24);
+  add(round, m.bronze, cx, 0.78, cz, 0.52, 0.32, 0.52);
+  add(torus, m.gold, cx, 0.94, cz, 0.49, 0.49, 0.49, Math.PI / 2);
+  add(disc, sand, cx, 0.95, cz, 0.42, 0.05, 0.42);
+  for (let i = -1; i <= 1; i++) {
+    add(post, m.cedar, cx + i * 0.07, 1.15, cz, 0.011, 0.38, 0.011, 0, 0, i * 0.07);
+  }
+
+  const innerSmoke = incenseWispGroup(group, 0, 1.015, -5.88, 3, 0.85);
+  const stageSmoke = incenseWispGroup(group, cx, 1.32, cz, 4, 1.35);
+
   const statues = new THREE.Group();
   group.add(statues);
-  return { flames, smoke, statues };
+  return { flames, smokes: [innerSmoke, stageSmoke], statues };
 }
 
 function lamps(batch, m) {
-  const silk = clay(0xe8b887);
-  silk.emissive.set(0xf7bc87);
-  silk.emissiveIntensity = 0.26;
-  for (const [x, z] of [
-    [-7, -5.5],
-    [7, -5.5],
-    [-7, 1.5],
-    [7, 1.5],
-    [-5.5, -9.2],
-    [-2.8, -9.2],
-    [2.8, -9.2],
-    [5.5, -9.2],
+  const glow = clay(0xeec088);
+  glow.emissive.set(0xf5b978);
+  glow.emissiveIntensity = 0.34;
+  // Interior & Cloud Stage veranda hexagonal bronze hanging lanterns (tsuridoro).
+  for (const [x, z, y] of [
+    [-7, -5.5, 4.75],
+    [7, -5.5, 4.75],
+    [-7, 1.5, 4.75],
+    [7, 1.5, 4.75],
+    [-5.5, -9.2, 4.75],
+    [-2.8, -9.2, 4.75],
+    [2.8, -9.2, 4.75],
+    [5.5, -9.2, 4.75],
+    [-6.2, 5.1, 4.25],
+    [-2.4, 5.1, 4.25],
+    [2.4, 5.1, 4.25],
+    [6.2, 5.1, 4.25],
   ]) {
-    const y = 4.75;
-    batch.add(post, m.bronze, x, 5.33, z, 0.017, 0.86, 0.017);
-    batch.add(round, silk, x, y, z, 0.247, 0.3, 0.247);
-    for (let k = 0; k < 4; k++) {
-      const a = (k * Math.PI) / 4;
-      batch.add(torus, m.gold, x, y, z, 0.245, 0.297, 0.245, 0, a);
+    batch.add(post, m.bronze, x, y + 0.58, z, 0.017, 0.88, 0.017);
+    batch.add(post, glow, x, y, z, 0.21, 0.32, 0.21);
+    batch.add(disc, m.dark, x, y + 0.2, z, 0.31, 0.07, 0.31);
+    batch.add(disc, m.bronze, x, y - 0.19, z, 0.24, 0.05, 0.24);
+    for (let k = 0; k < 3; k++) {
+      batch.add(torus, m.bronze, x, y, z, 0.22, 0.28, 0.22, 0, (k * Math.PI) / 3);
     }
-    for (const sign of [-1, 1]) batch.add(disc, m.bronze, x, y + sign * 0.273, z, 0.133, 0.046, 0.133);
-    batch.add(post, m.wine, x, y - 0.377, z, 0.036, 0.13, 0.036);
   }
 }
 
@@ -426,27 +466,31 @@ function temporaryFigures(parent, gold) {
   return forms;
 }
 
-async function loadAltar(painting, altarGroup, fallback, status) {
+async function loadAltar(painting, roofMaterial, stageWoodMat, hallWoodMat, altarGroup, fallback, status) {
   const loader = new GLTFLoader();
+  const texLoader = new THREE.TextureLoader();
+
   function install(model, index) {
-    const central = index === 0,
-      mirrored = index === 2,
-      s = central ? 3.25 : 2.63;
+    const central = index === 0;
+    const mirrored = index === 2;
+    const s = central ? 3.25 : 2.63;
     model.name = central ? '금동불좌상 (덕수2116)' : '금동보살입상 (덕수2116)';
     model.scale.set(mirrored ? -s : s, s, s);
     model.position.copy(fallback[index].position);
-    if (mirrored)
+    if (mirrored) {
       model.traverse((node) => {
         if (!node.isMesh || !node.geometry.attributes.tangent) return;
         node.geometry = node.geometry.clone();
         const tangents = node.geometry.attributes.tangent;
         for (let i = 0; i < tangents.count; i++) tangents.setW(i, -tangents.getW(i));
       });
+    }
     altarGroup.add(model);
     fallback[index].visible = false;
   }
+
   const tasks = [
-    new THREE.TextureLoader().loadAsync(resource('hall-mural.jpg')).then((map) => {
+    texLoader.loadAsync(resource('unlimdang-mural.jpg')).then((map) => {
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 4;
       const mat = painting.material;
@@ -454,9 +498,38 @@ async function loadAltar(painting, altarGroup, fallback, status) {
       mat.map = map;
       mat.emissive.set(0xffffff);
       mat.emissiveMap = map;
-      mat.emissiveIntensity = 0.19;
+      mat.emissiveIntensity = 0.2;
       mat.needsUpdate = true;
       status.mural = true;
+    }),
+    texLoader.loadAsync(resource('hiwadabuki-roof.jpg')).then((map) => {
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(6, 4);
+      map.anisotropy = 4;
+      roofMaterial.map = map;
+      roofMaterial.needsUpdate = true;
+      status.roof = true;
+    }),
+    texLoader.loadAsync(resource('keyaki-wood.jpg')).then((map) => {
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 4;
+
+      const stageTex = map.clone();
+      stageTex.repeat.set(1.15, 1.15);
+      stageTex.needsUpdate = true;
+      stageWoodMat.map = stageTex;
+      stageWoodMat.color.set(0xccbca9);
+      stageWoodMat.needsUpdate = true;
+
+      const hallTex = map.clone();
+      hallTex.repeat.set(6.4, 4.3);
+      hallTex.needsUpdate = true;
+      hallWoodMat.map = hallTex;
+      hallWoodMat.color.set(0xb5a392);
+      hallWoodMat.needsUpdate = true;
+      status.wood = true;
     }),
     loader.loadAsync(resource('buddha.glb')).then(({ scene }) => {
       install(scene, 0);
@@ -475,47 +548,69 @@ async function loadAltar(painting, altarGroup, fallback, status) {
 
 export function createHall(scene) {
   const group = new THREE.Group();
-  group.name = '청연당';
+  group.name = '운림당';
   group.position.set(HALL_ORIGIN.x, HALL_ORIGIN.y, HALL_ORIGIN.z);
   group.rotation.y = Math.PI;
   scene.add(group);
+
   const m = {
-    wine: clay(0x6b332a),
-    red: clay(0x984935),
-    jade: clay(0x577d6a),
-    green: clay(0x355b50),
-    wood: clay(0x51382b),
-    dark: clay(0x312c26),
-    stone: clay(0x85867d),
-    plaster: clay(0xe0d7bc),
+    keyaki: clay(0x3b2a20),
+    cedar: clay(0x523c2c),
+    hinoki: clay(0xcbbba0),
+    dark: clay(0x261e19),
+    stone: clay(0x7c7e74),
+    plaster: clay(0xd7cfbd),
+    verdigris: metal(0x57786d),
     paper: painted(paperTexture()),
-    gold: metal(0xc69a58),
-    bronze: metal(0x8a673b),
+    gold: metal(0xc59b57),
+    bronze: metal(0x6e5437),
     lotusIvory: clay(0xe7d4aa),
     lotusPink: clay(0xdeaa9f),
+    leaf: new THREE.MeshLambertMaterial({ color: 0xffffff }),
   };
   m.paper.emissive.set(0xe0cfa1);
   m.paper.emissiveIntensity = 0.13;
+
+  const fallbackPlanks = floorTexture();
+  const stageWoodMat = new THREE.MeshStandardMaterial({
+    map: fallbackPlanks,
+    color: 0xc2b29f,
+    roughness: 0.86,
+    side: THREE.DoubleSide,
+  });
+  const hallWoodMat = painted(fallbackPlanks);
+  hallWoodMat.color.set(0xab9889);
+
   const batching = makeBatch(group);
-  const panel = shell(group, m, batching);
+  const panel = shell(group, m, batching, hallWoodMat);
   batching.add(cube, m.plaster, 0, 2.71, -11.41, 22.55, 5.48, 0.17);
-  const { flames, smoke, statues } = altar(group, batching, m);
+  const { flames, smokes, statues } = altar(group, batching, m);
   cushions(batching, m);
   lamps(batching, m);
-  addTileRoof(group);
-  addTempleGrounds(group, batching, m);
+  const { roofMaterial } = addHiwadabukiRoofs(group);
+  addTempleGrounds(group, batching, m, stageWoodMat);
   batching.flush();
+
   const fallback = temporaryFigures(statues, m.gold);
-  const status = (group.userData.hallAssets = { mural: false, buddha: false, bodhisattva: false });
-  const ready = loadAltar(panel, statues, fallback, status);
+  const status = (group.userData.hallAssets = {
+    mural: false,
+    roof: false,
+    wood: false,
+    buddha: false,
+    bodhisattva: false,
+  });
+  const ready = loadAltar(panel, roofMaterial, stageWoodMat, hallWoodMat, statues, fallback, status);
+
   function update(time) {
     for (let i = 0; i < flames.length; i++) {
       flames[i].scale.y = 0.086 + Math.sin(time * 4.2 + i) * 0.007;
       flames[i].rotation.z = Math.sin(time * 2.3 + i * 1.6) * 0.05;
     }
-    smoke.children.forEach((wisp, i) => {
-      wisp.rotation.y = Math.sin(time * 0.6 + i * 1.88) * 0.61;
-    });
+    for (const smoke of smokes) {
+      smoke.children.forEach((wisp, i) => {
+        wisp.rotation.y = Math.sin(time * 0.6 + i * 1.88) * 0.61;
+      });
+    }
   }
   return { group, ready, update };
 }

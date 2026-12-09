@@ -1,4 +1,4 @@
-import { WORLD_CUSHIONS, hallFloorHeight } from './art/hall-layout.js';
+import { HALL_ORIGIN, WORLD_CUSHIONS, hallFloorHeight } from './art/hall-layout.js';
 import { PRACTICES, createPractice } from './practice.js';
 
 export function createTemple({ state, reserve, emit, announce }) {
@@ -66,7 +66,7 @@ export function createTemple({ state, reserve, emit, announce }) {
       }
       state.mat = id;
       // Clear the entrance posts or the offering table before crossing the cushion rows.
-      const clearZ = Math.min(42.5, Math.max(34.7, state.z));
+      const clearZ = Math.min(HALL_ORIGIN.z + 4.5, Math.max(HALL_ORIGIN.z - 3.3, state.z));
       if (clearZ !== state.z) aisle = { x: state.x, z: clearZ };
     }
   }

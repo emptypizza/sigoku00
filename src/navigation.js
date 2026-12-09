@@ -80,7 +80,9 @@ export function miniMap(canvas) {
   }
   for (const s of WORLD_SURFACES) {
     path(s.polygon);
-    ctx.fillStyle = s.id === 'temple-floor' ? '#d09369' : '#a59b75';
+    ctx.fillStyle = ['temple-floor', 'temple-stage', 'temple-wings'].includes(s.id)
+      ? '#d09369'
+      : '#a59b75';
     ctx.fill();
   }
   const dots = [LANDMARKS.spawn, { x: 0, z: -54 }, LANDMARKS.ledge, LANDMARKS.seats[0]].map((p) =>

@@ -209,56 +209,108 @@ const rectangle = (halfWidth, back, front) => [
 ];
 const courtyard = surface(
   'courtyard',
-  'earth',
-  32.8,
-  14,
-  1,
-  1,
+  'stone',
+  23.0,
+  14.0,
+  1.45,
+  1.0,
   COURTYARD_POLYGON,
   COURTYARD_SPAWN.z,
 );
 const steps = surface(
   'temple-steps',
-  'stone',
-  32.8,
-  30.8,
+  'wood',
+  32.6,
+  23.0,
   HALL_ORIGIN.y,
-  1,
-  rectangle(3.3, 32.8, 30.8),
-  31.8,
+  1.45,
+  rectangle(2.2, 33.2, 22.8),
+  27.8,
+);
+const templeStage = surface(
+  'temple-stage',
+  'wood',
+  42.1,
+  33.0,
+  HALL_ORIGIN.y,
+  HALL_ORIGIN.y,
+  rectangle(10.2, 42.1, 33.0),
+  36.6,
+);
+const templeWings = surface(
+  'temple-wings',
+  'wood',
+  42.1,
+  35.4,
+  HALL_ORIGIN.y,
+  HALL_ORIGIN.y,
+  rectangle(15.2, 42.1, 35.4),
+  38.2,
 );
 const hallFloor = surface(
   'temple-floor',
   'wood',
-  50,
-  32.8,
+  57.5,
+  41.8,
   HALL_ORIGIN.y,
   HALL_ORIGIN.y,
-  rectangle(11.65, 50, 32.8),
-  36,
+  rectangle(11.65, 57.5, 41.8),
+  44.2,
 );
 hallFloor.heightAt = hallFloorHeight;
-// The stair overlaps the low courtyard. Floor queries prefer its raised surface on the approach.
-export const WORLD_SURFACES = [...SURFACES, hallFloor, steps, courtyard];
+// Higher cliff terraces and stairs overlap lower surfaces cleanly along approach boundaries.
+export const WORLD_SURFACES = [
+  ...SURFACES,
+  hallFloor,
+  templeStage,
+  templeWings,
+  steps,
+  courtyard,
+];
 const byId = new Map(WORLD_SURFACES.map((item) => [item.id, item]));
 
-// Rectangles are in world space. The central bay is wholly open from the stair to the aisle.
-// The offering table and altar share a protected strip with the wall behind them.
+// Rectangles are in world space: Unlimdang inner walls, kakezukuri stage railings, stair-bridge rails, and overlook props.
+const Hz = HALL_ORIGIN.z;
 const hallWalls = [
-  [-11.3, -3.4, 33.87, 34.13],
-  [3.4, 11.3, 33.87, 34.13],
-  [-11.26, -11.0, 33.87, 49.39],
-  [11.0, 11.26, 33.87, 49.39],
-  [-11.26, 11.26, 49.11, 49.39],
-  [-4.66, 4.66, 45.08, 49.39],
-  [-1.18, 1.18, 43.515, 45.08],
-  [-5.09, -4.11, 28.21, 29.19],
-  [4.11, 5.09, 28.21, 29.19],
-  [3.08, 4.02, 18.32, 18.68],
+  // Main hall front lattice walls (leaving central 7m colonnade x = -3.5..3.5 open)
+  [-11.3, -3.5, Hz - 4.13, Hz - 3.87],
+  [3.5, 11.3, Hz - 4.13, Hz - 3.87],
+  // Main hall side & rear walls
+  [-11.26, -11.0, Hz - 4.13, Hz + 11.39],
+  [11.0, 11.26, Hz - 4.13, Hz + 11.39],
+  [-11.26, 11.26, Hz + 11.11, Hz + 11.39],
+  // Shumidan altar, bronze vessels, and offering table
+  [-4.66, 4.66, Hz + 7.08, Hz + 11.39],
+  [-1.18, 1.18, Hz + 5.515, Hz + 7.08],
+  // Grand bronze incense censer off-center on the stage (keeps central x = 0 entrance axis clear)
+  [-3.25, -1.95, Hz - 6.55, Hz - 5.25],
+  // Cloud Stage (구름무대) front balustrade leaving central bridge gap -2.05..2.05 open
+  [-10.3, -2.05, 32.95, 33.22],
+  [2.05, 10.3, 32.95, 33.22],
+  // Stage step-back balustrades
+  [-10.3, -10.0, 32.95, 35.55],
+  [10.0, 10.3, 32.95, 35.55],
+  // Left & Right Wing (좌우 익랑) balustrades and rear lattice backs
+  [-15.25, -10.0, 35.35, 35.62],
+  [10.0, 15.25, 35.35, 35.62],
+  [-15.25, -14.98, 35.35, 42.15],
+  [14.98, 15.25, 35.35, 42.15],
+  [-15.25, -11.0, 41.87, 42.15],
+  [11.0, 15.25, 41.87, 42.15],
+  // Stair-bridge (참배 목교) handrails
+  [-2.32, -2.08, 23.0, 33.05],
+  [2.08, 2.32, 23.0, 33.05],
+  // Lower cliff overlook front rim parapet (flanking the bridge entrance)
+  [-8.85, -2.08, 22.92, 23.16],
+  [2.08, 8.85, 22.92, 23.16],
+  // Overlook stone lanterns & harbor wooden signpost
+  [-4.05, -3.15, 20.15, 21.05],
+  [3.15, 4.05, 20.15, 21.05],
+  [2.95, 3.85, 15.62, 15.98],
 ];
 
 function slideHallWalls(oldX, oldZ, x, z) {
-  if (Math.max(z, oldZ) < 17.7) return [x, z];
+  if (Math.max(z, oldZ) < 15.2) return [x, z];
   for (const [x1, x2, z1, z2] of hallWalls) {
     const left = x1 - MOTION.radius,
       right = x2 + MOTION.radius;
@@ -278,7 +330,7 @@ function slideHallWalls(oldX, oldZ, x, z) {
 
 function areaAt(x, z) {
   if (z <= 14) return 'island';
-  if (z >= 34 && z < 49.25 && Math.abs(x) < 11.12) return 'hall';
+  if (z >= HALL_ORIGIN.z - 4 && z < HALL_ORIGIN.z + 11.25 && Math.abs(x) < 11.12) return 'hall';
   return 'courtyard';
 }
 const ledge = { x: 0, y: 6.54, z: -111, halfWidth: 1.68 };

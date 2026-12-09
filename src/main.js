@@ -147,7 +147,7 @@ function journal() {
       ],
     ];
     openSheet(
-      '<h2>청연당 수행 수첩</h2>' +
+      '<h2>운림당 수행 수첩</h2>' +
         badge +
         '<ol>' +
         rows
@@ -156,7 +156,7 @@ function journal() {
               '<li><b>' + name + '</b> · ' + count + '<small>' + help + '</small></li>',
           )
           .join('') +
-        '</ol><p>열린 문으로 나와 마당을 가로지르면 검은돌 포구로 이어집니다.</p>',
+        '</ol><p>열린 기둥 밖 구름무대로 나와 목교 계단을 내려가면 검은돌 포구로 이어집니다.</p>',
     );
     return;
   }
@@ -179,7 +179,7 @@ function journal() {
   openSheet(
     '<h2>산책 수첩</h2>' +
       badge +
-      '<p>앞마당의 돌계단을 올라 열린 문으로 들어가면 청연당입니다. 산책로는 마당 반대편 나무 부두에서 시작합니다.</p><h3>첫 코스 · 바람마루</h3><ol>' +
+      '<p>전망길에서 참배 목교를 오르면 절벽 위 구름무대와 본당 운림당입니다. 산책로는 전망길 반대편 나무 부두에서 시작합니다.</p><h3>첫 코스 · 바람마루</h3><ol>' +
       items +
       '</ol><h3>조작법</h3><p>' +
       (touch
@@ -466,7 +466,7 @@ function renderPeers(dt, t) {
 
 // Clip the sight line at the timber walls, keeping the front opening clear in both directions.
 function clearTempleWalls(eye) {
-  if (player.z < 27) return;
+  if (player.z < HALL_ORIGIN.z - 5.5) return;
   const dx = eye.x - player.x,
     dz = eye.z - player.z;
   let allowed = 1;
@@ -476,8 +476,8 @@ function clearTempleWalls(eye) {
   if (Math.abs(dz) > 0.001) {
     const front = (HALL_ORIGIN.z - 4 - player.z) / dz;
     const x = player.x + dx * front;
-    hit(front, x, -11.35, -3.28);
-    hit(front, x, 3.28, 11.35);
+    hit(front, x, -11.35, -3.5);
+    hit(front, x, 3.5, 11.35);
     const back = (HALL_ORIGIN.z + 11.25 - player.z) / dz;
     hit(back, player.x + dx * back, -11.35, 11.35);
   }
@@ -494,7 +494,7 @@ function clearTempleWalls(eye) {
   eye.z = player.z + dz * t;
   // Slide along the screen if the wall leaves no room directly behind the novice.
   if (distance * t < 1.45) {
-    if (Math.abs(eye.x) > 10.5) eye.z += player.z < 41 ? 1.8 : -1.8;
+    if (Math.abs(eye.x) > 10.5) eye.z += player.z < HALL_ORIGIN.z + 3 ? 1.8 : -1.8;
     else eye.x += player.x > 0 ? -1.8 : 1.8;
   }
 }
@@ -598,13 +598,15 @@ function cameraFollow(dt) {
   const turn = inside ? side * angle : summit ? Math.PI + 0.33 : 0;
   const viewYaw = yaw + seatMix * turn;
   const narrow = camera.aspect < 0.8;
-  const court = THREE.MathUtils.smoothstep(player.z, 12, 20) * (1 - threshold);
+  const court =
+    THREE.MathUtils.smoothstep(player.z, 12, 16.5) *
+    (1 - THREE.MathUtils.smoothstep(player.z, 26, 35));
   const distance =
     THREE.MathUtils.lerp(narrow ? 4.7 : 4.85, narrow ? 3.4 : 3.95, threshold) +
-    court * (narrow ? 1.35 : 3.35) +
+    court * (narrow ? 1.8 : 4.0) +
     seatMix * (summit ? (narrow ? 2 : 3.4) : -0.32);
   const raised = ['hang', 'climb'].includes(player.mode) ? 0.6 : 0;
-  const elev = 0.3 + tilt + (summit ? seatMix * 0.22 : 0);
+  const elev = 0.3 + tilt - court * 0.14 + (summit ? seatMix * 0.22 : 0);
   const horizontal = distance * THREE.MathUtils.lerp(Math.cos(elev), 1, threshold);
   const height = THREE.MathUtils.lerp(
     1.17 + Math.sin(elev) * distance + raised,
@@ -632,7 +634,7 @@ function cameraFollow(dt) {
     ? 0.22
     : THREE.MathUtils.lerp(1.75 + (summit ? seatMix * 2 : 0), 2.15 - 2.05 * seatMix, threshold);
   const aimHeight = THREE.MathUtils.lerp(
-    1.32 + raised + (summit ? seatMix * 0.45 : 0) + court * 0.8,
+    1.32 + raised + (summit ? seatMix * 0.45 : 0) + court * 1.45,
     1.53 - 0.91 * seatMix,
     threshold,
   );
@@ -658,14 +660,14 @@ function cameraFollow(dt) {
 function paintTemple() {
   const kind = temple.practice.state.kind || temple.desired;
   document.body.classList.toggle('performing', Boolean(kind));
-  setText(el('place-title'), '청연당');
-  setText(el('place-en'), 'CHEONGYEONDANG');
-  setText(el('leg'), '불당');
+  setText(el('place-title'), '운림당');
+  setText(el('place-en'), 'UNLIMDANG HALL');
+  setText(el('leg'), '본당');
   setText(
     el('objective'),
     kind
       ? '방석에 머무는 동안 마음을 가만히 살펴보세요.'
-      : '방석에서 수행을 고르세요. 마당으로 나가는 문은 등 뒤에 있어요.',
+      : '방석에서 수행을 고르세요. 등 뒤 열린 기둥 너머는 구름무대입니다.',
   );
   setText(el('journal-open').lastElementChild, '수행 수첩');
   el('journal-open').title = '수행 수첩 (M)';
@@ -712,18 +714,27 @@ function paintUI() {
   setText(el('journal-open').lastElementChild, '산책 수첩');
   el('journal-open').title = '산책 수첩 (M)';
   const yard = player.area === 'courtyard';
+  const stage = yard && player.z >= 32.8;
   const i = locationOf(player),
-    task = yard
-      ? matchMedia('(pointer:coarse)').matches
-        ? '왼쪽 화면을 앞으로 밀어 돌계단을 오르세요. 마당 반대편은 포구입니다.'
-        : '돌계단을 올라 열린 문으로 들어가세요. 마당 반대편은 포구입니다.'
-      : taskOf(player),
-    signature = [player.area, i, task, player.complete].join('|');
+    task = stage
+      ? '난간 너머 단풍 절벽과 바다를 내려다보거나, 열린 본당 운림당으로 들어가세요.'
+      : yard
+        ? matchMedia('(pointer:coarse)').matches
+          ? '왼쪽 화면을 앞으로 밀어 목교 계단을 오르세요. 반대편은 포구입니다.'
+          : '목교 계단을 올라 절벽 위 구름무대와 운림당으로 들어가세요. 반대편은 포구입니다.'
+        : taskOf(player),
+    signature = [player.area, stage, i, task, player.complete].join('|');
   if (lastUi !== signature) {
-    setText(el('place-title'), yard ? '청연당 앞마당' : locations[i][0]);
-    setText(el('place-en'), yard ? 'TEMPLE COURTYARD' : locations[i][1]);
+    setText(el('place-title'), stage ? '청운사 구름무대' : yard ? '청운사 전망길' : locations[i][0]);
+    setText(
+      el('place-en'),
+      stage ? 'CLOUD STAGE' : yard ? 'CHEONGUNSA OVERLOOK' : locations[i][1],
+    );
     setText(el('objective'), task);
-    setText(el('leg'), yard ? '사찰' : player.complete ? '수련 완료' : '첫 산책');
+    setText(
+      el('leg'),
+      stage ? '절벽 무대' : yard ? '산사 초입' : player.complete ? '수련 완료' : '첫 산책',
+    );
     document.body.classList.toggle('complete', player.complete);
     document.querySelector('.finish').hidden = !player.complete;
     lastUi = signature;
