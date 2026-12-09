@@ -21,6 +21,10 @@ const fallback = {
   ㅇ: 'KeyD',
   f: 'KeyF',
   ㄹ: 'KeyF',
+  e: 'KeyE',
+  ㄷ: 'KeyE',
+  j: 'KeyJ',
+  ㅓ: 'KeyJ',
   m: 'KeyM',
   ㅡ: 'KeyM',
   ' ': 'Space',
@@ -30,8 +34,10 @@ const fallback = {
 export function createInput({
   canvas,
   jumpButton,
+  punchButton,
   sheet,
   onAction,
+  onPunch,
   onEscape,
   onJournal,
   onLook,
@@ -87,13 +93,14 @@ export function createInput({
       }
       return;
     }
-    if (!moveCodes.has(code) && !['Space', 'KeyF', 'KeyM'].includes(code)) return;
+    if (!moveCodes.has(code) && !['Space', 'KeyF', 'KeyE', 'KeyJ', 'KeyM'].includes(code)) return;
     event.preventDefault();
     if (event.repeat) return;
     onGesture();
     if (moveCodes.has(code)) pressed.add(code);
     if (code === 'Space') pendingJump = axes();
     if (code === 'KeyF') onAction();
+    if (code === 'KeyE' || code === 'KeyJ') onPunch?.();
     if (code === 'KeyM') onJournal();
   });
   window.addEventListener('keyup', (event) => pressed.delete(codeOf(event)));
@@ -158,6 +165,20 @@ export function createInput({
   jumpButton.addEventListener('click', (e) => {
     if (!sheet.open && !isMeditating() && e.detail === 0) pendingJump = axes();
   });
+  if (punchButton) {
+    punchButton.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (sheet.open || isMeditating()) return;
+      onGesture();
+      onPunch?.();
+    });
+    punchButton.addEventListener('click', (e) => {
+      if (!sheet.open && !isMeditating() && e.detail === 0) {
+        onGesture();
+        onPunch?.();
+      }
+    });
+  }
   function axes() {
     const x =
       stickX +

@@ -9,7 +9,8 @@
 }
 .in-hall .compass,
 .in-hall .map-open,
-.in-hall .touch-actions,
+.in-hall #jump,
+.in-hall.performing .touch-actions,
 .in-hall .keys-help,
 .in-hall .finish {
   display: none;
@@ -164,6 +165,9 @@
   .rite-actions button {
     min-height: 42px;
   }
+  .in-hall .touch-actions {
+    bottom: 196px;
+  }
 }
 @media (max-width: 650px) {
   .in-hall .hall-panel {
@@ -206,6 +210,10 @@
   }
   .in-hall .hall-help {
     display: none;
+  }
+  .in-hall .touch-actions {
+    bottom: 114px;
+    right: var(--pad);
   }
 }
 @media (max-height: 530px) and (min-width: 640px) {
@@ -254,6 +262,10 @@
   .in-hall .action {
     right: 15px;
     bottom: 96px;
+  }
+  .in-hall .touch-actions {
+    bottom: 96px;
+    right: 15px;
   }
   .in-hall footer {
     top: 51px;

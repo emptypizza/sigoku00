@@ -393,6 +393,8 @@ export function createRunner() {
   let vx = 0,
     vz = 0,
     vy = 0,
+    kbX = 0,
+    kbZ = 0,
     timer = 0,
     grabZ = 0;
   let launchedFrom = null,
@@ -401,7 +403,7 @@ export function createRunner() {
   function restart() {
     meditation.close();
     Object.assign(state, spawnState(true));
-    vx = vz = vy = timer = 0;
+    vx = vz = vy = kbX = kbZ = timer = 0;
     launchedFrom = null;
     launchedByJump = false;
   }
@@ -433,7 +435,7 @@ export function createRunner() {
       breath: 0,
       cycles: 0,
     });
-    timer = vx = vz = vy = 0;
+    timer = vx = vz = vy = kbX = kbZ = 0;
     return true;
   }
 
@@ -472,8 +474,17 @@ export function createRunner() {
       falls: state.falls + 1,
     });
     setFloor(byId.get(checkpoint.surfaceId));
-    timer = vx = vz = vy = 0;
+    timer = vx = vz = vy = kbX = kbZ = 0;
     events.push('respawn');
+  }
+
+  function impulse(dx, dz, strength = 4.8) {
+    if (state.mode === 'sit' || state.mode === 'hang' || state.mode === 'climb') return false;
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-5) return false;
+    kbX = Math.max(-6.4, Math.min(6.4, kbX * 0.35 + (dx / len) * strength));
+    kbZ = Math.max(-6.4, Math.min(6.4, kbZ * 0.35 + (dz / len) * strength));
+    return true;
   }
 
   function advanceSeat(dt) {
@@ -536,7 +547,7 @@ export function createRunner() {
       yaw: 0,
       phase: 0,
     });
-    vx = vz = vy = timer = 0;
+    vx = vz = vy = kbX = kbZ = timer = 0;
     events.push('hang');
     return true;
   }
@@ -572,8 +583,19 @@ export function createRunner() {
 
   function air(dt, events) {
     const nextY = state.y + vy * dt - 0.5 * MOTION.gravity * dt * dt;
-    const [nextX, nextZ] = slideHallWalls(state.x, state.z, state.x + vx * dt, state.z + vz * dt);
+    const [nextX, nextZ] = slideHallWalls(
+      state.x,
+      state.z,
+      state.x + (vx + kbX) * dt,
+      state.z + (vz + kbZ) * dt,
+    );
     vy -= MOTION.gravity * dt;
+    if (kbX !== 0 || kbZ !== 0) {
+      const kbDecay = Math.exp(-10.5 * dt);
+      kbX *= kbDecay;
+      kbZ *= kbDecay;
+      if (Math.hypot(kbX, kbZ) < 0.02) kbX = kbZ = 0;
+    }
     if (tryGrab(nextX, nextZ, nextY, events)) return;
     const floor = vy <= 0 ? floorAt(nextX, nextZ, state.y + 0.005) : null;
     if (
@@ -627,7 +649,13 @@ export function createRunner() {
       return air(dt, events);
     }
 
-    const [x, z] = slideWalls(state.x + vx * dt, state.z + vz * dt, state.y);
+    const [x, z] = slideWalls(state.x + (vx + kbX) * dt, state.z + (vz + kbZ) * dt, state.y);
+    if (kbX !== 0 || kbZ !== 0) {
+      const kbDecay = Math.exp(-10.5 * dt);
+      kbX *= kbDecay;
+      kbZ *= kbDecay;
+      if (Math.hypot(kbX, kbZ) < 0.02) kbX = kbZ = 0;
+    }
     const floor = floorAt(x, z, state.y + 0.1);
     state.x = x;
     state.z = z;
@@ -658,5 +686,5 @@ export function createRunner() {
     return events;
   }
 
-  return { state, meditation, step, sit, stand, restart, nearby };
+  return { state, meditation, step, sit, stand, restart, nearby, impulse };
 }

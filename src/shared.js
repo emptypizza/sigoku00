@@ -57,6 +57,7 @@ export function connectIsland({
   name,
   onWelcome,
   onPeers,
+  onPunch,
   onStatus,
   onDisconnect,
 }) {
@@ -84,6 +85,7 @@ export function connectIsland({
   let sendHello = null;
   let sendPose = null;
   let sendClaim = null;
+  let sendPunch = null;
   let localMat = null;
   let localSeat = null;
 
@@ -174,9 +176,47 @@ export function connectIsland({
       const helloAction = roomObj.makeAction('hello');
       const poseAction = roomObj.makeAction('pose');
       const claimAction = roomObj.makeAction('claim');
+      const punchAction = roomObj.makeAction('punch');
 
       helloAction.onMessage((data, { peerId }) => upsertP2PPeer(peerId, data, true));
       poseAction.onMessage((data, { peerId }) => upsertP2PPeer(peerId, data, false));
+      punchAction.onMessage((data, { peerId }) => {
+        if (!data || typeof data !== 'object') return;
+        const attacker = peersMap.get(peerId);
+        const ax = Number.isFinite(data.x) ? data.x : attacker?.x;
+        const ay = Number.isFinite(data.y) ? data.y : attacker?.y;
+        const az = Number.isFinite(data.z) ? data.z : attacker?.z;
+        const ayaw = Number.isFinite(data.yaw) ? data.yaw : (attacker?.yaw ?? 0);
+        const arm = data.arm === -1 ? -1 : 1;
+        let fx = -Math.sin(ayaw),
+          fz = -Math.cos(ayaw);
+        const flen = Math.hypot(fx, fz);
+        if (flen > 1e-5) {
+          fx /= flen;
+          fz /= flen;
+        }
+        let targetId = null;
+        let dirX = fx;
+        let dirZ = fz;
+        if (typeof data.targetId === 'string' && Number.isFinite(ax) && Number.isFinite(az)) {
+          const target =
+            data.targetId === p2pSelfId ? lastPose : peersMap.get(data.targetId);
+          if (target) {
+            const dx = target.x - ax;
+            const dz = target.z - az;
+            const dy = Math.abs(target.y - ay);
+            const dist = Math.hypot(dx, dz);
+            if (dist <= 3.1 && dy <= 1.9) {
+              targetId = data.targetId;
+              if (dist > 0.05) {
+                dirX = dx / dist;
+                dirZ = dz / dist;
+              }
+            }
+          }
+        }
+        onPunch?.({ t: 'punch', id: peerId, arm, targetId, dirX, dirZ });
+      });
       claimAction.onMessage((data, { peerId }) => {
         if (!data || typeof data !== 'object') return;
         let peer = peersMap.get(peerId);
@@ -241,6 +281,7 @@ export function connectIsland({
       sendHello = (payload, opts) => helloAction.send(payload, opts).catch(() => {});
       sendPose = (payload) => poseAction.send(payload).catch(() => {});
       sendClaim = (payload) => claimAction.send(payload).catch(() => {});
+      sendPunch = (payload) => punchAction.send(payload).catch(() => {});
       transport = 'p2p';
       currentRoom = targetRoom;
       lastEncoded = '';
@@ -345,6 +386,11 @@ export function connectIsland({
         const resolve = pendingReqs.get(msg.reqId);
         pendingReqs.delete(msg.reqId);
         resolve(msg.t === 'mat' ? msg.mat : msg.seat);
+        return;
+      }
+
+      if (msg.t === 'punch') {
+        onPunch?.(msg);
       }
     });
 
@@ -377,14 +423,14 @@ export function connectIsland({
     socket.addEventListener('error', onDrop);
   }
 
-  function post(state) {
+  function post(state, force = false) {
     if (closed) return;
     const pose = extractPose(state);
     lastPose = pose;
     if (transport !== 'worker' && transport !== 'p2p') return;
-    if (performance.now() - lastPost < 65) return;
+    if (!force && performance.now() - lastPost < 65) return;
     const encoded = JSON.stringify(pose);
-    if (encoded === lastEncoded) return;
+    if (!force && encoded === lastEncoded) return;
     lastPost = performance.now();
     lastEncoded = encoded;
 
@@ -392,6 +438,23 @@ export function connectIsland({
       ws.send(JSON.stringify({ t: 'move', state: pose }));
     } else if (transport === 'p2p' && sendPose) {
       sendPose(pose);
+    }
+  }
+
+  function punch(payload) {
+    if (closed || !payload || (transport !== 'worker' && transport !== 'p2p')) return;
+    const msg = {
+      arm: payload.arm === -1 ? -1 : 1,
+      targetId: typeof payload.targetId === 'string' ? payload.targetId : null,
+      x: Number.isFinite(payload.x) ? payload.x : lastPose?.x || 0,
+      y: Number.isFinite(payload.y) ? payload.y : lastPose?.y || 0,
+      z: Number.isFinite(payload.z) ? payload.z : lastPose?.z || 0,
+      yaw: Number.isFinite(payload.yaw) ? payload.yaw : lastPose?.yaw || 0,
+    };
+    if (transport === 'worker' && ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ t: 'punch', ...msg }));
+    } else if (transport === 'p2p' && sendPunch) {
+      sendPunch(msg);
     }
   }
 
@@ -518,5 +581,5 @@ export function connectIsland({
   });
 
   connectWorker();
-  return { post, seat, mat, leave };
+  return { post, seat, mat, punch, leave };
 }

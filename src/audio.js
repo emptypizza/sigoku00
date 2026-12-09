@@ -101,9 +101,46 @@ export function createAudio() {
     }
     if (events.includes('complete')) sound('sine', 660, 0.13, 1.45);
   }
+  function punchSwing() {
+    start();
+    if (!ctx || muted) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.9;
+    filter.frequency.setValueAtTime(1080, t);
+    filter.frequency.exponentialRampToValueAtTime(300, t + 0.15);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.exponentialRampToValueAtTime(0.24, t + 0.028);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    src.start(t);
+    src.stop(t + 0.17);
+    src.onended = () => {
+      src.disconnect();
+      filter.disconnect();
+      gain.disconnect();
+    };
+    sound('sine', 160, 0.12, 0.11, false);
+  }
+  function punchHit() {
+    start();
+    if (!ctx || muted) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    sound('triangle', 220, 0.38, 0.16, false);
+    sound('cloth', 1350, 0.28, 0.1, true);
+  }
   return {
     start,
     update,
+    punchSwing,
+    punchHit,
     get muted() {
       return muted;
     },

@@ -125,10 +125,13 @@
         >
       </button>
       <footer>
-        <div class="hall-help"><kbd>W A S D</kbd> 이동 <kbd>1–4</kbd> 수행 <kbd>F</kbd> 행동</div>
+        <div class="hall-help">
+          <kbd>W A S D</kbd> 이동 <kbd>1–4</kbd> 수행 <kbd>F</kbd> 행동 <kbd>E</kbd> 펀치
+        </div>
         <div class="keys-help">
           <span><kbd>W A S D</kbd> 이동</span><span><kbd>Shift</kbd> 질주</span
           ><span><kbd>Space</kbd> 도약</span><span><kbd>F</kbd> 행동</span
+          ><span><kbd>E</kbd> 펀치</span
           ><span class="look-help"><i data-icon="mouse"></i> 드래그로 둘러보기</span>
         </div>
         <div class="mode"><i></i><span id="presence">혼자 수련 중</span></div>
@@ -136,7 +139,10 @@
       <div class="touch-base" aria-hidden="true"><i></i></div>
       <div id="stick" hidden><i></i></div>
       <div class="touch-actions">
-        <button id="jump" class="jump" aria-label="점프">
+        <button id="punch" class="jump punch-btn" type="button" aria-label="펀치">
+          <span data-icon="punch"></span><span>펀치</span>
+        </button>
+        <button id="jump" class="jump" type="button" aria-label="점프">
           <span data-icon="jump"></span><span>점프</span>
         </button>
       </div>
