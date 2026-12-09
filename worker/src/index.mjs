@@ -4,6 +4,8 @@ import { sanitizeRoomId } from '../../src/names.js';
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
+const RELEASE_VERSION = '1.0.0';
+const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {
   const headers = {
@@ -69,7 +71,7 @@ export class TempleRoom extends DurableObject {
     }
     this.core.hydrate(records);
     this.ready = this.ctx.blockConcurrencyWhile(async () => {
-      const saved = await this.ctx.storage.get('bots');
+      const saved = await this.ctx.storage.get(BOT_STORAGE_KEY);
       if (saved) this.core.hydrateBots(saved);
     });
   }
@@ -200,7 +202,7 @@ export class TempleRoom extends DurableObject {
       for (let step = 0; step < 6; step++) {
         const sockets = this.ctx.getWebSockets();
         if (sockets.length === 0) {
-          await this.ctx.storage.put('bots', this.core.serializeBots());
+          await this.ctx.storage.put(BOT_STORAGE_KEY, this.core.serializeBots());
           return;
         }
         const { peers, punches } = this.core.tickBots(Date.now());
@@ -210,13 +212,13 @@ export class TempleRoom extends DurableObject {
       }
       const sockets = this.ctx.getWebSockets();
       if (sockets.length === 0) {
-        await this.ctx.storage.put('bots', this.core.serializeBots());
+        await this.ctx.storage.put(BOT_STORAGE_KEY, this.core.serializeBots());
         return;
       }
       const now = Date.now();
       if (now - this.lastBotSaveAt >= 6000) {
         this.lastBotSaveAt = now;
-        await this.ctx.storage.put('bots', this.core.serializeBots());
+        await this.ctx.storage.put(BOT_STORAGE_KEY, this.core.serializeBots());
       }
       await this.ctx.storage.setAlarm(now + 95);
     } finally {
@@ -230,7 +232,7 @@ export class TempleRoom extends DurableObject {
       broadcast(this.ctx.getWebSockets(), { t: 'peer_leave', id: attachment.id }, ws);
     }
     if (this.ctx.getWebSockets().filter((s) => s !== ws).length === 0) {
-      await this.ctx.storage.put('bots', this.core.serializeBots()).catch(() => {});
+      await this.ctx.storage.put(BOT_STORAGE_KEY, this.core.serializeBots()).catch(() => {});
     }
     try {
       ws.close(code || 1000, reason || 'closed');
@@ -243,7 +245,7 @@ export class TempleRoom extends DurableObject {
       broadcast(this.ctx.getWebSockets(), { t: 'peer_leave', id: attachment.id }, ws);
     }
     if (this.ctx.getWebSockets().filter((s) => s !== ws).length === 0) {
-      await this.ctx.storage.put('bots', this.core.serializeBots()).catch(() => {});
+      await this.ctx.storage.put(BOT_STORAGE_KEY, this.core.serializeBots()).catch(() => {});
     }
     try {
       ws.close(1011, 'socket-error');
@@ -261,10 +263,20 @@ export default {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: corsHeaders(origin, allowedOrigins) });
       }
-      return new Response(JSON.stringify({ ok: true, service: 'sigoku00-sanctuary' }), {
-        status: 200,
-        headers: corsHeaders(origin, allowedOrigins),
-      });
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          service: 'sigoku00-sanctuary',
+          version: RELEASE_VERSION,
+          botsPerRoom: 5,
+          maxVisitorsPerRoom: MAX_ROOM_VISITORS,
+          maxRooms: MAX_SHARDS,
+        }),
+        {
+          status: 200,
+          headers: corsHeaders(origin, allowedOrigins),
+        },
+      );
     }
 
     if (url.pathname !== '/ws') {
