@@ -33,7 +33,9 @@ test('only a seated visitor’s hand gesture is shared while meditating', () => 
   assert.equal(actor.visitor.name, '고요한 구름');
   assert.notEqual(observer.visitor.name, '고요한 구름');
   assert.ok(isValidNoviceName(observer.visitor.name));
-  assert.equal(room.snapshot('observer').length, 1);
+  const observerView = room.snapshot('observer');
+  assert.equal(observerView.filter((p) => !p.bot).length, 1);
+  assert.equal(observerView.filter((p) => p.bot).length, 5);
 
   const state = {
     x: 1,
@@ -115,7 +117,7 @@ test('room core caps auto-sharded sanctuary rooms at 24 visitors and validates h
   assert.equal(room.canJoin(true), true, 'explicit ?room= bypasses auto-shard cap');
 
   const rehydrated = createRoomCore({ roomName: 'sanctuary-1' });
-  const restored = room.snapshot();
+  const restored = room.snapshot().filter((peer) => !peer.bot);
   rehydrated.hydrate(
     restored.map((peer) => ({
       id: peer.id,

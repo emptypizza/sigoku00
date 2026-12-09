@@ -59,18 +59,37 @@ export class TempleRoom extends DurableObject {
       new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'),
     );
     this.core = createRoomCore({ maxVisitors: MAX_ROOM_VISITORS });
+    this.tickRunning = false;
+    this.lastBotSaveAt = 0;
+    this.lastAlarmCheckAt = 0;
     const records = [];
     for (const ws of this.ctx.getWebSockets()) {
       const attachment = ws.deserializeAttachment();
       if (attachment) records.push(attachment);
     }
     this.core.hydrate(records);
+    this.ready = this.ctx.blockConcurrencyWhile(async () => {
+      const saved = await this.ctx.storage.get('bots');
+      if (saved) this.core.hydrateBots(saved);
+    });
+  }
+
+  async ensureAlarm() {
+    if (this.tickRunning || this.ctx.getWebSockets().length === 0) return;
+    const now = Date.now();
+    if (now - this.lastAlarmCheckAt < 1800) return;
+    this.lastAlarmCheckAt = now;
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null) {
+      await this.ctx.storage.setAlarm(now + 90);
+    }
   }
 
   async fetch(request) {
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected WebSocket', { status: 426 });
     }
+    await this.ready;
     const url = new URL(request.url);
     const roomName = request.headers.get('x-room-name') || 'sanctuary-1';
     const force = url.searchParams.get('force') === '1';
@@ -110,6 +129,8 @@ export class TempleRoom extends DurableObject {
     }
 
     broadcast(this.ctx.getWebSockets(), { t: 'peer_join', peer }, server);
+    this.lastAlarmCheckAt = 0;
+    await this.ensureAlarm();
 
     return new Response(null, {
       status: 101,
@@ -119,6 +140,7 @@ export class TempleRoom extends DurableObject {
 
   async webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > MAX_WS_MESSAGE_BYTES) return;
+    await this.ready;
     let msg;
     try {
       msg = JSON.parse(raw);
@@ -129,6 +151,7 @@ export class TempleRoom extends DurableObject {
     const attachment = ws.deserializeAttachment();
     if (!attachment?.id) return;
     const id = attachment.id;
+    await this.ensureAlarm();
 
     if (msg.t === 'move') {
       const result = this.core.move(id, msg.state);
@@ -159,8 +182,45 @@ export class TempleRoom extends DurableObject {
     if (msg.t === 'punch') {
       const result = this.core.punch(id, msg);
       if (result.ok) {
-        broadcast(this.ctx.getWebSockets(), result.event, ws);
+        const sockets = this.ctx.getWebSockets();
+        broadcast(sockets, result.event, ws);
+        for (const peer of result.dirtyPeers || []) {
+          broadcast(sockets, { t: 'peer', peer });
+        }
       }
+    }
+  }
+
+  async alarm() {
+    await this.ready;
+    if (this.tickRunning) return;
+    this.tickRunning = true;
+    try {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let step = 0; step < 6; step++) {
+        const sockets = this.ctx.getWebSockets();
+        if (sockets.length === 0) {
+          await this.ctx.storage.put('bots', this.core.serializeBots());
+          return;
+        }
+        const { peers, punches } = this.core.tickBots(Date.now());
+        for (const peer of peers) broadcast(sockets, { t: 'peer', peer });
+        for (const evt of punches) broadcast(sockets, evt);
+        if (step < 5) await sleep(100);
+      }
+      const sockets = this.ctx.getWebSockets();
+      if (sockets.length === 0) {
+        await this.ctx.storage.put('bots', this.core.serializeBots());
+        return;
+      }
+      const now = Date.now();
+      if (now - this.lastBotSaveAt >= 6000) {
+        this.lastBotSaveAt = now;
+        await this.ctx.storage.put('bots', this.core.serializeBots());
+      }
+      await this.ctx.storage.setAlarm(now + 95);
+    } finally {
+      this.tickRunning = false;
     }
   }
 
@@ -168,6 +228,9 @@ export class TempleRoom extends DurableObject {
     const attachment = ws.deserializeAttachment();
     if (attachment?.id && this.core.leave(attachment.id)) {
       broadcast(this.ctx.getWebSockets(), { t: 'peer_leave', id: attachment.id }, ws);
+    }
+    if (this.ctx.getWebSockets().filter((s) => s !== ws).length === 0) {
+      await this.ctx.storage.put('bots', this.core.serializeBots()).catch(() => {});
     }
     try {
       ws.close(code || 1000, reason || 'closed');
@@ -178,6 +241,9 @@ export class TempleRoom extends DurableObject {
     const attachment = ws.deserializeAttachment();
     if (attachment?.id && this.core.leave(attachment.id)) {
       broadcast(this.ctx.getWebSockets(), { t: 'peer_leave', id: attachment.id }, ws);
+    }
+    if (this.ctx.getWebSockets().filter((s) => s !== ws).length === 0) {
+      await this.ctx.storage.put('bots', this.core.serializeBots()).catch(() => {});
     }
     try {
       ws.close(1011, 'socket-error');

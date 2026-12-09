@@ -1,6 +1,7 @@
 import { HALL_CUSHIONS, COURTYARD_SPAWN } from '../../src/art/hall-layout.js';
 import { uniqueNoviceName, isValidNoviceName, noviceNameFromId } from '../../src/names.js';
 import { MAX_ROOM_VISITORS, validateMoveState } from '../../src/sanctuary-protocol.js';
+import { createBotManager } from '../../src/bots.js';
 
 export { MAX_ROOM_VISITORS, validateMoveState };
 
@@ -29,22 +30,31 @@ function defaultState() {
   };
 }
 
-export function createRoomCore({ roomName = 'sanctuary-1', maxVisitors = MAX_ROOM_VISITORS } = {}) {
+export function createRoomCore({
+  roomName = 'sanctuary-1',
+  maxVisitors = MAX_ROOM_VISITORS,
+  botCount = 5,
+} = {}) {
   const visitors = new Map();
+  const bots = createBotManager({ roomName, count: botCount });
 
   function hydrate(records) {
     visitors.clear();
+    const used = new Set();
     for (const rec of records || []) {
       if (!rec || typeof rec.id !== 'string' || !rec.state) continue;
+      const name = isValidNoviceName(rec.name) ? rec.name : noviceNameFromId(rec.id);
+      used.add(name);
       visitors.set(rec.id, {
         id: rec.id,
-        name: isValidNoviceName(rec.name) ? rec.name : noviceNameFromId(rec.id),
+        name,
         appearance: rec.appearance === 'girl' ? 'girl' : 'boy',
         mat: Number.isInteger(rec.mat) ? rec.mat : null,
         seat: Number.isInteger(rec.seat) ? rec.seat : null,
         state: rec.state,
       });
     }
+    bots.ensureUniqueNames(used);
   }
 
   function canJoin(forceRoom = false) {
@@ -52,7 +62,7 @@ export function createRoomCore({ roomName = 'sanctuary-1', maxVisitors = MAX_ROO
   }
 
   function join({ id, appearance, name }) {
-    const usedNames = new Set();
+    const usedNames = bots.usedNames();
     for (const peer of visitors.values()) usedNames.add(peer.name);
     const visitor = {
       id,
@@ -78,14 +88,19 @@ export function createRoomCore({ roomName = 'sanctuary-1', maxVisitors = MAX_ROO
       return { mat: null, visitor: v };
     }
     if (v.mat === null && Array.isArray(order)) {
-      const used = new Set();
+      const humanUsed = new Set();
       for (const peer of visitors.values()) {
-        if (peer.mat !== null) used.add(peer.mat);
+        if (peer.mat !== null) humanUsed.add(peer.mat);
       }
-      v.mat =
+      const allUsed = new Set([...humanUsed, ...bots.usedMats()]);
+      let choice =
         order.find(
-          (i) => Number.isInteger(i) && i >= 0 && i < HALL_CUSHIONS.length && !used.has(i),
+          (i) => Number.isInteger(i) && i >= 0 && i < HALL_CUSHIONS.length && !allUsed.has(i),
         ) ?? null;
+      if (choice === null) {
+        choice = bots.yieldMat(order, humanUsed);
+      }
+      v.mat = choice;
     }
     return { mat: v.mat, visitor: v };
   }
@@ -98,12 +113,17 @@ export function createRoomCore({ roomName = 'sanctuary-1', maxVisitors = MAX_ROO
       return { seat: null, visitor: v };
     }
     if (v.seat === null) {
-      const used = new Set();
+      const humanUsed = new Set();
       for (const peer of visitors.values()) {
-        if (peer.seat !== null) used.add(peer.seat);
+        if (peer.seat !== null) humanUsed.add(peer.seat);
       }
+      const allUsed = new Set([...humanUsed, ...bots.usedSeats()]);
       const pref = preferred === 1 ? 1 : 0;
-      v.seat = [pref, 1 - pref].find((index) => !used.has(index)) ?? null;
+      let choice = [pref, 1 - pref].find((index) => !allUsed.has(index)) ?? null;
+      if (choice === null) {
+        choice = bots.yieldSeat(pref, humanUsed);
+      }
+      v.seat = choice;
     }
     return { seat: v.seat, visitor: v };
   }
@@ -150,17 +170,26 @@ export function createRoomCore({ roomName = 'sanctuary-1', maxVisitors = MAX_ROO
     let targetId = null;
     let dirX = fx;
     let dirZ = fz;
-    if (typeof raw.targetId === 'string' && raw.targetId !== id && visitors.has(raw.targetId)) {
-      const target = visitors.get(raw.targetId);
-      const dx = target.state.x - ax;
-      const dz = target.state.z - az;
-      const dy = Math.abs(target.state.y - ay);
-      const dist = Math.hypot(dx, dz);
-      if (dist <= 3.1 && dy <= 1.9) {
-        targetId = target.id;
-        if (dist > 0.05) {
-          dirX = dx / dist;
-          dirZ = dz / dist;
+    let dirtyPeers = [];
+    if (typeof raw.targetId === 'string' && raw.targetId !== id) {
+      const humanTarget = visitors.get(raw.targetId);
+      const botTarget = humanTarget ? null : bots.getBot(raw.targetId);
+      const tState = humanTarget?.state || botTarget?.runner.state;
+      if (tState) {
+        const dx = tState.x - ax;
+        const dz = tState.z - az;
+        const dy = Math.abs(tState.y - ay);
+        const dist = Math.hypot(dx, dz);
+        if (dist <= 3.1 && dy <= 1.9) {
+          targetId = raw.targetId;
+          if (dist > 0.05) {
+            dirX = dx / dist;
+            dirZ = dz / dist;
+          }
+          if (botTarget) {
+            const hitRes = bots.onHit(botTarget.id, { attackerId: id, dirX, dirZ, nowMs });
+            if (hitRes.dirty && hitRes.peer) dirtyPeers = [hitRes.peer];
+          }
         }
       }
     }
@@ -168,7 +197,27 @@ export function createRoomCore({ roomName = 'sanctuary-1', maxVisitors = MAX_ROO
     return {
       ok: true,
       event: { t: 'punch', id, arm, targetId, dirX, dirZ },
+      dirtyPeers,
     };
+  }
+
+  function tickBots(nowMs = Date.now()) {
+    const humanMats = new Set();
+    const humanSeats = new Set();
+    for (const peer of visitors.values()) {
+      if (peer.mat !== null) humanMats.add(peer.mat);
+      if (peer.seat !== null) humanSeats.add(peer.seat);
+    }
+    return bots.tick(nowMs, visitors, humanMats, humanSeats);
+  }
+
+  function serializeBots() {
+    return bots.serialize();
+  }
+
+  function hydrateBots(saved) {
+    bots.hydrate(saved);
+    bots.ensureUniqueNames(new Set([...visitors.values()].map((v) => v.name)));
   }
 
   function snapshot(excludeId = null) {
@@ -176,6 +225,7 @@ export function createRoomCore({ roomName = 'sanctuary-1', maxVisitors = MAX_ROO
     for (const v of visitors.values()) {
       if (v.id !== excludeId) list.push(toPeer(v));
     }
+    list.push(...bots.toPeers());
     return list;
   }
 
@@ -194,6 +244,9 @@ export function createRoomCore({ roomName = 'sanctuary-1', maxVisitors = MAX_ROO
     claimSeat,
     move,
     punch,
+    tickBots,
+    serializeBots,
+    hydrateBots,
     snapshot,
   };
 }

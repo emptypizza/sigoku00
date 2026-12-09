@@ -91,8 +91,12 @@ export function connectIsland({
 
   function emitStatus() {
     if (closed) return;
-    if (peersMap.size === 0) onStatus?.(currentName + ' · 온라인 1명');
-    else onStatus?.('함께 수련 · ' + (peersMap.size + 1) + '명 · ' + currentName);
+    let humanPeers = 0;
+    for (const peer of peersMap.values()) {
+      if (!peer.bot) humanPeers++;
+    }
+    if (humanPeers === 0) onStatus?.(currentName + ' · 온라인 1명');
+    else onStatus?.('함께 수련 · ' + (humanPeers + 1) + '명 · ' + currentName);
   }
 
   function emitPeers() {
@@ -127,10 +131,12 @@ export function connectIsland({
       id: peerId,
       name: noviceNameFromId(peerId),
       appearance: 'boy',
+      bot: false,
       mat: null,
       seat: null,
       ...defaultPose(),
     };
+    prev.bot = false;
     if (isHello) {
       prev.appearance = raw.appearance === 'girl' ? 'girl' : 'boy';
       if (raw.name !== undefined) {
