@@ -12,10 +12,10 @@ import { createPracticeAudio } from './practice-audio.js';
 import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { connectIsland } from './shared.js?v=1.5.0';
-import { createMeritView } from './merit-view.js?v=1.5.0';
-import { MERIT_MIN, MERIT_MAX, formatMerit } from './merit.js?v=1.5.0';
-import { createMeritSave } from './merit-save.js?v=1.5.0';
+import { connectIsland } from './shared.js?v=1.5.1';
+import { createMeritView } from './merit-view.js?v=1.5.1';
+import { MERIT_MIN, MERIT_MAX, formatMerit, isMerit } from './merit.js?v=1.5.1';
+import { createMeritSave } from './merit-save.js?v=1.5.1';
 import { createTimeAttackView } from './time-attack-view.js';
 import { HP_MAX } from './time-attack.js';
 import { pickNoviceName, sanitizeRoomId } from './names.js';
@@ -691,7 +691,12 @@ function connectNetwork(retry = false) {
       merit.confirmed(update);
       hp.online(update);
     },
-    onClock: hp.online,
+    onClock(update) {
+      // A second tab shares this profile. Restore its balance without
+      // replaying that tab's action or awarding another heal.
+      if (isMerit(update.merit) && update.merit !== merit.value) merit.welcome(update.merit);
+      hp.online(update);
+    },
     onGameOver(message) {
       transportMode = 'worker';
       merit.welcome(message.merit);
