@@ -10,9 +10,10 @@ import { createPracticeAudio } from './practice-audio.js';
 import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { connectIsland } from './shared.js?v=1.1.0';
-import { createMeritView } from './merit-view.js';
-import { MERIT_MAX } from './merit.js';
+import { connectIsland } from './shared.js?v=1.2.0';
+import { createMeritView } from './merit-view.js?v=1.2.0';
+import { MERIT_MAX } from './merit.js?v=1.2.0';
+import { createMeritSave } from './merit-save.js';
 import { pickNoviceName, sanitizeRoomId } from './names.js';
 import { createNameplates } from './nameplates.js';
 import { mountIcons, icon } from './icons.js';
@@ -61,7 +62,16 @@ let lastPunchAt = -Infinity;
 let hitStreak = 0;
 let lastHitAt = -Infinity;
 const nameplates = createNameplates(el('nameplates'));
+const wsUrl = shared
+  ? urlParams.get('ws') || document.querySelector('meta[name="island-ws"]')?.content || ''
+  : '';
+const meritSave = createMeritSave(wsUrl);
 const merit = createMeritView(el('merit'), announce);
+if (!shared) merit.welcome(meritSave.readLocal('solo'));
+function localMerit(reason) {
+  merit.local(reason);
+  meritSave.writeLocal(transportMode, merit.value);
+}
 const world = createWorld(scene);
 const hall = createHall(scene);
 const punchFx = createPunchFx(scene);
@@ -139,10 +149,16 @@ function openSheet(html) {
 }
 function journal() {
   if (sheet.open) return;
+  const saveInfo =
+    meritSave.scope === 'memory' ? '브라우저 저장이 차단되어 이 페이지를 닫으면 공덕을 이어갈 수 없습니다.' :
+    meritSave.scope === 'sessionStorage' ? '현재 탭에서 새로고침할 때만 공덕이 이어집니다.' :
+    transportMode === 'connecting' ? '도량에 연결하고 있습니다.' :
+    transportMode === 'worker' ? '공덕은 이 브라우저로 다시 접속하면 이어집니다.' :
+    '혼자 수련과 직접 연결의 공덕은 각각 이 브라우저에 저장됩니다.';
   const badge =
     (shared ? '<p class="novice-badge">이번 걸음의 이름 · <b>' + noviceName + '</b></p>' : '') +
     '<p class="journal-merit"><b>공덕 <span id="journal-merit-value">' + merit.value + '</span> / ' + MERIT_MAX +
-    '</b> · 펀치 적중 −10 · 피격 +5 · 명상 한 호흡 +5</p>';
+    '</b> · 펀치 적중 −10 · 피격 +5 · 명상 한 호흡 +5<br>' + saveInfo + '</p>';
   if (player.area === 'hall') {
     const totals = temple.practice.state.totals;
     const rows = [
@@ -349,7 +365,7 @@ function triggerPunch() {
     const mid = Math.min(hit.dist * 0.65, 0.85);
     punchFx.spawnHit(player.x + fx * mid, hit.peer.draw.y + 0.92, player.z + fz * mid);
     audio.punchHit();
-    if (transportMode === 'p2p') merit.local('strike');
+    if (transportMode === 'p2p') localMerit('strike');
   }
 }
 
@@ -409,7 +425,7 @@ function handleRemotePunch(evt) {
       z: player.z,
     });
     if (history.length > 160) history.shift();
-    if (transportMode === 'p2p') merit.local('patience');
+    if (transportMode === 'p2p') localMerit('patience');
   } else if (evt.targetId && peers.has(evt.targetId)) {
     const victim = peers.get(evt.targetId);
     victim.rig.hit = {
@@ -589,7 +605,8 @@ function receivePeers(states) {
 if (shared) {
   el('presence').textContent = '동행 연결 중';
   network = connectIsland({
-    wsUrl: urlParams.get('ws') || document.querySelector('meta[name="island-ws"]')?.content || '',
+    wsUrl,
+    protocols: meritSave.protocols,
     room: sanitizeRoomId(urlParams.get('room')),
     appearance,
     name: noviceName,
@@ -598,7 +615,7 @@ if (shared) {
       noviceName = player.name = name;
       activeRoom = room;
       transportMode = transport;
-      if (transport === 'worker') merit.welcome(initialMerit);
+      merit.welcome(transport === 'worker' ? initialMerit : meritSave.readLocal('p2p'));
       network?.post(player);
     },
     onPeers: receivePeers,
@@ -969,7 +986,7 @@ function strike(direction) {
 function processEvents(events, now, practicing) {
   if (events.includes('breath')) {
     if (transportMode === 'worker') network.post(player, true);
-    else if (transportMode === 'solo' || transportMode === 'p2p') merit.local('breath');
+    else if (transportMode === 'solo' || transportMode === 'p2p') localMerit('breath');
   }
   if (practicing) ritualEvents(events);
   else if (player.mode === 'sit' && events.length) practiceAudio.handle(events, audio.muted);

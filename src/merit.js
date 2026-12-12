@@ -1,5 +1,6 @@
 // Shared by the room authority and by solo / direct peer play.
-export const MERIT_START = 80;
+export const MERIT_START = 0;
+export const MERIT_PROTOCOL = 'sigoku00-merit-v1';
 export const MERIT_MAX = 100;
 export const MERIT_LOW = 20;
 const amounts = Object.freeze({ strike: -10, patience: 5, breath: 5 });
