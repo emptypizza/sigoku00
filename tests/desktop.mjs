@@ -36,8 +36,10 @@ const pic = (key) =>
   page.screenshot({ path: path.join(dir, prefix + '-' + key + '.jpg'), type: 'jpeg', quality: 90 });
 const start = performance.now();
 async function log(label) {
-  const s = (await read()).player;
+  const { player: s, hp, timeLeft } = await read();
   const info = {
+    hp,
+    timeLeft,
     label,
     seconds: +((performance.now() - start) / 1000).toFixed(2),
     appearance: s.appearance,
@@ -101,6 +103,7 @@ try {
   const mainSha256 = createHash('sha256').update(mainBytes).digest('hex');
   await wait(() => window.islandSnapshot?.().drawCalls > 0);
   assert.equal((await read()).mode, 'solo');
+  assert.equal((await read()).hp, 60);
   assert.equal((await read()).player.area, 'courtyard');
   await page.locator('#boot').waitFor({ state: 'hidden' });
   await faceCourse(page);
@@ -177,6 +180,8 @@ try {
   const { events, drawCalls, triangles } = await read();
   assert.equal(events.filter((e) => e.name === 'jump').length, 4);
   await page.locator('#again').click();
+  const afterWalk = (await read()).hp;
+  assert.ok(afterWalk > 60 && afterWalk <= 64);
   assert.equal((await read()).merit, 20);
   assert.equal((await read()).player.stage, 0);
   assert.equal((await read()).player.surfaceId, 'pier');
@@ -184,6 +189,7 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await wait(() => window.islandSnapshot?.().drawCalls > 0);
   assert.equal((await read()).merit, 20);
+  assert.ok(Math.abs((await read()).hp - afterWalk) <= 1);
   await log('새로고침 후 혼자 수련 공덕 20점 유지');
   assert.deepEqual(api, []);
   assert.deepEqual(errors, []);

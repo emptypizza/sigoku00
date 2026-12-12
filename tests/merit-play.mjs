@@ -61,6 +61,9 @@ async function check(p, label, value, delta) {
     return state.merit === expected && state.aura === Math.sign(expected);
   }, value);
   const reading = await p.evaluate(() => ({
+    hp: document.querySelector('#hp-meter').value,
+    hpChange: document.querySelector('#hp-delta').textContent,
+    timeLeft: document.querySelector('#hp-time').textContent,
     meter: document.querySelector('#merit-meter').value,
     min: document.querySelector('#merit-meter').min,
     band: document.querySelector('#merit').dataset.band,
@@ -76,8 +79,11 @@ async function check(p, label, value, delta) {
   assert.equal(reading.band, value < 0 ? 'evil' : value > 0 ? 'good' : 'neutral');
   assert.equal(reading.number, value < 0 ? '−' + Math.abs(value) : value > 0 ? '+' + value : '0');
   assert.equal(reading.delta, delta);
+  if (delta) assert.equal(reading.hpChange, '+1 HP');
+  else assert.notEqual(reading.hpChange, '+1 HP');
   assert.equal(reading.level, (value + 1000) / 20 + '%');
   if (label === 'first visit') {
+    assert.equal(reading.hp, 60);
     const track = await p.locator('.merit-track').boundingBox();
     const tip = await p.locator('.merit-tip').boundingBox();
     assert.ok(Math.abs(tip.x + tip.width / 2 - p.viewportSize().width / 2) < 0.1);

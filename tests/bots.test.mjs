@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRoomCore, MAX_ROOM_VISITORS, validateMoveState } from '../worker/src/room-core.mjs';
 import { isValidNoviceName } from '../src/names.js';
+import { startRound } from '../src/time-attack.js';
 import { HALL_CUSHIONS } from '../src/art/hall-layout.js';
 
 test('sanctuary rooms host 5 distinct poetic-named resident bots excluded from human visitor cap', () => {
@@ -67,7 +68,7 @@ test('resident bots walk, perform rituals, meditate with mudras, traverse island
 
 test('punching bots applies knockback, 2-hit consecutive cultivation cancellation, and feisty counter-punches', () => {
   const room = createRoomCore({ roomName: 'pvp-bot-test' });
-  room.join({ id: 'human-a', appearance: 'boy', name: '푸른 솔잎', merit: 80 });
+  room.join({ id: 'human-a', appearance: 'boy', name: '푸른 솔잎', merit: 80, round: startRound(0) });
 
   const bot1 = room.snapshot('human-a').find((p) => p.id === 'bot-1');
   assert.notEqual(bot1.mat, null, 'bot-1 starts cultivating on a cushion');
@@ -87,12 +88,13 @@ test('punching bots applies knockback, 2-hit consecutive cultivation cancellatio
     cycles: 0,
     stage: 0,
     surfaceId: 'temple-floor',
-  });
+  }, 1000);
 
   // 1st hit: bot-1 endures on cushion
   const hit1 = room.punch('human-a', { arm: 1, targetId: 'bot-1', x: bot1.x, y: bot1.y, z: bot1.z - 1.1, yaw: Math.PI }, 2000);
   assert.equal(hit1.ok, true);
   assert.equal(hit1.event.targetId, 'bot-1');
+  assert.equal(hit1.meritUpdates[0].healed, true);
   assert.deepEqual(hit1.meritUpdates.map(({ change }) => change), [
     { value: 70, delta: -10, reason: 'strike' },
   ]);
@@ -125,7 +127,7 @@ test('punching bots applies knockback, 2-hit consecutive cultivation cancellatio
     cycles: 0,
     stage: 0,
     surfaceId: bot3.surfaceId,
-  });
+  }, 3200);
 
   // Hit bot-3 until duel kicks in (probabilistic 0.78 on non-seeded or deterministic Seeded PRNG; try up to 5 hits spaced past duel cooldown or check punches)
   let counterPunch = null;
@@ -146,15 +148,15 @@ test('punching bots applies knockback, 2-hit consecutive cultivation cancellatio
       cycles: 0,
       stage: 0,
       surfaceId: snap3.surfaceId,
-    });
+    }, clock);
     room.punch('human-a', { arm: 1, targetId: 'bot-3', x: snap3.x, y: snap3.y, z: snap3.z - 1.0, yaw: Math.PI }, clock);
     for (let s = 0; s < 20; s++) {
       clock += 100;
       const out = room.tickBots(clock);
       const hitHuman = out.punches.find((e) => e.id === 'bot-3' && e.targetId === 'human-a');
       if (hitHuman) {
-        assert.ok(out.meritUpdates.some(({ visitor, change }) =>
-          visitor.id === 'human-a' && change.reason === 'patience' && change.delta === 5));
+        assert.ok(out.meritUpdates.some(({ visitor, change, healed }) =>
+          visitor.id === 'human-a' && change.reason === 'patience' && change.delta === 5 && healed));
         counterPunch = hitHuman;
         break;
       }
@@ -166,7 +168,7 @@ test('punching bots applies knockback, 2-hit consecutive cultivation cancellatio
   // Verify human priority cushion yielding when claiming a mat occupied by a bot
   const botMatId = room.snapshot('human-a').find((p) => p.mat !== null).mat;
   const onlyOrder = [botMatId];
-  assert.equal(room.claimMat('human-a', true, onlyOrder).mat, botMatId, 'human claim reclaims bot cushion');
+  assert.equal(room.claimMat('human-a', true, onlyOrder, clock).mat, botMatId, 'human claim reclaims bot cushion');
   assert.ok(onlyOrder[0] < HALL_CUSHIONS.length);
 });
 

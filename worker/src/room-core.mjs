@@ -3,7 +3,8 @@ import { HALL_CUSHIONS, COURTYARD_SPAWN } from '../../src/art/hall-layout.js';
 import { uniqueNoviceName, isValidNoviceName, noviceNameFromId } from '../../src/names.js';
 import { MAX_ROOM_VISITORS, validateMoveState } from '../../src/sanctuary-protocol.js';
 import { createBotManager } from '../../src/bots.js';
-import { MERIT_MAX, MERIT_START, isMerit, meritChange } from '../../src/merit.js';
+import { MERIT_START, isMerit, meritChange } from '../../src/merit.js';
+import { startRound, isRound, recover } from '../../src/time-attack.js';
 
 export { MAX_ROOM_VISITORS, validateMoveState };
 
@@ -19,13 +20,15 @@ function toPeer(visitor) {
 
 // Only the visitor's own socket receives their total. Never take a total or a
 // delta from a pose. Keep the credit clock in the hibernation attachment too.
-function credit(visitor, reason) {
+function credit(visitor, reason, acceptedAt) {
   // A persistent visitor may also be playing in another room. Apply the action
   // to the latest stored balance instead of overwriting it with this room's copy.
-  if (visitor.ledgerId) return { visitor, reason };
+  if (visitor.ledgerId) return { visitor, reason, acceptedAt };
   const change = meritChange(visitor.merit, reason);
   visitor.merit = change.value;
-  return { visitor, change };
+  const previous = visitor.round;
+  visitor.round = recover(previous, acceptedAt);
+  return { visitor, change, healed: visitor.round !== previous };
 }
 
 function observeBreath(visitor, state, now) {
@@ -42,11 +45,11 @@ function observeBreath(visitor, state, now) {
     return;
   }
   if (state.cycles === previous.cycles) return;
-  // Allow network jitter around the 5.6s summit and 6s hall cycles.
+  // Allow network jitter around the 5.6s outdoor and 6s hall cycles.
   const elapsed = now - visitor.breathSince;
   visitor.breathSince = now;
-  if (state.cycles === previous.cycles + 1 && elapsed >= 5000 && (visitor.ledgerId || visitor.merit < MERIT_MAX))
-    return credit(visitor, 'breath');
+  if (state.cycles === previous.cycles + 1 && elapsed >= 5000)
+    return credit(visitor, 'breath', now);
 }
 
 function defaultState() {
@@ -87,6 +90,7 @@ export function createRoomCore({
         mat: Number.isInteger(rec.mat) ? rec.mat : null,
         seat: Number.isInteger(rec.seat) ? rec.seat : null,
         merit: isMerit(rec.merit) ? rec.merit : MERIT_START,
+        round: isRound(rec.round) ? rec.round : startRound(Date.now()),
         ledgerId: rec.ledgerId ?? null,
         breathSince: rec.breathSince ?? null,
         lastPunchAt: rec.lastPunchAt,
@@ -100,13 +104,14 @@ export function createRoomCore({
     return forceRoom || visitors.size < maxVisitors;
   }
 
-  function join({ id, appearance, name, ledgerId = null, merit = MERIT_START }) {
+  function join({ id, appearance, name, ledgerId = null, merit = MERIT_START, round = startRound(Date.now()) }) {
     const usedNames = bots.usedNames();
     for (const peer of visitors.values()) usedNames.add(peer.name);
     const visitor = {
       id,
       name: uniqueNoviceName(name, usedNames, id),
       ledgerId,
+      round,
       merit: isMerit(merit) ? merit : MERIT_START,
       breathSince: null,
       appearance: appearance === 'girl' ? 'girl' : 'boy',
@@ -122,9 +127,9 @@ export function createRoomCore({
     return visitors.delete(id);
   }
 
-  function claimMat(id, claim, order) {
+  function claimMat(id, claim, order, now = Date.now()) {
     const v = visitors.get(id);
-    if (!v) return { mat: null };
+    if (!v || (claim && now >= v.round.expiresAt)) return { mat: null };
     if (!claim) {
       v.mat = null;
       v.breathSince = null;
@@ -148,9 +153,9 @@ export function createRoomCore({
     return { mat: v.mat, visitor: v };
   }
 
-  function claimSeat(id, claim, preferred) {
+  function claimSeat(id, claim, preferred, now = Date.now()) {
     const v = visitors.get(id);
-    if (!v) return { seat: null };
+    if (!v || (claim && now >= v.round.expiresAt)) return { seat: null };
     if (!claim) {
       v.seat = null;
       v.breathSince = null;
@@ -175,7 +180,7 @@ export function createRoomCore({
 
   function move(id, rawState, nowMs = Date.now()) {
     const v = visitors.get(id);
-    if (!v) return { ok: false };
+    if (!v || nowMs >= v.round.expiresAt) return { ok: false };
     const result = validateMoveState(rawState, v.mat, v.seat);
     if (!result.ok) return { ok: false };
     if (result.ignore) return { ok: true, ignore: true };
@@ -186,7 +191,7 @@ export function createRoomCore({
 
   function punch(id, raw, nowMs = Date.now()) {
     const v = visitors.get(id);
-    if (!v || !raw || typeof raw !== 'object') return { ok: false };
+    if (!v || nowMs >= v.round.expiresAt || !raw || typeof raw !== 'object') return { ok: false };
     if (nowMs - (v.lastPunchAt || 0) < 220) return { ok: false };
     v.lastPunchAt = nowMs;
 
@@ -221,7 +226,7 @@ export function createRoomCore({
       const humanTarget = visitors.get(raw.targetId);
       const botTarget = humanTarget ? null : bots.getBot(raw.targetId);
       const tState = humanTarget?.state || botTarget?.runner.state;
-      if (tState) {
+      if (tState && (!humanTarget || nowMs < humanTarget.round.expiresAt)) {
         const dx = tState.x - ax;
         const dz = tState.z - az;
         const dy = Math.abs(tState.y - ay);
@@ -242,9 +247,9 @@ export function createRoomCore({
 
     const meritUpdates = [];
     if (targetId !== null) {
-      meritUpdates.push(credit(v, 'strike'));
+      meritUpdates.push(credit(v, 'strike', nowMs));
       const target = visitors.get(targetId);
-      if (target) meritUpdates.push(credit(target, 'patience'));
+      if (target) meritUpdates.push(credit(target, 'patience', nowMs));
     }
     return {
       ok: true,
@@ -265,7 +270,7 @@ export function createRoomCore({
     const meritUpdates = [];
     for (const punch of tick.punches) {
       const target = visitors.get(punch.targetId);
-      if (target) meritUpdates.push(credit(target, 'patience'));
+      if (target && nowMs < target.round.expiresAt) meritUpdates.push(credit(target, 'patience', nowMs));
     }
     return { ...tick, meritUpdates };
   }
@@ -297,6 +302,8 @@ export function createRoomCore({
     },
     hydrate,
     canJoin,
+    visitor: (id) => visitors.get(id),
+    expired: (now) => Array.from(visitors.values()).filter((v) => now >= v.round.expiresAt),
     join,
     leave,
     claimMat,

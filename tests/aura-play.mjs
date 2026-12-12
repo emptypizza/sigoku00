@@ -28,6 +28,8 @@ async function open(touch) {
   await wait(p, () => window.islandSnapshot?.().transport === 'worker' && window.islandSnapshot().altarReady);
   const state = await readWorld(p);
   assert.equal(state.merit, 0);
+  assert.equal(state.hp, 60);
+  assert.equal(state.hpMax, 120);
   assert.equal(state.aura, 0);
   assert.equal(state.nearby, 'cushion');
   assert.equal(state.cushionCount, 42);
@@ -35,7 +37,7 @@ async function open(touch) {
   return p;
 }
 
-async function verify(p, other, value, label) {
+async function verify(p, other, value, expectedHP, label) {
   await wait(p, (v) => {
     const s = window.islandSnapshot();
     return s.merit === v && s.aura === Math.sign(v);
@@ -43,8 +45,10 @@ async function verify(p, other, value, label) {
   await peer(other, Math.sign(value));
   const s = await readWorld(p);
   const remote = (await readWorld(other)).peers.find((v) => !v.bot);
-  assert.ok(!('merit' in remote) && !('ledgerId' in remote));
-  const row = { label, value, aura: s.aura, observed: remote.aura, seat: s.player.seat, cycles: s.player.cycles };
+  assert.ok(!('merit' in remote) && !('ledgerId' in remote) && !('round' in remote) && !('hp' in remote));
+  assert.equal(s.hp, expectedHP);
+  assert.equal(await p.locator('#hp-delta').textContent(), '+1 HP');
+  const row = { label, value, hp: s.hp, clock: s.timeLeft, aura: s.aura, observed: remote.aura, seat: s.player.seat, cycles: s.player.cycles };
   checks.push(row);
   console.log(label, value, s.aura, remote.aura, s.player.seat);
 }
@@ -56,8 +60,8 @@ try {
   b = await open(true);
   await Promise.all([peer(a, 0), peer(b, 0)]);
   await a.keyboard.press('e');
-  await verify(a, b, -10, 'red');
-  await verify(b, a, 5, 'gold');
+  await verify(a, b, -10, 61, 'red');
+  await verify(b, a, 5, 61, 'gold');
   await a.waitForTimeout(1150);
   await Promise.all([shot(a, 'red'), shot(b, 'gold')]);
   await a.keyboard.press('f');
@@ -71,10 +75,10 @@ try {
   await a.locator('#med-free').click();
   await a.waitForTimeout(1400);
   await Promise.all([shot(a, 'red-seated'), shot(b, 'occupied')]);
-  await verify(a, b, -5, 'breath one');
-  await verify(a, b, 0, 'aura off');
+  await verify(a, b, -5, 62, 'breath one');
+  await verify(a, b, 0, 63, 'aura off');
   await shot(a, 'neutral');
-  await verify(a, b, 5, 'breath three');
+  await verify(a, b, 5, 64, 'breath three');
   const session = await readWorld(a);
   assert.equal(session.player.complete, false);
   assert.equal(session.player.stage, 0);

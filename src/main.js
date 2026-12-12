@@ -12,10 +12,12 @@ import { createPracticeAudio } from './practice-audio.js';
 import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { connectIsland } from './shared.js?v=1.4.0';
-import { createMeritView } from './merit-view.js?v=1.4.0';
-import { MERIT_MIN, MERIT_MAX, formatMerit } from './merit.js?v=1.4.0';
-import { createMeritSave } from './merit-save.js?v=1.4.0';
+import { connectIsland } from './shared.js?v=1.5.0';
+import { createMeritView } from './merit-view.js?v=1.5.0';
+import { MERIT_MIN, MERIT_MAX, formatMerit } from './merit.js?v=1.5.0';
+import { createMeritSave } from './merit-save.js?v=1.5.0';
+import { createTimeAttackView } from './time-attack-view.js';
+import { HP_MAX } from './time-attack.js';
 import { pickNoviceName, sanitizeRoomId } from './names.js';
 import { createNameplates } from './nameplates.js';
 import { mountIcons, icon } from './icons.js';
@@ -71,6 +73,7 @@ const meritSave = createMeritSave(wsUrl);
 const merit = createMeritView(el('merit'), announce);
 if (!shared) merit.welcome(meritSave.readLocal('solo'));
 function localMerit(reason) {
+  if (!hp.healLocal()) return;
   merit.local(reason);
   meritSave.writeLocal(transportMode, merit.value);
 }
@@ -111,6 +114,13 @@ let lastTime = performance.now(),
   lastMode = '',
   uiAction,
   network;
+const hp = createTimeAttackView({
+  save: meritSave,
+  onEnd: endRound,
+  onRetry: retryRound,
+  requestTime: () => network?.requestTime(),
+  onLow: () => audio.timeCue(false),
+});
 const eye = new THREE.Vector3(),
   look = new THREE.Vector3(),
   focus = new THREE.Vector3();
@@ -163,7 +173,10 @@ function journal() {
     (shared ? '<p class="novice-badge">이번 걸음의 이름 · <b>' + noviceName + '</b></p>' : '') +
     '<p class="journal-merit"><b>공덕 <span id="journal-merit-value">' + formatMerit(merit.value) + '</span>' +
     '</b> · 악 ' + formatMerit(MERIT_MIN) + ' ↔ 0 ↔ ' + formatMerit(MERIT_MAX) + ' 선<br>펀치 적중 −10 · 피격 +5 · 명상 한 호흡 +5<br>' +
-    '악은 붉은 오라, 선은 금빛 오라로 보입니다. 0점에서는 오라가 사라집니다.<br>' + saveInfo + '</p>';
+    '악은 붉은 오라, 선은 금빛 오라로 보입니다. 0점에서는 오라가 사라집니다.<br>' + saveInfo + '</p>' +
+    '<p><b>타임 어택 · HP <span id="journal-hp">' +
+    (hp.hp === null ? '연결 중' : hp.hp + ' / ' + HP_MAX + ' · ' + hp.time) +
+    '</span></b><br>접속 중에만 1분마다 HP가 1 줄어듭니다. 타격 적중, 피격 인내, 명상 한 호흡마다 HP를 1 회복합니다. HP가 0이 되면 도전이 끝납니다. 공덕은 유지되며 HP 60으로 다시 시작할 수 있습니다.</p>';
   if (player.area === 'hall') {
     const totals = temple.practice.state.totals;
     const rows = [
@@ -238,7 +251,7 @@ function stand(silent = false) {
   }
 }
 async function interact() {
-  if (sheet.open || seatPending) return;
+  if (hp.over || sheet.open || seatPending) return;
   if (player.area === 'hall') {
     if (temple.practice.state.kind) temple.act();
     else if (!temple.desired) {
@@ -269,7 +282,7 @@ async function interact() {
         announce(near === 'cushion' ? '지금은 이 방석을 사용할 수 없습니다.' : '지금은 빈 전망석이 없습니다.');
         return;
       }
-      if (sheet.open || !runner.sit(seat)) network?.seat(false);
+      if (hp.over || sheet.open || !runner.sit(seat)) network?.seat(false);
       else {
         network?.post(player, true);
         meditationClock = performance.now();
@@ -330,6 +343,7 @@ function findPunchTarget(fx, fz) {
 
 function triggerPunch() {
   if (
+    hp.over ||
     !boot.hidden ||
     sheet.open ||
     seatPending ||
@@ -483,7 +497,7 @@ const input = createInput({
   },
   onJournal: journal,
   onGesture: startSound,
-  enabled: () => boot.hidden,
+  enabled: () => boot.hidden && !hp.over,
   onLook: (dx, dy) => {
     if (player.meditationStage && (player.mode === 'meditate' || player.mode === 'sit')) return;
     yaw -= dx * 0.006;
@@ -505,7 +519,7 @@ function ritualEvents(events) {
   }
 }
 function choosePractice(kind) {
-  if (player.area !== 'hall' || sheet.open || !boot.hidden) return;
+  if (hp.over || player.area !== 'hall' || sheet.open || !boot.hidden) return;
   startSound();
   input.reset();
   temple.select(kind);
@@ -562,6 +576,7 @@ el('journal-open').onclick = el('map-open').onclick = journal;
 // Opening the dialog already cleared the controls. Its deferred close event may
 // arrive after the first new movement key has been pressed on the canvas.
 sheet.addEventListener('close', () => {
+  if (hp.over) return;
   updateMeditationPause();
   const session = activeMeditation();
   if (session?.state.stage === 'choose') el('med-rhythm').focus();
@@ -617,27 +632,76 @@ function receivePeers(states) {
       peers.delete(id);
     }
 }
-if (shared) {
+function endRound() {
+  if (hp.over) return;
+  network?.leave();
+  input.reset();
+  if (sheet.open) sheet.close();
+  if (player.mode === 'sit') runner.stand();
+  temple.stop();
+  practiceAudio.stop();
+  audio.timeCue(true);
+  clearTimeout(noticeTimer);
+  el('notice').classList.remove('show');
+  hp.gameOver(formatMerit(merit.value));
+  paintUI();
+}
+
+function retryRound() {
+  network?.leave();
+  receivePeers([]);
+  runner.restart(false);
+  yaw = player.yaw;
+  tilt = seatMix = hitStreak = 0;
+  lastHitAt = lastPunchAt = -Infinity;
+  local.hit = local.punch = null;
+  cameraSnap = true;
+  input.reset();
+  if (shared) connectNetwork(true);
+  else {
+    hp.startLocal('solo', true);
+    canvas.focus({ preventScroll: true });
+  }
+}
+
+function connectNetwork(retry = false) {
   el('presence').textContent = '동행 연결 중';
   network = connectIsland({
-    wsUrl,
+    wsUrl: retry && transportMode === 'p2p' ? '' : wsUrl,
+    retry,
     protocols: meritSave.protocols,
     room: sanitizeRoomId(urlParams.get('room')),
     appearance,
     name: noviceName,
-    onWelcome({ id, name, room, transport, merit: initialMerit }) {
+    onWelcome(welcome) {
+      const { id, name, room, transport, merit: initialMerit } = welcome;
       selfId = id;
       noviceName = player.name = name;
       activeRoom = room;
       transportMode = transport;
       merit.welcome(transport === 'worker' ? initialMerit : meritSave.readLocal('p2p'));
-      network?.post(player);
+      if (transport === 'worker') hp.online(welcome, true);
+      else hp.startLocal('p2p', retry);
+      if (retry && !hp.over) canvas.focus({ preventScroll: true });
+      if (!hp.over) network?.post(player);
     },
     onPeers: receivePeers,
     onPunch: handleRemotePunch,
-    onMerit: merit.confirmed,
+    onMerit(update) {
+      merit.confirmed(update);
+      hp.online(update);
+    },
+    onClock: hp.online,
+    onGameOver(message) {
+      transportMode = 'worker';
+      merit.welcome(message.merit);
+      hp.online(message, true);
+      endRound();
+    },
+    onRetryFailed: hp.retryFailed,
     onStatus: (s) => setText(el('presence'), s),
     onDisconnect: () => {
+      hp.pause();
       transportMode = 'connecting';
       if (runner.state.seat !== null) stand();
       if (player.area === 'hall') endPractice();
@@ -1038,6 +1102,11 @@ function processEvents(events, now, practicing) {
 function frame(now) {
   const dt = Math.max(0, Math.min(0.1, (now - lastTime) / 1000));
   lastTime = now;
+  hp.update();
+  if (hp.over && boot.hidden) {
+    requestAnimationFrame(frame);
+    return;
+  }
   const previousArea = player.area,
     practicing = temple.active;
   const wasSeated = activeMeditation();
@@ -1099,6 +1168,10 @@ window.islandSnapshot = () =>
     room: activeRoom,
     name: noviceName,
     merit: merit.value,
+    hp: hp.hp,
+    hpMax: HP_MAX,
+    timeLeft: hp.time,
+    gameOver: hp.over,
     aura: auras.sign(local),
     cushionCount: FIELD_CUSHIONS.length,
     nearbyCushion: nearestCushion(player)?.id ?? null,
@@ -1125,6 +1198,8 @@ window.islandSnapshot = () =>
     camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw, tilt },
   });
 window.addEventListener('resize', resize);
+if (shared) connectNetwork();
+else hp.startLocal('solo');
 resize();
 paintUI();
 // The courtyard is playable as soon as the renderer has drawn it. Museum assets
@@ -1133,5 +1208,5 @@ requestAnimationFrame((now) => {
   frame(now);
   boot.hidden = true;
   el('island').inert = false;
-  canvas.focus({ preventScroll: true });
+  if (!hp.over) canvas.focus({ preventScroll: true });
 });

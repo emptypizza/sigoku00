@@ -2,11 +2,12 @@ import { DurableObject } from 'cloudflare:workers';
 import { createRoomCore, MAX_ROOM_VISITORS } from './room-core.mjs';
 import { sanitizeRoomId } from '../../src/names.js';
 import { MERIT_MIN, MERIT_MAX, MERIT_PROTOCOL, MERIT_START } from '../../src/merit.js';
-import { applyMerit, parseMeritKey, readMerit } from './merit-store.mjs';
+import { HP_START, HP_MAX, HP_MINUTE, startRound } from '../../src/time-attack.js';
+import { parseMeritKey, openProfile, closeProfile, checkpoint, recordAction } from './merit-store.mjs';
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
-const RELEASE_VERSION = '1.4.0';
+const RELEASE_VERSION = '1.5.0';
 const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {
@@ -55,13 +56,28 @@ function broadcast(sockets, payload, exclude = null) {
 }
 
 export class MeritLedger extends DurableObject {
-  balance() {
-    return readMerit(this.ctx.storage.kv);
+  connectPlayer(id, retry) {
+    return openProfile(this.ctx.storage.kv, id, Date.now(), retry);
   }
 
-  applyAction(reason) {
-    return applyMerit(this.ctx.storage.kv, reason);
+  disconnectPlayer(id, now) {
+    closeProfile(this.ctx.storage.kv, id, now);
   }
+
+  syncPlayer(id) {
+    return checkpoint(this.ctx.storage.kv, id, Date.now());
+  }
+
+  applyAction(reason, id, acceptedAt) {
+    return recordAction(this.ctx.storage.kv, reason, id, acceptedAt);
+  }
+}
+
+function sendGameOver(ws, { round, merit }) {
+  try {
+    ws.send(JSON.stringify({ t: 'gameover', round, merit, serverNow: Date.now() }));
+    ws.close(4001, 'game-over');
+  } catch {}
 }
 
 export class TempleRoom extends DurableObject {
@@ -92,7 +108,7 @@ export class TempleRoom extends DurableObject {
   async deliverMerit(sockets, updates) {
     if (!updates.length) return;
     const byId = new Map(sockets.map((ws) => [ws.deserializeAttachment()?.id, ws]));
-    await Promise.all(updates.map(async ({ visitor, reason, change }) => {
+    await Promise.all(updates.map(async ({ visitor, reason, change, healed, acceptedAt }) => {
       const ws = byId.get(visitor.id);
       const id = visitor.ledgerId;
       let previousAura;
@@ -101,11 +117,17 @@ export class TempleRoom extends DurableObject {
         const previous = this.pendingMerit.get(id) || Promise.resolve();
         const pending = previous.then(() => {
           const ledgers = this.env.MERIT_LEDGER;
-          return ledgers.get(ledgers.idFromString(id)).applyAction(reason);
+          return ledgers.get(ledgers.idFromString(id)).applyAction(reason, visitor.id, acceptedAt);
         });
         this.pendingMerit.set(id, pending);
         try {
-          change = await pending;
+          const result = await pending;
+          if (!result) {
+            ws?.close(1011, 'refresh-profile');
+            return;
+          }
+          ({ change, healed } = result);
+          visitor.round = result.round;
           previousAura = Math.sign(visitor.merit);
           visitor.merit = change.value;
         } catch {
@@ -123,11 +145,57 @@ export class TempleRoom extends DurableObject {
       }
       try {
         ws?.serializeAttachment(visitor);
-        ws?.send(JSON.stringify({ t: 'merit', ...change }));
+        ws?.send(JSON.stringify({
+          t: 'merit', ...change, round: visitor.round, healed, serverNow: Date.now(),
+        }));
       } catch {
         // A disconnect during a save does not undo the committed action.
       }
     }));
+  }
+
+  async releaseClock({ ledgerId, id }) {
+    if (!ledgerId) return;
+    const now = Date.now();
+    await this.pendingMerit.get(ledgerId)?.catch(() => {});
+    const ledgers = this.env.MERIT_LEDGER;
+    await ledgers.get(ledgers.idFromString(ledgerId)).disconnectPlayer(id, now);
+  }
+
+  async syncTime(ws, visitor) {
+    // Recheck the ledger before ending even an idle run. Another tab may
+    // have earned more time in a different room.
+    const id = visitor.ledgerId;
+    if (id) {
+      try {
+        await this.pendingMerit.get(id);
+        const ledgers = this.env.MERIT_LEDGER;
+        const round = await ledgers.get(ledgers.idFromString(id)).syncPlayer(visitor.id);
+        if (this.core.visitor(visitor.id) !== visitor) return;
+        if (!round) {
+          ws.close(1011, 'refresh-profile');
+          return;
+        }
+        if (round.expiresAt > visitor.round.expiresAt) {
+          visitor.round = round;
+          ws.serializeAttachment(visitor);
+        }
+      } catch {
+        try { ws.close(1011, 'time-unavailable'); } catch {}
+        return;
+      }
+    }
+    const now = Date.now();
+    if (now >= visitor.round.expiresAt) {
+      if (this.core.leave(visitor.id)) {
+        ws.serializeAttachment(null);
+        broadcast(this.ctx.getWebSockets(), { t: 'peer_leave', id: visitor.id }, ws);
+        sendGameOver(ws, visitor);
+        await this.releaseClock(visitor);
+      }
+    } else {
+      try { ws.send(JSON.stringify({ t: 'time', round: visitor.round, serverNow: now })); } catch {}
+    }
   }
 
   async ensureAlarm() {
@@ -156,35 +224,48 @@ export class TempleRoom extends DurableObject {
     } catch {
       return new Response('Invalid merit protocol', { status: 400 });
     }
+    const id = crypto.randomUUID();
     let ledgerId = null;
     let merit = MERIT_START;
+    let round = startRound(Date.now());
     if (key && this.core.canJoin(force)) {
       const ledgers = this.env.MERIT_LEDGER;
       const profile = ledgers.idFromName(key);
       ledgerId = profile.toString();
       await this.pendingMerit.get(ledgerId);
-      merit = await ledgers.get(profile).balance();
+      ({ merit, round } = await ledgers.get(profile).connectPlayer(id, url.searchParams.get('retry') === '1'));
     }
 
     if (!this.core.canJoin(force) || (!force && this.ctx.getWebSockets().length >= MAX_ROOM_VISITORS)) {
+      await this.releaseClock({ ledgerId, id });
       return new Response(JSON.stringify({ error: 'room-full' }), {
         status: 429,
         headers: { 'Content-Type': 'application/json' },
       });
     }
 
-    const id = crypto.randomUUID();
+    const pair = new WebSocketPair();
+    const [client, server] = [pair[0], pair[1]];
+    const response = new Response(null, {
+      status: 101,
+      headers: key ? { 'Sec-WebSocket-Protocol': MERIT_PROTOCOL } : {},
+      webSocket: client,
+    });
+    this.ctx.acceptWebSocket(server);
+    if (Date.now() >= round.expiresAt) {
+      sendGameOver(server, { round, merit });
+      await this.releaseClock({ ledgerId, id });
+      return response;
+    }
     const { visitor, peer } = this.core.join({
       id,
       ledgerId,
       merit,
+      round,
       appearance: url.searchParams.get('appearance'),
       name: url.searchParams.get('name'),
     });
 
-    const pair = new WebSocketPair();
-    const [client, server] = [pair[0], pair[1]];
-    this.ctx.acceptWebSocket(server);
     server.serializeAttachment(visitor);
 
     try {
@@ -194,12 +275,15 @@ export class TempleRoom extends DurableObject {
           id: visitor.id,
           name: visitor.name,
           merit: visitor.merit,
+          round,
+          serverNow: Date.now(),
           room: roomName,
           peers: this.core.snapshot(visitor.id),
         }),
       );
     } catch {
       this.core.leave(visitor.id);
+      await this.releaseClock(visitor);
       return new Response('WebSocket init failed', { status: 500 });
     }
 
@@ -207,11 +291,7 @@ export class TempleRoom extends DurableObject {
     this.lastAlarmCheckAt = 0;
     await this.ensureAlarm();
 
-    return new Response(null, {
-      status: 101,
-      headers: key ? { 'Sec-WebSocket-Protocol': MERIT_PROTOCOL } : {},
-      webSocket: client,
-    });
+    return response;
   }
 
   async webSocketMessage(ws, raw) {
@@ -228,6 +308,16 @@ export class TempleRoom extends DurableObject {
     if (!attachment?.id) return;
     const id = attachment.id;
     await this.ensureAlarm();
+
+    if (msg.t === 'time') {
+      const visitor = this.core.visitor(id);
+      const now = Date.now();
+      if (visitor && now - (visitor.lastTimeSync || 0) >= 5000) {
+        visitor.lastTimeSync = now;
+        await this.syncTime(ws, visitor);
+      }
+      return;
+    }
 
     if (msg.t === 'move') {
       const result = this.core.move(id, msg.state);
@@ -281,6 +371,15 @@ export class TempleRoom extends DurableObject {
           await this.ctx.storage.put(BOT_STORAGE_KEY, this.core.serializeBots());
           return;
         }
+        const expired = this.core.expired(Date.now());
+        if (expired.length) {
+          const byId = new Map(sockets.map((ws) => [ws.deserializeAttachment()?.id, ws]));
+          await Promise.all(expired.map((v) => {
+            const ws = byId.get(v.id);
+            if (ws) return this.syncTime(ws, v);
+            this.core.leave(v.id);
+          }));
+        }
         const { peers, punches, meritUpdates } = this.core.tickBots(Date.now());
         for (const peer of peers) broadcast(sockets, { t: 'peer', peer });
         for (const evt of punches) broadcast(sockets, evt);
@@ -307,6 +406,7 @@ export class TempleRoom extends DurableObject {
     const attachment = ws.deserializeAttachment();
     if (attachment?.id && this.core.leave(attachment.id)) {
       broadcast(this.ctx.getWebSockets(), { t: 'peer_leave', id: attachment.id }, ws);
+      await this.releaseClock(attachment);
     }
     if (this.ctx.getWebSockets().filter((s) => s !== ws).length === 0) {
       await this.ctx.storage.put(BOT_STORAGE_KEY, this.core.serializeBots()).catch(() => {});
@@ -317,16 +417,7 @@ export class TempleRoom extends DurableObject {
   }
 
   async webSocketError(ws) {
-    const attachment = ws.deserializeAttachment();
-    if (attachment?.id && this.core.leave(attachment.id)) {
-      broadcast(this.ctx.getWebSockets(), { t: 'peer_leave', id: attachment.id }, ws);
-    }
-    if (this.ctx.getWebSockets().filter((s) => s !== ws).length === 0) {
-      await this.ctx.storage.put(BOT_STORAGE_KEY, this.core.serializeBots()).catch(() => {});
-    }
-    try {
-      ws.close(1011, 'socket-error');
-    } catch {}
+    await this.webSocketClose(ws, 1011, 'socket-error');
   }
 }
 
@@ -346,6 +437,7 @@ export default {
           service: 'sigoku00-sanctuary',
           version: RELEASE_VERSION,
           merit: { min: MERIT_MIN, start: MERIT_START, max: MERIT_MAX, persistence: 'browser-key' },
+          timeAttack: { start: HP_START, max: HP_MAX, intervalMs: HP_MINUTE, recovery: 1, clock: 'connected' },
           botsPerRoom: 5,
           maxVisitorsPerRoom: MAX_ROOM_VISITORS,
           maxRooms: MAX_SHARDS,

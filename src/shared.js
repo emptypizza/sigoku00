@@ -54,6 +54,7 @@ function extractPose(state) {
 export function connectIsland({
   wsUrl = '',
   protocols = [],
+  retry = false,
   room = null,
   appearance,
   name,
@@ -61,6 +62,9 @@ export function connectIsland({
   onPeers,
   onPunch,
   onMerit,
+  onClock,
+  onGameOver,
+  onRetryFailed,
   onStatus,
   onDisconnect,
 }) {
@@ -308,6 +312,8 @@ export function connectIsland({
 
   function buildWorkerUrl(base) {
     const url = new URL(base);
+    if (retry) url.searchParams.set('retry', '1');
+    else url.searchParams.delete('retry');
     url.searchParams.set('appearance', appearance === 'girl' ? 'girl' : 'boy');
     url.searchParams.set('name', currentName);
     if (room) url.searchParams.set('room', room);
@@ -326,7 +332,8 @@ export function connectIsland({
     try {
       socket = new WebSocket(buildWorkerUrl(wsUrl), protocols);
     } catch {
-      connectP2P(1);
+      if (retry) onRetryFailed?.();
+      else connectP2P(1);
       return;
     }
     ws = socket;
@@ -338,16 +345,16 @@ export function connectIsland({
         socket.close();
       } catch {}
       ws = null;
-      connectP2P(1);
+      if (retry) onRetryFailed?.();
+      else if (wsAttempt) reconnectTimer = setTimeout(connectWorker, 2500);
+      else connectP2P(1);
     };
 
     wsConnectTimer = setTimeout(failBeforeWelcome, 8500);
 
     socket.addEventListener('open', () => {
       if (socket !== ws || closed) return;
-      wsPingTimer = setInterval(() => {
-        if (socket.readyState === WebSocket.OPEN) socket.send('{"t":"ping"}');
-      }, 25000);
+      wsPingTimer = setInterval(requestTime, 25000);
     });
 
     socket.addEventListener('message', (event) => {
@@ -360,8 +367,14 @@ export function connectIsland({
       }
       if (!msg || typeof msg !== 'object') return;
 
+      if (msg.t === 'gameover') {
+        leave();
+        onGameOver?.(msg);
+        return;
+      }
       if (msg.t === 'welcome') {
         welcomed = true;
+        retry = false;
         wsAttempt = 0;
         clearTimeout(wsConnectTimer);
         wsConnectTimer = null;
@@ -373,6 +386,7 @@ export function connectIsland({
         lastEncoded = '';
         onWelcome?.({
           id: msg.id, name: currentName, room: currentRoom, transport: 'worker', merit: msg.merit,
+          round: msg.round, serverNow: msg.serverNow,
         });
         emitPeers();
         if (lastPose && socket.readyState === WebSocket.OPEN) {
@@ -409,6 +423,10 @@ export function connectIsland({
         return;
       }
 
+      if (welcomed && msg.t === 'time') {
+        onClock?.(msg);
+        return;
+      }
       if (welcomed && msg.t === 'merit') {
         onMerit?.(msg);
         return;
@@ -436,12 +454,9 @@ export function connectIsland({
       onStatus?.('다시 연결 중');
       wsAttempt++;
       clearTimeout(reconnectTimer);
-      if (wsAttempt >= 2) {
-        reconnectTimer = setTimeout(() => connectP2P(1), 800);
-      } else {
-        const delay = Math.min(8000, 1200 * 2 ** (wsAttempt - 1));
-        reconnectTimer = setTimeout(connectWorker, delay);
-      }
+      // Never switch an active server round to the separate local balance.
+      const delay = Math.min(8000, 1200 * 2 ** (wsAttempt - 1));
+      reconnectTimer = setTimeout(connectWorker, delay);
     };
 
     socket.addEventListener('close', onDrop);
@@ -576,7 +591,12 @@ export function connectIsland({
     return localMat;
   }
 
-  function leave() {
+  function requestTime() {
+    if (transport === 'worker' && ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ t: 'time' }));
+    }
+  }
+  function suspend() {
     closed = true;
     clearWorkerTimers();
     clearTimeout(reconnectTimer);
@@ -593,8 +613,7 @@ export function connectIsland({
     }
   }
 
-  window.addEventListener('pagehide', leave);
-  window.addEventListener('pageshow', (event) => {
+  function resume(event) {
     if (event.persisted && closed) {
       closed = false;
       peersMap.clear();
@@ -604,8 +623,15 @@ export function connectIsland({
       onDisconnect?.();
       connectWorker();
     }
-  });
+  }
+  function leave() {
+    window.removeEventListener('pagehide', suspend);
+    window.removeEventListener('pageshow', resume);
+    suspend();
+  }
+  window.addEventListener('pagehide', suspend);
+  window.addEventListener('pageshow', resume);
 
   connectWorker();
-  return { post, seat, mat, punch, leave };
+  return { post, seat, mat, punch, requestTime, leave };
 }
