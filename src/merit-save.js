@@ -1,4 +1,4 @@
-import { isMerit, MERIT_START, MERIT_PROTOCOL } from './merit.js?v=1.3.0';
+import { isMerit, MERIT_START, MERIT_PROTOCOL } from './merit.js?v=1.4.0';
 
 const prefix = 'sigoku00.merit.v1.';
 

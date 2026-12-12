@@ -6,7 +6,7 @@ import { applyMerit, parseMeritKey, readMerit } from './merit-store.mjs';
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
-const RELEASE_VERSION = '1.3.0';
+const RELEASE_VERSION = '1.4.0';
 const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {
@@ -95,6 +95,7 @@ export class TempleRoom extends DurableObject {
     await Promise.all(updates.map(async ({ visitor, reason, change }) => {
       const ws = byId.get(visitor.id);
       const id = visitor.ledgerId;
+      let previousAura;
       if (id) {
         // Serialize this visitor's actions even if another message arrives during RPC.
         const previous = this.pendingMerit.get(id) || Promise.resolve();
@@ -105,6 +106,7 @@ export class TempleRoom extends DurableObject {
         this.pendingMerit.set(id, pending);
         try {
           change = await pending;
+          previousAura = Math.sign(visitor.merit);
           visitor.merit = change.value;
         } catch {
           // Never acknowledge an unsaved balance. Reconnect and read the committed value.
@@ -113,6 +115,11 @@ export class TempleRoom extends DurableObject {
         } finally {
           if (this.pendingMerit.get(id) === pending) this.pendingMerit.delete(id);
         }
+      }
+      // A player can stay still for minutes. Share the sign once the new value is committed.
+      const aura = Math.sign(change.value);
+      if (aura !== (previousAura ?? Math.sign(change.value - change.delta))) {
+        broadcast(this.ctx.getWebSockets(), { t: 'aura', id: visitor.id, aura }, ws);
       }
       try {
         ws?.serializeAttachment(visitor);

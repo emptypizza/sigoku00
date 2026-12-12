@@ -56,7 +56,10 @@ async function open(touch) {
 }
 
 async function check(p, label, value, delta) {
-  await wait(p, (expected) => window.islandSnapshot().merit === expected, value);
+  await wait(p, (expected) => {
+    const state = window.islandSnapshot();
+    return state.merit === expected && state.aura === Math.sign(expected);
+  }, value);
   const reading = await p.evaluate(() => ({
     meter: document.querySelector('#merit-meter').value,
     min: document.querySelector('#merit-meter').min,

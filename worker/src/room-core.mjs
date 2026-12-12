@@ -1,3 +1,4 @@
+import { fieldSeat, nearestCushion } from '../../src/course.js';
 import { HALL_CUSHIONS, COURTYARD_SPAWN } from '../../src/art/hall-layout.js';
 import { uniqueNoviceName, isValidNoviceName, noviceNameFromId } from '../../src/names.js';
 import { MAX_ROOM_VISITORS, validateMoveState } from '../../src/sanctuary-protocol.js';
@@ -12,6 +13,7 @@ function toPeer(visitor) {
     name: visitor.name,
     appearance: visitor.appearance,
     ...visitor.state,
+    aura: Math.sign(visitor.merit),
   };
 }
 
@@ -160,12 +162,13 @@ export function createRoomCore({
         if (peer.seat !== null) humanUsed.add(peer.seat);
       }
       const allUsed = new Set([...humanUsed, ...bots.usedSeats()]);
-      const pref = preferred === 1 ? 1 : 0;
-      let choice = [pref, 1 - pref].find((index) => !allUsed.has(index)) ?? null;
-      if (choice === null) {
-        choice = bots.yieldSeat(pref, humanUsed);
+      if (fieldSeat(preferred)) {
+        if (!allUsed.has(preferred) && nearestCushion(v.state)?.id === preferred)
+          v.seat = preferred;
+      } else if (preferred === 0 || preferred === 1) {
+        v.seat = [preferred, 1 - preferred].find((index) => !allUsed.has(index))
+          ?? bots.yieldSeat(preferred, humanUsed);
       }
-      v.seat = choice;
     }
     return { seat: v.seat, visitor: v };
   }

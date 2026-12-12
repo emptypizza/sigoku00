@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SURFACES, LANDMARKS } from '../course.js';
+import { SURFACES, LANDMARKS, FIELD_CUSHIONS } from '../course.js';
 import { Facets, seededRandom, mixColor } from './mesh.js';
 
 const SEA = -0.72,
@@ -349,10 +349,15 @@ function scatterTrail(batch, s, rand) {
     const y = s.heightAt(x, z) + 0.015,
       edge = Math.min(x - left, right - x);
     if (Math.abs(x - Math.sin(z * 0.11) * 0.9) < 1.5 || edge < 0.18) continue;
+    // Consume the same random sequence when trimming foliage around a seat.
+    const start = batch.positions.length;
     if (earth || edge < 0.86)
       tuft(batch, x, y, z, 0.16 + rand() * (earth ? 0.48 : 0.24), rand, i % 4 === 0);
     if (i % 23 === 0 && edge > 0.28)
       rock(batch, x, y, z, 0.15 + rand() * 0.28, 0.09 + rand() * 0.19, 0.17 + rand() * 0.24, rand, true);
+    if (FIELD_CUSHIONS.some((pad) => Math.abs(z - pad.z) < 0.9 && Math.hypot(x - pad.x, z - pad.z) < 0.9)) {
+      batch.positions.length = batch.colors.length = start;
+    }
   }
   // Fine grains, seams and small exposed pebbles across the beaten path.
   for (let i = 0; i < len * (earth ? 5 : 8); i++) {

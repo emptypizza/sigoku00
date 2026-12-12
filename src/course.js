@@ -357,6 +357,66 @@ function floorAt(x, z, maxY) {
   return WORLD_SURFACES.find((s) => contains(s.polygon, x, z) && s.heightAt(x, z) <= maxY);
 }
 
+// Hand-placed along the walking route in metres. Summit seats keep IDs 0 and 1.
+// Keep the middle of the trail free for jumps, the cliff grab and the doorway.
+const trail = [
+  [-1.45, 35.5], [-1.27, 29.7], [-1.27, 24.3], [-1.58, 18],
+  [-1.4, 12], [-1.4, 6], [1.48, 0], [1.6, -5.9], [1.85, -12],
+  [1.55, -18], [-1.55, -23.8], [-1.7, -29.8], [-1.6, -35.8],
+  [-1.55, -41.4], [1.32, -46.6], [1.45, -52.8], [1.4, -59.1],
+  [1.48, -65.6], [1.6, -71.6], [-1.65, -77.4], [-1.7, -83.4],
+  [-1.7, -89.4], [1.6, -95.2], [1.5, -100.4], [1.41, -106.5],
+  [1.65, -112.6], [1.68, -118.5], [-1.5, -124.1], [-1.65, -129.9],
+  [-1.75, -135.7], [-1.75, -141.5], [1.6, -147.1], [1.7, -152.9],
+  [1.63, -158.7], [1.55, -164.5], [1.45, -170.3],
+];
+const terraces = [[-7.55, 37], [-13.2, 38], [4.25, 36.6], [10.6, 38], [-7, 18.5], [4.75, 18.5]];
+const cushionFloors = new Map();
+export const FIELD_CUSHIONS = [...trail, ...terraces].map(([x, z], i) => {
+  const floor = floorAt(x, z, Infinity);
+  const base = floor.heightAt(x, z);
+  const height = floor === steps ? 0.42 : floor.id === 'ridge' ? 0.22 : 0.15;
+  const pad = Object.freeze({
+    id: i + 2, x, y: base + height, z, base, surfaceId: floor.id, area: areaAt(x, z),
+    yaw: z > 14 ? 0 : Math.PI,
+  });
+  if (!cushionFloors.has(floor)) cushionFloors.set(floor, []);
+  cushionFloors.get(floor).push(pad);
+  return pad;
+});
+
+// Keep shoes on top of cushions while walking, without changing the plateau
+// or wall shape used to judge a jump.
+function footHeight(floor, x, z) {
+  const y = floor.heightAt(x, z);
+  const pads = cushionFloors.get(floor);
+  if (pads) for (const pad of pads) {
+    if (Math.abs(z - pad.z) > 0.72 || Math.abs(x - pad.x) > 0.72) continue;
+    const contact = Math.min(1, Math.max(0, (0.72 - Math.hypot(x - pad.x, z - pad.z)) / 0.29));
+    return y + (pad.y - y) * contact;
+  }
+  return y;
+}
+export function fieldSeat(id) {
+  return Number.isInteger(id) ? FIELD_CUSHIONS[id - 2] : undefined;
+}
+
+export function nearestCushion(state) {
+  if (state.area === 'hall' || !grounded(state.mode)) return null;
+  let nearest = null, distance = 2.65;
+  for (const pad of FIELD_CUSHIONS) {
+    if (Math.abs(state.z - pad.z) > distance || state.area !== pad.area ||
+        Math.abs(state.y - pad.base) > 1.18) continue;
+    if ((state.z < -48) !== (pad.z < -48) || (state.z < -61) !== (pad.z < -61)) continue;
+    const d = Math.hypot(state.x - pad.x, state.z - pad.z);
+    if (d <= distance) {
+      nearest = pad;
+      distance = d;
+    }
+  }
+  return nearest;
+}
+
 function checkpointFor(surface) {
   return { x: 0, z: surface.safeZ, y: surface.heightAt(0, surface.safeZ), surfaceId: surface.id };
 }
@@ -389,7 +449,9 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 export function createRunner() {
   const state = spawnState();
-  const meditation = createMeditation(MOTION.breathSeconds);
+  const summitMeditation = createMeditation(MOTION.breathSeconds);
+  const fieldMeditation = createMeditation(MOTION.breathSeconds, { continuousFree: true });
+  let meditation = summitMeditation;
   let vx = 0,
     vz = 0,
     vy = 0,
@@ -418,29 +480,40 @@ export function createRunner() {
       return 'sit';
     if (Math.hypot(state.x - LANDMARKS.mentor.x, state.z - LANDMARKS.mentor.z) <= 3.2)
       return 'talk';
-    return null;
+    return nearestCushion(state) ? 'cushion' : null;
   }
 
   function sit(seatIndex = 0) {
-    const seat = LANDMARKS.seats[seatIndex];
-    if (!seat || nearby() !== 'sit') return false;
+    const pad = fieldSeat(seatIndex);
+    const seat = pad || LANDMARKS.seats[seatIndex];
+    if (!seat || nearby() !== (pad ? 'cushion' : 'sit')) return false;
+    if (pad && nearestCushion(state)?.id !== seatIndex) return false;
+    meditation = pad ? fieldMeditation : summitMeditation;
     meditation.open();
-    Object.assign(state, seat, {
+    Object.assign(state, {
+      x: seat.x, y: seat.y, z: seat.z,
       meditationStage: 'choose',
       gesture: 0,
       seat: seatIndex,
-      yaw: Math.PI,
+      yaw: pad?.yaw ?? Math.PI,
       mode: 'sit',
       phase: 0,
       breath: 0,
       cycles: 0,
     });
+    if (pad) setFloor(byId.get(pad.surfaceId));
     timer = vx = vz = vy = kbX = kbZ = 0;
     return true;
   }
 
   function stand() {
     if (state.mode !== 'sit') return false;
+    const pad = fieldSeat(state.seat);
+    if (pad) {
+      // Step off toward the path, leaving the released cushion clear for the next visitor.
+      state.x -= Math.sign(pad.x) * 0.92;
+      setFloor(floorAt(state.x, state.z, Infinity));
+    }
     meditation.close();
     Object.assign(state, {
       seat: null,
@@ -458,7 +531,7 @@ export function createRunner() {
   function setFloor(floor) {
     state.surfaceId = floor.id;
     state.material = floor.material;
-    state.y = floor.heightAt(state.x, state.z);
+    state.y = footHeight(floor, state.x, state.z);
     if (state.checkpoint.surfaceId !== floor.id) state.checkpoint = checkpointFor(floor);
   }
 
@@ -491,7 +564,7 @@ export function createRunner() {
     const events = meditation.step(dt);
     const { stage, phase, breath, cycles, gesture } = meditation.state;
     Object.assign(state, { meditationStage: stage, phase, breath, cycles, gesture });
-    if (events.includes('meditation-round') && !state.complete) {
+    if (!fieldSeat(state.seat) && events.includes('meditation-round') && !state.complete) {
       state.complete = true;
       state.stage = 4;
       events.push('complete');
@@ -686,5 +759,5 @@ export function createRunner() {
     return events;
   }
 
-  return { state, meditation, step, sit, stand, restart, nearby, impulse };
+  return { state, get meditation() { return meditation; }, step, sit, stand, restart, nearby, impulse };
 }
