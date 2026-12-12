@@ -12,14 +12,15 @@ import { createPracticeAudio } from './practice-audio.js';
 import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { connectIsland } from './shared.js?v=1.5.1';
-import { createMeritView } from './merit-view.js?v=1.5.1';
-import { MERIT_MIN, MERIT_MAX, formatMerit, isMerit } from './merit.js?v=1.5.1';
-import { createMeritSave } from './merit-save.js?v=1.5.1';
+import { connectIsland } from './shared.js?v=1.6.0';
+import { createMeritView } from './merit-view.js?v=1.6.0';
+import { MERIT_MIN, MERIT_MAX, formatMerit, isMerit } from './merit.js?v=1.6.0';
+import { createMeritSave } from './merit-save.js?v=1.6.0';
 import { createTimeAttackView } from './time-attack-view.js';
 import { HP_MAX } from './time-attack.js';
 import { pickNoviceName, sanitizeRoomId } from './names.js';
 import { createNameplates } from './nameplates.js';
+import { createEmoteUI } from './emote-ui.js';
 import { mountIcons, icon } from './icons.js';
 import { locations, locationOf, taskOf, miniMap, compassDisplay } from './navigation.js';
 
@@ -121,6 +122,13 @@ const hp = createTimeAttackView({
   requestTime: () => network?.requestTime(),
   onLow: () => audio.timeCue(false),
 });
+const emotes = createEmoteUI({
+  player, local, peers, appearance, canvas, sheet, solo: !shared,
+  selfId: () => selfId,
+  canPlay: () => boot.hidden && !hp.over && !seatPending && !temple.active &&
+    transportMode !== 'connecting',
+  send: (kind) => network?.emote(kind, player),
+});
 const eye = new THREE.Vector3(),
   look = new THREE.Vector3(),
   focus = new THREE.Vector3();
@@ -156,8 +164,10 @@ function updateSound() {
   b.firstElementChild.innerHTML = icon(audio.muted ? 'mute' : 'sound');
 }
 function openSheet(html) {
+  emotes.clear();
   input.reset();
   el('sheet-body').innerHTML = html;
+  if (el('emote-settings')) emotes.settings(el('emote-settings'));
   if (!sheet.open) sheet.showModal();
   updateMeditationPause();
 }
@@ -171,6 +181,7 @@ function journal() {
     '혼자 수련과 직접 연결의 공덕은 각각 이 브라우저에 저장됩니다.';
   const badge =
     (shared ? '<p class="novice-badge">이번 걸음의 이름 · <b>' + noviceName + '</b></p>' : '') +
+    '<section id="emote-settings"></section>' +
     '<p class="journal-merit"><b>공덕 <span id="journal-merit-value">' + formatMerit(merit.value) + '</span>' +
     '</b> · 악 ' + formatMerit(MERIT_MIN) + ' ↔ 0 ↔ ' + formatMerit(MERIT_MAX) + ' 선<br>펀치 적중 −10 · 피격 +5 · 명상 한 호흡 +5<br>' +
     '악은 붉은 오라, 선은 금빛 오라로 보입니다. 0점에서는 오라가 사라집니다.<br>' + saveInfo + '</p>' +
@@ -295,6 +306,7 @@ async function interact() {
   }
 }
 function restart() {
+  emotes.clear();
   if (player.seat !== null) {
     network?.seat(false);
     practiceAudio.stop();
@@ -496,6 +508,7 @@ const input = createInput({
     else stand();
   },
   onJournal: journal,
+  onEmoteKey: emotes.key,
   onGesture: startSound,
   enabled: () => boot.hidden && !hp.over,
   onLook: (dx, dy) => {
@@ -537,6 +550,7 @@ document
   .forEach((button) => (button.onclick = () => choosePractice(button.dataset.practice)));
 window.addEventListener('keydown', (event) => {
   if (
+    emotes.open ||
     player.area !== 'hall' ||
     activeMeditation() ||
     sheet.open ||
@@ -609,9 +623,11 @@ el('again').onclick = restart;
 
 function receivePeers(states) {
   const seen = new Set();
+  let changed = false;
   for (const s of states) {
     seen.add(s.id);
-    if (!peers.has(s.id))
+    if (!peers.has(s.id)) {
+      changed = true;
       peers.set(s.id, {
         rig: createAvatar(scene, {
           variant: 'visitor',
@@ -621,19 +637,24 @@ function receivePeers(states) {
         draw: { ...s },
         target: s,
       });
+    }
     const peer = peers.get(s.id);
     peer.name = s.name || peer.name;
     peer.target = s;
   }
   for (const [id, peer] of peers)
     if (!seen.has(id)) {
+      changed = true;
       auras.remove(peer.rig);
       disposeAvatar(peer.rig);
       peers.delete(id);
     }
+  if (changed) emotes.rosterChanged();
 }
 function endRound() {
   if (hp.over) return;
+  emotes.reset();
+  nameplates.clearSpeech();
   network?.leave();
   input.reset();
   if (sheet.open) sheet.close();
@@ -674,6 +695,7 @@ function connectNetwork(retry = false) {
     appearance,
     name: noviceName,
     onWelcome(welcome) {
+      emotes.reset();
       const { id, name, room, transport, merit: initialMerit } = welcome;
       selfId = id;
       noviceName = player.name = name;
@@ -687,6 +709,7 @@ function connectNetwork(retry = false) {
     },
     onPeers: receivePeers,
     onPunch: handleRemotePunch,
+    onEmote: emotes.receive,
     onMerit(update) {
       merit.confirmed(update);
       hp.online(update);
@@ -706,6 +729,7 @@ function connectNetwork(retry = false) {
     onRetryFailed: hp.retryFailed,
     onStatus: (s) => setText(el('presence'), s),
     onDisconnect: () => {
+      emotes.reset();
       hp.pause();
       transportMode = 'connecting';
       if (runner.state.seat !== null) stand();
@@ -1129,6 +1153,7 @@ function frame(now) {
     }
   }
   processEvents(events, now, practicing);
+  emotes.tick(now);
   player.aura = Math.sign(merit.value);
   network?.post(player);
   auras.update(now / 1000, reducedCameraMotion.matches);
@@ -1142,7 +1167,7 @@ function frame(now) {
   renderer.render(scene, camera);
   nameplates.update(
     camera,
-    shared ? { rig: local, state: player, name: noviceName } : null,
+    shared || local.speech ? { rig: local, state: player, name: noviceName } : null,
     peers,
     Boolean(activeMeditation()),
   );
@@ -1191,11 +1216,13 @@ window.islandSnapshot = () =>
     altarReady,
     world: { scene: scene.uuid, avatar: local.group.uuid, camera: camera.uuid },
     contacts: contacts(local),
+    expression: local.emote?.kind ?? null,
     peers: [...peers.values()].map((p) => ({
       ...p.draw,
       name: p.name,
       aura: auras.sign(p.rig),
       contacts: contacts(p.rig),
+      expression: p.rig.emote?.kind ?? null,
     })),
     events: history,
     drawCalls: renderer.info.render.calls,

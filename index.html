@@ -15,20 +15,30 @@
     />
     <title>바람매듭 · 청운사 구름무대와 바람마루</title>
     <link rel="icon" href="./assets/knot.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./style.css?v=1.5.1" />
+    <link rel="stylesheet" href="./style.css?v=1.6.0" />
     <link rel="stylesheet" href="./src/temple.css?v=1.0.0" />
     <link rel="stylesheet" href="./src/meditation.css?v=1.0.0" />
-    <link rel="stylesheet" href="./src/merit.css?v=1.5.1" />
-    <link rel="stylesheet" href="./src/time-attack.css?v=1.5.1" />
+    <link rel="stylesheet" href="./src/merit.css?v=1.6.0" />
+    <link rel="stylesheet" href="./src/time-attack.css?v=1.6.0" />
+    <link rel="stylesheet" href="./src/emotes.css?v=1.6.0" />
     <script type="importmap">
       {
         "imports": {
-          "./src/art/island.js": "./src/art/island.js?v=1.5.1",
-          "./src/course.js": "./src/course.js?v=1.5.1",
-          "./src/audio.js": "./src/audio.js?v=1.5.1",
-          "./src/time-attack.js": "./src/time-attack.js?v=1.5.1",
-          "./src/time-attack-view.js": "./src/time-attack-view.js?v=1.5.1",
-          "./src/sanctuary-protocol.js": "./src/sanctuary-protocol.js?v=1.5.1",
+          "./src/art/island.js": "./src/art/island.js?v=1.6.0",
+          "./src/course.js": "./src/course.js?v=1.6.0",
+          "./src/audio.js": "./src/audio.js?v=1.6.0",
+          "./src/time-attack.js": "./src/time-attack.js?v=1.6.0",
+          "./src/time-attack-view.js": "./src/time-attack-view.js?v=1.6.0",
+          "./src/sanctuary-protocol.js": "./src/sanctuary-protocol.js?v=1.6.0",
+          "./src/input.js": "./src/input.js?v=1.6.0",
+          "./src/nameplates.js": "./src/nameplates.js?v=1.6.0",
+          "./src/emotes.js": "./src/emotes.js?v=1.6.0",
+          "./src/emote-ui.js": "./src/emote-ui.js?v=1.6.0",
+          "./src/emote-icons.js": "./src/emote-icons.js?v=1.6.0",
+          "./src/emote-bubbles.js": "./src/emote-bubbles.js?v=1.6.0",
+          "./src/art/emote-motion.js": "./src/art/emote-motion.js?v=1.6.0",
+          "./src/art/novice.js": "./src/art/novice.js?v=1.6.0",
+          "./src/art/novice-head.js": "./src/art/novice-head.js?v=1.6.0",
           "three": "./vendor/three.module.min.js",
           "trystero/nostr": "./vendor/trystero-nostr.min.js"
         }
@@ -114,6 +124,10 @@
           <i></i>
         </div>
         <nav aria-label="수련 도구">
+          <button class="utility emote-trigger" type="button" aria-label="마음 전하기" aria-keyshortcuts="C"
+            aria-controls="emote-menu" aria-expanded="false" title="마음 전하기 (C)">
+            <span class="emote-glyph"></span><span>표현</span><kbd>C</kbd>
+          </button>
           <button class="utility" id="sound" type="button" aria-label="소리 끄기" title="소리 끄기">
             <span data-icon="sound"></span>
           </button>
@@ -208,6 +222,10 @@
       <div class="touch-base" aria-hidden="true"><i></i></div>
       <div id="stick" hidden><i></i></div>
       <div class="touch-actions">
+        <button class="jump emote-trigger" type="button" id="emote-touch" aria-label="마음 전하기"
+          aria-controls="emote-menu" aria-expanded="false">
+          <span class="emote-glyph"></span><span>표현</span>
+        </button>
         <button id="punch" class="jump punch-btn" type="button" aria-label="펀치">
           <span data-icon="punch"></span><span>펀치</span>
         </button>
@@ -217,6 +235,17 @@
       </div>
       <button id="action" class="action" hidden><kbd>F</kbd> <span></span></button>
       <div class="toast" id="notice" role="status"></div>
+      <div id="emote-layer" hidden>
+        <section id="emote-menu" role="dialog" aria-labelledby="emote-title" aria-describedby="emote-reach">
+          <header>
+            <h2 id="emote-title">마음 전하기</h2>
+            <button type="button" aria-label="표현창 닫기" id="emote-close"><span data-icon="close"></span></button>
+          </header>
+          <div id="emote-grid"></div>
+          <div id="emote-reach">주변 <b>12m</b> 안에 전해져요</div>
+        </section>
+      </div>
+      <span class="med-sr" id="emote-status" role="status" aria-atomic="true"></span>
       <div class="finish" hidden>
         <button id="photo"><span data-icon="camera"></span>풍경 저장</button
         ><button id="again"><span data-icon="again"></span>다시 걷기</button>
@@ -261,6 +290,6 @@
       <img src="./assets/knot.svg" width="46" height="46" alt="" />
       <span role="status">청운사 전망길을 여는 중…</span>
     </div>
-    <script type="module" src="./src/main.js?v=1.5.1"></script>
+    <script type="module" src="./src/main.js?v=1.6.0"></script>
   </body>
 </html>

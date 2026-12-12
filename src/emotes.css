@@ -1,0 +1,299 @@
+.emote-trigger {
+  position: relative;
+  color: #ffe4ab;
+  border-color: #f9d69d99;
+  touch-action: manipulation;
+}
+.utility.emote-trigger { padding: 0 12px; gap: 6px; }
+.emote-glyph { display: grid; place-items: center; }
+.utility .emote-glyph svg { width: 23px; height: 23px; }
+.emote-trigger kbd {
+  font: 600 11px var(--mono);
+  padding: 2px 4px;
+  border: 1px solid #f5da9a88;
+  border-radius: 4px;
+}
+.emote-trigger:disabled { cursor: default; opacity: .56; }
+.emote-trigger.cooling { opacity: .89; }
+.emote-trigger.cooling::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  padding: 3px;
+  border-radius: inherit;
+  background: conic-gradient(#ffdb90 var(--wait), transparent var(--wait));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.emote-trigger[aria-expanded="true"] { background: #385651; border-color: #ffda97; }
+#emote-touch { background: linear-gradient(155deg, #304e48ef, #152c2ddd); }
+@media (pointer: coarse) {
+  .utility.emote-trigger { display: none; }
+}
+@media (max-width: 1100px) {
+  .utility.emote-trigger { padding: 0; }
+  .utility.emote-trigger > :not(.emote-glyph) { display: none; }
+}
+@media (max-width: 910px) {
+  .journal-open > span:last-child { display: none; }
+  .journal-open { padding: 0 8px; }
+}
+@media (pointer: fine) and (max-width: 624px) {
+  .utility.emote-trigger { position: absolute; top: 64px; right: 0; }
+}
+@media (pointer: coarse) and (max-width: 365px) {
+  .touch-actions { gap: 7px; right: 12px; }
+  .touch-actions .jump { width: 53px; height: 53px; }
+  .touch-base { width: 64px; height: 64px; left: 14px; }
+}
+
+/* Lacquered frame with a fine inner edge, leaving the center of the world visible. */
+#emote-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: radial-gradient(ellipse at right, #04181738, #09171912);
+}
+#emote-menu {
+  position: absolute;
+  right: var(--pad);
+  top: max(84px, env(safe-area-inset-top) + 60px);
+  width: min(374px, 100% - 24px);
+  padding: 16px;
+  border: 1px solid #eac187;
+  border-radius: 21px;
+  color: var(--paper);
+  background:
+    radial-gradient(ellipse at 51% -16%, #41635a99, transparent 62%),
+    linear-gradient(147deg, #163836f9, #102826fc 78%, #172f2cf9);
+  box-shadow: inset 0 0 0 4px #10211f, inset 0 0 0 5px #986f4080, 0 12px 42px #0a11126e;
+  animation: unfold .19s cubic-bezier(.2,.78,.23,1.15);
+}
+#emote-menu header { position: relative; padding: 4px 0 14px; }
+#emote-menu h2 {
+  font: 700 21px/1.45 'AppleMyungjo', Batang, serif;
+  text-align: center;
+  letter-spacing: .07em;
+  margin: 0;
+  color: #fff0c9;
+}
+#emote-menu h2::before, #emote-menu h2::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  vertical-align: middle;
+  transform: rotate(45deg);
+  margin: 0 13px 3px;
+  background: #e5ba7f;
+  box-shadow: 0 0 8px #ffcc855c;
+}
+#emote-close {
+  position: absolute;
+  right: -7px;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  width: 44px;
+  height: 44px;
+  color: #d7ddcb;
+}
+#emote-close svg { width: 19px; height: 19px; }
+#emote-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#emote-grid button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 0 9px;
+  background: linear-gradient(#ffffff0f, #e4fbf406);
+  border: 1px solid #c2d3be2b;
+  border-radius: 13px;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 650;
+  color: #ffefd1;
+  transition: border-color .15s, background .15s;
+  touch-action: manipulation;
+}
+#emote-grid button:is(:focus-visible, :active) {
+  outline: none;
+  background: linear-gradient(#7a5c35, #503a28);
+  border-color: #ffcd77;
+  box-shadow: inset 0 0 0 1px #fed78861;
+}
+#emote-grid svg {
+  width: min(15.8vw, 61px);
+  height: auto;
+  filter: drop-shadow(0 2px 1px #09151377);
+  transition: transform .18s;
+}
+@media (hover: hover) {
+  #emote-grid button:hover { background: #d5c2802e; border-color: #e7c281; }
+  #emote-grid button:hover svg { transform: translateY(-2px) rotate(-5deg) scale(1.08); }
+  #emote-close:hover { color: #ffd89e; }
+}
+#emote-reach {
+  margin: 14px 0 2px;
+  font-size: 13px;
+  text-align: center;
+  color: #d2e0d3;
+}
+#emote-reach b { color: #face87; font: 650 13px var(--mono); }
+@keyframes unfold {
+  from { opacity: 0; transform: translateY(-5px) scale(.97); }
+}
+@media (min-width: 851px) and (max-width: 1110px) and (pointer: fine) {
+  #emote-menu { top: max(114px, env(safe-area-inset-top) + 90px); }
+}
+@media (pointer: coarse), (max-width: 850px) {
+  #emote-menu { right: 14px; top: auto; bottom: max(112px, env(safe-area-inset-bottom) + 93px); }
+}
+@media (max-width: 510px) {
+  #emote-menu { inset-inline: 0; margin-inline: auto; padding: 14px; }
+  #emote-grid button { font-size: 12px; }
+  #emote-grid { gap: 4px; }
+}
+@media (max-height: 565px) {
+  #emote-menu {
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    padding: 11px;
+    width: min(298px, 100% - 20px);
+  }
+  #emote-menu header { padding: 2px 0 8px; }
+  #emote-menu h2 { font-size: 17px; }
+  #emote-close { top: -9px; }
+  #emote-grid svg { width: min(13vh, 44px); }
+  #emote-grid button { font-size: 12px; padding: 3px 0; gap: 1px; }
+  #emote-reach { font-size: 12px; margin: 7px 0 0; }
+}
+@media (max-height: 565px) and (min-height: 350px) and (min-width: 700px) {
+  #emote-menu { bottom: 94px; }
+}
+
+.emote-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  color: #422d20;
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 750;
+  background: linear-gradient(175deg, #fffcec, #ffe6b5);
+  border: 1px solid #b37c42;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 2px #fff9dc, 0 3px 8px #170d045e;
+  transform-origin: center bottom;
+  animation: bubble-in .18s ease-out;
+  will-change: translate;
+}
+.emote-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: calc(var(--tail) - 5px);
+  width: 9px;
+  height: 9px;
+  background: #ffe9bc;
+  transform: rotate(45deg);
+  border: solid #b37c42;
+  border-width: 0 1px 1px 0;
+}
+.emote-bubble svg { height: 89%; width: auto; }
+.emote-bubble.compact { gap: 0; border-radius: 50px; }
+.emote-bubble b { font: 700 10px var(--mono); color: #31605a; margin-right: 3px; }
+.emote-bubble.quiet { box-shadow: 0 2px 4px #172a2988; animation: none; }
+.emote-bubble.quiet::after { display: none; }
+@keyframes bubble-in { from { scale: .84; } }
+@media (pointer: coarse), (max-width: 650px) {
+  .emote-bubble { font-size: 13px; gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #emote-menu, .emote-bubble { animation: none; }
+  #emote-grid button:hover svg { transform: none; }
+}
+
+#emote-settings {
+  padding: 12px 14px;
+  margin: 16px 0;
+  border-block: 1px solid #d4c1914a;
+  background: #0e262455;
+  font-size: 14px;
+  line-height: 1.45;
+}
+#emote-settings label { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+#emote-settings strong { color: #ffd19c; font-size: 16px; margin-right: auto; }
+#emote-settings small { margin: 5px 0 12px; }
+#emote-settings input { width: 18px; height: 18px; accent-color: #efbe79; }
+#emote-bots {
+  font: inherit;
+  background: #324b44;
+  color: var(--paper);
+  padding: 6px;
+  border: 1px solid #fff1cf59;
+  border-radius: 6px;
+  margin-left: auto;
+}
+#emote-settings summary { padding: 10px 0 1px; cursor: pointer; }
+#emote-people { margin-top: 7px; max-height: 168px; overflow: auto; color: #cad8cf; }
+@media (max-width: 370px) {
+  #emote-settings { padding: 9px 5px; font-size: 13px; }
+  #emote-bots { max-width: 65%; }
+}
+
+@media (pointer: coarse) and (max-width: 510px) {
+  /* Let the torso read while gesturing above the small-screen controls. */
+  .nameplates:has(.emote-bubble) ~ .place {
+    bottom: max(106px, env(safe-area-inset-bottom) + 82px);
+    max-width: 53vw;
+  }
+  .nameplates:has(.emote-bubble) ~ .place h1 {
+    margin: 0;
+    font-size: clamp(16px, 5.2vw, 22px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nameplates:has(.emote-bubble) ~ .place > :not(h1) { display: none; }
+}
+@media (max-height: 670px) and (max-width: 650px) {
+  #emote-menu { padding: 11px; }
+  #emote-menu header { padding: 2px 0 8px; }
+  #emote-menu h2 { font-size: 18px; }
+  #emote-close { top: -9px; }
+  #emote-grid svg { width: min(8vh, 46px); }
+  #emote-grid button { padding: 4px 0; gap: 2px; }
+  #emote-reach { font-size: 12px; margin: 8px 0 0; }
+}
+@media (min-width: 620px) and (max-width: 850px) {
+  #emote-menu { max-width: calc(50vw - 42px); }
+  #emote-grid svg { max-width: 100%; }
+}
+@media (min-width: 470px) and (max-width: 639px) and (max-height: 530px) {
+  #emote-menu { width: calc(50vw - 23px); left: auto; right: 8px; margin: 0; }
+  #emote-grid button { font-size: 11px; }
+  #emote-grid svg { max-width: 100%; }
+  #emote-menu h2 { font-size: 16px; }
+}
+@media (pointer: fine) and (max-height: 530px) {
+  body footer, body.in-hall footer {
+    border: 0;
+    left: auto;
+    bottom: auto;
+    top: 52px;
+    padding: 0;
+    max-width: calc(50vw - 112px);
+    text-align: right;
+  }
+  .keys-help, body.in-hall .hall-help { display: none; }
+}

@@ -5,7 +5,7 @@ const portraitMaterial = new THREE.MeshLambertMaterial({
   side: THREE.DoubleSide,
 });
 
-// A smooth-shaded, vertex-colour portrait assembled into one mesh per head.
+// Body and face geometry are shared, while each visitor has independent mesh state.
 class Sculpture {
   constructor() {
     this.p = [];
@@ -46,21 +46,21 @@ class Sculpture {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
     this.sculpt(new THREE.TubeGeometry(curve, 8, width, 6, false), color);
   }
-  mesh() {
+  geometry() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    return new THREE.Mesh(g, portraitMaterial);
+    g.userData.sharedPortrait = true;
+    return g;
   }
 }
 
-export function makeHead(parent, girl, mentor) {
-  const group = new THREE.Group(),
-    b = new Sculpture(),
+function buildHead(girl, mentor) {
+  const b = new Sculpture(),
+    details = new Sculpture(),
     eyes = new Sculpture(),
     lids = new Sculpture();
-  parent.add(group);
   const skin = 0xefbd97,
     blush = 0xde9d89,
     ink = 0x453529,
@@ -70,7 +70,7 @@ export function makeHead(parent, girl, mentor) {
   for (const side of [-1, 1]) {
     b.oval(side * 0.272, -0.027, 0.006, 0.066, 0.082, 0.052, skin, -side * 0.12);
     b.oval(side * 0.313, -0.022, -0.018, 0.02, 0.044, 0.018, blush);
-    b.oval(side * 0.181, -0.06, -0.183, 0.047, 0.02, 0.016, 0xe7a68c, side * 0.13);
+    details.oval(side * 0.181, -0.06, -0.183, 0.047, 0.02, 0.016, 0xe7a68c, side * 0.13);
     eyes.oval(side * 0.097, 0.017, -0.238, 0.026, 0.04, 0.015, ink, -side * 0.09);
     eyes.oval(side * 0.097 - 0.006, 0.03, -0.251, 0.007, 0.009, 0.003, 0xfdf3dc);
     lids.stroke(
@@ -82,7 +82,7 @@ export function makeHead(parent, girl, mentor) {
       0.006,
       ink,
     );
-    b.stroke(
+    details.stroke(
       [
         [side * 0.066, 0.075, -0.238],
         [side * 0.101, 0.083, -0.232],
@@ -93,7 +93,7 @@ export function makeHead(parent, girl, mentor) {
     );
   }
   b.oval(0, -0.034, -0.25, 0.038, 0.034, 0.033, 0xe8ac87);
-  b.stroke(
+  details.stroke(
     [
       [-0.043, -0.11, -0.233],
       [0, -0.123, -0.235],
@@ -180,9 +180,102 @@ export function makeHead(parent, girl, mentor) {
     b.oval(0, 0.244, 0.002, 0.29, 0.127, 0.275, 0xbb9e6c);
     b.oval(0, 0.26, 0, 0.286, 0.02, 0.274, 0x937a52);
   }
-  group.userData.eyes = eyes.mesh();
-  group.userData.lids = lids.mesh();
-  group.userData.lids.visible = false;
-  group.add(b.mesh(), group.userData.eyes, group.userData.lids);
+  for (const face of [eyes, lids]) {
+    for (const key of ['p', 'n', 'c']) face[key].push(...details[key]);
+  }
+  return { skull: b.geometry(), eyes: eyes.geometry(), lids: lids.geometry() };
+}
+
+const portraits = new Map();
+const expressions = new Map();
+
+export function makeHead(parent, girl, mentor) {
+  const style = mentor ? 'mentor' : girl ? 'girl' : 'boy';
+  if (!portraits.has(style)) portraits.set(style, buildHead(girl, mentor));
+  const base = portraits.get(style);
+  const group = new THREE.Group();
+  const eyes = new THREE.Mesh(base.eyes, portraitMaterial);
+  const lids = new THREE.Mesh(base.lids, portraitMaterial);
+  lids.visible = false;
+  group.userData = { eyes, lids, neutral: base.eyes };
+  group.add(new THREE.Mesh(base.skull, portraitMaterial), eyes, lids);
+  parent.add(group);
   return group;
+}
+
+// Follow the curved head so the ink sits on the skin even in side views.
+function sculptExpression(kind) {
+  const face = new Sculpture();
+  const ink = 0x432d2a, lip = 0x933d3c;
+  const surface = (x, y) => -0.251 * Math.sqrt(1 - (x / 0.291) ** 2 - ((y - 0.01) / 0.306) ** 2);
+  function line(points, width, tint = ink) {
+    face.stroke(points.map(([x, y]) => [x, y, surface(x, y) - 0.003]), width, tint);
+  }
+  function spot(x, y, w, h, tint, depth = 0.014, offset = 0) {
+    face.oval(x, y, surface(x, y) - offset, w, h, depth, tint);
+  }
+  const worried = kind === 'cry' || kind === 'sorry';
+  const happy = ['wave', 'laugh', 'thanks'].includes(kind);
+  for (const side of [-1, 1]) {
+    const x = side * 0.099;
+    const slope = worried ? -0.029 : kind === 'pout' ? 0.03 : 0;
+    const brow = kind === 'wow' ? 0.104 : kind === 'pout' ? 0.047 : 0.077;
+    line([[side * 0.058, brow - slope * 0.5], [x, brow + 0.01],
+      [side * 0.141, brow + slope * 0.5]], 0.009, 0x644336);
+    if (happy || kind === 'shy' || kind === 'cry') {
+      const arch = happy ? 0.024 : -0.013;
+      line([[x - 0.039, 0.012 - arch * 0.6], [x, 0.012 + arch],
+        [x + 0.039, 0.012 - arch * 0.6]], 0.009);
+    } else {
+      const big = kind === 'wow';
+      spot(x, 0.01, big ? 0.042 : 0.03, kind === 'pout' ? 0.02 : 0.044, ink);
+      spot(x - 0.009, 0.025, 0.009, 0.011, 0xfffaef, 0.005, 0.014);
+      if (worried) spot(x + 0.01, -0.005, 0.007, 0.006, 0xfffaef, 0.004, 0.014);
+    }
+    const warm = kind === 'shy' || kind === 'pout';
+    // Curve the blush over the cheek, including the soft bulge of a pout.
+    const puff = kind === 'pout';
+    const cheek = new THREE.PlaneGeometry(0.19, 0.132, 20, 14);
+    const points = cheek.attributes.position;
+    const colors = [];
+    const skin = new THREE.Color(0xefbd97);
+    const tint = new THREE.Color(warm ? 0xef7467 : 0xf39377);
+    for (let i = 0; i < points.count; i++) {
+      const u = points.getX(i), v = points.getY(i);
+      const px = side * 0.147 + u, py = v - 0.064;
+      const lift = Math.max(0, 1 - (u / 0.094) ** 2 - (v / 0.065) ** 2);
+      const redness = Math.max(0, 1 - (u / (warm ? 0.073 : 0.052)) ** 2 -
+        (v / (warm ? 0.045 : 0.025)) ** 2);
+      points.setXYZ(i, px, py, surface(px, py) + 0.003 - (puff ? 0.032 : 0.008) * lift ** 2);
+      const color = skin.clone().lerp(tint, Math.sqrt(redness));
+      colors.push(color.r, color.g, color.b);
+    }
+    cheek.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    cheek.computeVertexNormals();
+    face.sculpt(cheek, 0xffffff);
+    if (kind === 'cry') {
+      line([[x, -0.011], [x * 1.12, -0.052], [x * 1.17, -0.091]], 0.015, 0x75bde0);
+      spot(x * 1.17, -0.095, 0.021, 0.025, 0x96ddf7, 0.017, 0.009);
+      spot(x * 1.17, -0.088, 0.006, 0.006, 0xf3ffff, 0.004, 0.026);
+    }
+  }
+  if (kind === 'laugh' || kind === 'wow') {
+    const wide = kind === 'laugh';
+    spot(0, -0.111, wide ? 0.076 : 0.031, 0.042, 0x682f33, 0.019);
+    if (wide) line([[-0.075, -0.086], [0, -0.109], [0.075, -0.086]], 0.009, 0x682f33);
+    spot(0, -0.129, wide ? 0.045 : 0.019, 0.015, 0xed827a, 0.008, 0.021);
+  } else {
+    const width = kind === 'pout' ? 0.026 : happy ? 0.058 : 0.037;
+    const dip = worried ? 0.016 : kind === 'pout' ? 0.003 : -0.023;
+    line([[-width, -0.107], [0, -0.107 + dip], [width, -0.107]], 0.008, lip);
+  }
+  return face.geometry();
+}
+
+export function poseFace(head, meditation, kind) {
+  const { eyes, lids, neutral } = head.userData;
+  eyes.visible = !meditation;
+  lids.visible = meditation;
+  if (kind && !expressions.has(kind)) expressions.set(kind, sculptExpression(kind));
+  eyes.geometry = kind ? expressions.get(kind) : neutral;
 }

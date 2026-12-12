@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Facets, mixColor } from './mesh.js';
 import { LANDMARKS, WORLD_SURFACES } from '../course.js';
-import { makeHead } from './novice-head.js';
+import { makeHead, poseFace } from './novice-head.js';
+import { currentExpression, poseExpression, poseExpressionArm } from './emote-motion.js';
 import { chantBeatAt } from '../practice.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -683,8 +684,8 @@ export function poseAvatar(r, state, t = 0) {
   if (meditation && r.hasPose && r.meditationTime === undefined) r.seizaEntry = beginSeiza(r, t);
   if (!meditation) r.seizaEntry = undefined;
   r.hasPose = true;
-  r.head.userData.eyes.visible = !meditation;
-  r.head.userData.lids.visible = meditation;
+  const expression = currentExpression(r, state, t);
+  poseFace(r.head, meditation, expression?.kind);
   if (meditation || ['bow', 'pray', 'chant'].includes(state.mode)) return posePractice(r, state, t);
   r.meditationTime = undefined;
   if (r.beads) r.beads.visible = false;
@@ -743,6 +744,7 @@ export function poseAvatar(r, state, t = 0) {
       twist * 0.55,
     recoil.roll * 0.45,
   );
+  if (expression) poseExpression(r, expression);
   const wind = Math.sin(t * 4.1 - state.z * 0.12);
   r.tails.forEach((tail, i) => {
     tail.rotation.x =
@@ -833,9 +835,6 @@ export function poseAvatar(r, state, t = 0) {
         wrist.lerp(wristG, guardMix);
       }
     }
-    bone(limb.sleeve, shoulder, elbow);
-    bone(limb.forearm, elbow, wrist);
-    limb.palm.position.copy(wrist);
     if (punchArm && !hang && !climb && !sit) {
       const fistMix = s === punchArm ? punchBlend : punchBlend * 0.85;
       limb.palm.rotation.set(1.48 * fistMix, s * 0.65 * fistMix, 0);
@@ -843,7 +842,11 @@ export function poseAvatar(r, state, t = 0) {
     } else {
       limb.palm.rotation.set(hang || climb ? 1.15 : sit ? 0.32 : 0, 0, 0);
       limb.palm.scale.set(1, 1, 1);
+      if (expression?.weight) poseExpressionArm(torso, limb, elbow, wrist, expression);
     }
+    bone(limb.sleeve, shoulder, elbow);
+    bone(limb.forearm, elbow, wrist);
+    limb.palm.position.copy(wrist);
   }
   if (state.area === 'hall') {
     hallShadow(r, state, 0.93, 0.67);
@@ -864,7 +867,7 @@ export function poseAvatar(r, state, t = 0) {
 
 export function disposeAvatar(rig) {
   rig.group.traverse((obj) => {
-    if (obj.isMesh) obj.geometry.dispose();
+    if (obj.isMesh && !obj.geometry.userData.sharedPortrait) obj.geometry.dispose();
   });
   rig.group.removeFromParent();
   rig.shadow.removeFromParent();
