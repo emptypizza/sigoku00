@@ -32,11 +32,12 @@ test('local modes persist separately and storage restrictions never prevent play
   const local = createMeritSave('', one);
   assert.equal(local.readLocal('solo'), 0);
   local.writeLocal('solo', 15);
-  local.writeLocal('p2p', 30);
-  local.writeLocal('solo', 101);
+  local.writeLocal('p2p', -30);
+  local.writeLocal('solo', 1001);
+  local.writeLocal('p2p', -1001);
   const again = createMeritSave('', one);
   assert.equal(again.readLocal('solo'), 15);
-  assert.equal(again.readLocal('p2p'), 30);
+  assert.equal(again.readLocal('p2p'), -30);
   assert.equal(createMeritSave('', browser()).readLocal('solo'), 0);
   const blocked = { get localStorage() { throw new Error('denied'); } };
   const guest = createMeritSave('wss://example.org/ws', blocked);
@@ -70,4 +71,9 @@ test('the ledger applies actions to its latest balance across rooms, including a
   applyMerit(kv, 'strike');
   assert.equal(db.get('balance'), 0);
   assert.equal(create().claimMat('a', false).visitor.merit, 0);
+  applyMerit(kv, 'strike');
+  assert.equal(create().claimMat('a', false).visitor.merit, -10);
+  db.set('balance', 100);
+  assert.equal(create().claimMat('a', false).visitor.merit, 100);
+  assert.equal(applyMerit(kv, 'breath').value, 105);
 });

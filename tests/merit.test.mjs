@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MERIT_MAX, MERIT_START, meritChange } from '../src/merit.js';
+import { MERIT_MIN, MERIT_MAX, MERIT_START, isMerit, meritChange } from '../src/merit.js';
 import { createRoomCore } from '../worker/src/room-core.mjs';
 
 function pair(merit = MERIT_START) {
@@ -26,10 +26,9 @@ test('only accepted hits change the two private totals, including partial and ca
     { reason: 'strike', value: 70, delta: -10 },
     { reason: 'patience', value: 85, delta: 5 },
   ]);
-  for (let i = 0; i < 7; i++) hit(3000 + i * 400);
-  assert.deepEqual([a.merit, b.merit], [0, MERIT_MAX]);
-  assert.deepEqual(hit(5800).meritUpdates.map(({ change }) => change.delta), [0, 0]);
-  assert.deepEqual(meritChange(5, 'strike'), { reason: 'strike', value: 0, delta: -5 });
+  for (let i = 0; i < 183; i++) hit(3000 + i * 400);
+  assert.deepEqual([a.merit, b.merit], [MERIT_MIN, MERIT_MAX]);
+  assert.deepEqual(hit(76200).meritUpdates.map(({ change }) => change.delta), [0, 0]);
   assert.ok(room.snapshot().every((p) => !Object.hasOwn(p, 'merit')));
 });
 
@@ -68,12 +67,24 @@ for (const mode of ['meditate', 'sit']) {
   });
 }
 
-test('a first visit starts at zero and can earn merit without going into debt', () => {
+test('a first visit starts at zero and crosses from good to evil without losing the remainder', () => {
   const { room, a, b } = pair();
   assert.equal(MERIT_START, 0);
   assert.deepEqual([a.merit, b.merit], [0, 0]);
   room.punch('a', { targetId: 'b' }, 1000);
-  assert.deepEqual([a.merit, b.merit], [0, 5]);
+  assert.deepEqual([a.merit, b.merit], [-10, 5]);
   room.punch('b', { targetId: 'a' }, 1500);
-  assert.deepEqual([a.merit, b.merit], [5, 0]);
+  assert.deepEqual([a.merit, b.merit], [-5, -5]);
+  assert.equal(meritChange(-5, 'breath').value, 0);
+  assert.equal(meritChange(0, 'breath').value, 5);
+});
+
+test('the signed scale accepts only integers in range and reports the actual change at either end', () => {
+  assert.deepEqual([MERIT_MIN, MERIT_START, MERIT_MAX], [-1000, 0, 1000]);
+  for (const value of [-1000, -1, 0, 100, 1000]) assert.ok(isMerit(value));
+  for (const value of [-1001, 1001, -1.5, '5', NaN]) assert.equal(isMerit(value), false);
+  assert.deepEqual(meritChange(-995, 'strike'), { reason: 'strike', value: -1000, delta: -5 });
+  assert.deepEqual(meritChange(998, 'breath'), { reason: 'breath', value: 1000, delta: 2 });
+  assert.equal(meritChange(-1000, 'patience').value, -995);
+  assert.equal(meritChange(1000, 'strike').value, 990);
 });

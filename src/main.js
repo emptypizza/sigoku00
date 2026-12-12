@@ -10,10 +10,10 @@ import { createPracticeAudio } from './practice-audio.js';
 import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { connectIsland } from './shared.js?v=1.2.0';
-import { createMeritView } from './merit-view.js?v=1.2.0';
-import { MERIT_MAX } from './merit.js?v=1.2.0';
-import { createMeritSave } from './merit-save.js';
+import { connectIsland } from './shared.js?v=1.3.0';
+import { createMeritView } from './merit-view.js?v=1.3.0';
+import { MERIT_MIN, MERIT_MAX, formatMerit } from './merit.js?v=1.3.0';
+import { createMeritSave } from './merit-save.js?v=1.3.0';
 import { pickNoviceName, sanitizeRoomId } from './names.js';
 import { createNameplates } from './nameplates.js';
 import { mountIcons, icon } from './icons.js';
@@ -157,8 +157,8 @@ function journal() {
     '혼자 수련과 직접 연결의 공덕은 각각 이 브라우저에 저장됩니다.';
   const badge =
     (shared ? '<p class="novice-badge">이번 걸음의 이름 · <b>' + noviceName + '</b></p>' : '') +
-    '<p class="journal-merit"><b>공덕 <span id="journal-merit-value">' + merit.value + '</span> / ' + MERIT_MAX +
-    '</b> · 펀치 적중 −10 · 피격 +5 · 명상 한 호흡 +5<br>' + saveInfo + '</p>';
+    '<p class="journal-merit"><b>공덕 <span id="journal-merit-value">' + formatMerit(merit.value) + '</span>' +
+    '</b> · 악 ' + formatMerit(MERIT_MIN) + ' ↔ 0 ↔ ' + formatMerit(MERIT_MAX) + ' 선<br>펀치 적중 −10 · 피격 +5 · 명상 한 호흡 +5<br>' + saveInfo + '</p>';
   if (player.area === 'hall') {
     const totals = temple.practice.state.totals;
     const rows = [
@@ -1069,6 +1069,7 @@ window.islandSnapshot = () =>
     room: activeRoom,
     name: noviceName,
     merit: merit.value,
+    meritMin: MERIT_MIN,
     meritMax: MERIT_MAX,
     player,
     nearby: player.area === 'hall' ? 'practice' : runner.nearby(),

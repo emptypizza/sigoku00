@@ -1,12 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { createRoomCore, MAX_ROOM_VISITORS } from './room-core.mjs';
 import { sanitizeRoomId } from '../../src/names.js';
-import { MERIT_MAX, MERIT_PROTOCOL, MERIT_START } from '../../src/merit.js';
+import { MERIT_MIN, MERIT_MAX, MERIT_PROTOCOL, MERIT_START } from '../../src/merit.js';
 import { applyMerit, parseMeritKey, readMerit } from './merit-store.mjs';
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
-const RELEASE_VERSION = '1.2.0';
+const RELEASE_VERSION = '1.3.0';
 const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {
@@ -338,7 +338,7 @@ export default {
           ok: true,
           service: 'sigoku00-sanctuary',
           version: RELEASE_VERSION,
-          merit: { start: MERIT_START, max: MERIT_MAX, persistence: 'browser-key' },
+          merit: { min: MERIT_MIN, start: MERIT_START, max: MERIT_MAX, persistence: 'browser-key' },
           botsPerRoom: 5,
           maxVisitorsPerRoom: MAX_ROOM_VISITORS,
           maxRooms: MAX_SHARDS,
