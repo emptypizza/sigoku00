@@ -1,4 +1,4 @@
-import { MERIT_MIN, MERIT_MAX, MERIT_START, formatMerit, isMerit, meritChange } from './merit.js?v=1.5.0';
+import { MERIT_MIN, MERIT_MAX, MERIT_START, formatMerit, isMerit, meritChange } from './merit.js?v=1.5.1';
 
 export function createMeritView(root, announce) {
   const meter = root.querySelector('meter');

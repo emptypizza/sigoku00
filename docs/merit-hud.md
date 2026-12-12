@@ -1,6 +1,6 @@
 # 바람매듭의 공덕 게이지
 
-[온라인 도량 입장](https://emptypizza.github.io/sigoku00/?v=1.5.0) · [PC 적중 화면](merit/desktop-loss.png) · [모바일 피격 화면](merit/mobile-gain.png)
+[온라인 도량 입장](https://emptypizza.github.io/sigoku00/?v=1.5.1) · [PC 적중 화면](merit/desktop-loss.png) · [모바일 피격 화면](merit/mobile-gain.png)
 
 화면 위쪽 중앙의 연꽃 옆에 **나의 공덕**이 표시된다. 처음에는 [화면 중앙의 0](merit/neutral.png)에서 시작한다. 왼쪽 끝은 **악 −1000**, 오른쪽 끝은 **+1000 선**이다. 한 칸은 100점이다. 흰 선이 0에 고정되고 마름모가 현재 점수를 가리킨다. 음수는 중앙에서 왼쪽으로 주홍색이, 양수는 오른쪽으로 금빛이 차오른다. [다른 도량에서 +5점이 복원된 모습](merit/restored.png)
 
@@ -66,9 +66,9 @@ Node.js와 Chrome, Playwright를 사용할 수 있는 환경에서 실행한다.
 
 ```sh
 npm test
-node tests/aura-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.5.0' /tmp/sigoku00-aura
-node tests/merit-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.5.0' /tmp/sigoku00-merit
-node tests/desktop.mjs 'https://emptypizza.github.io/sigoku00/?mode=solo&v=1.5.0' /tmp/sigoku00-summit
+node tests/aura-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.5.1' /tmp/sigoku00-aura
+node tests/merit-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.5.1' /tmp/sigoku00-merit
+node tests/desktop.mjs 'https://emptypizza.github.io/sigoku00/?mode=solo&v=1.5.1' /tmp/sigoku00-summit
 ```
 
 [오라 테스트](../tests/aura-play.mjs)는 두 브라우저에서 서로의 색 변화, 0점에서 오라 해제, 동시에 같은 자리를 쓰려는 경우와 터치로 이어 앉기를 확인한다. 목교 계단과 구름무대에서 착석하고 운림당에 들어갔다가 부두와 포구로 내려가 명상해 본다. [방석 테스트](../tests/field-cushions.test.mjs)는 42개 좌표의 간격, 착석·기립, 중복 점유 방지, 호흡 보상과 공개 정보 범위를 검사한다.

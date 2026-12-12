@@ -30,7 +30,9 @@ export function applyMerit(kv, reason) {
 // One clock for all sockets sharing a browser profile. A normal close pauses
 // the last session immediately. If the room disappeared without a close event,
 // recover from the last server checkpoint instead of charging hours offline.
-const LOST_SESSION_MS = 100_000;
+// Clients send a pulse every 25s. Allow for throttled background tabs, but
+// don't let a half-open transport bill a sleeping device until TCP times out.
+export const LOST_SESSION_MS = 100_000;
 
 export function openProfile(kv, id, now, retry = false) {
   let data = kv.get(ROUND_KEY);
@@ -40,13 +42,18 @@ export function openProfile(kv, id, now, retry = false) {
     for (const [key, seen] of active) {
       if (now - seen > LOST_SESSION_MS) delete data.sessions[key];
     }
-    if (!Object.keys(data.sessions).length) data.pausedAt = Math.max(...active.map(([, seen]) => seen));
+    if (!Object.keys(data.sessions).length) {
+      // A stale socket can outlive another tab whose close we did receive.
+      // Its old heartbeat must never roll back the time that tab played.
+      data.pausedAt = Math.max(data.lastExit ?? 0, ...active.map(([, seen]) => seen));
+    }
   }
   data.round = resumeRound(data.round, data.pausedAt, now);
   data.pausedAt = null;
   if (now >= data.round.expiresAt && retry) {
     data.round = startRound(now);
     data.sessions = {};
+    delete data.lastExit;
   }
   if (now < data.round.expiresAt) data.sessions[id] = now;
   kv.put(ROUND_KEY, data);
@@ -56,24 +63,35 @@ export function openProfile(kv, id, now, retry = false) {
 export function closeProfile(kv, id, now) {
   const data = kv.get(ROUND_KEY);
   if (!data?.sessions || !Object.hasOwn(data.sessions, id)) return;
+  const seen = data.sessions[id];
+  const exit = now - seen > LOST_SESSION_MS ? seen : now;
   delete data.sessions[id];
-  if (!Object.keys(data.sessions).length) data.pausedAt = now;
+  data.lastExit = Math.max(exit, data.lastExit ?? 0);
+  if (!Object.keys(data.sessions).length) data.pausedAt = data.lastExit;
   kv.put(ROUND_KEY, data);
 }
 
-export function checkpoint(kv, id, now) {
+function activeProfile(kv, id, now) {
   const data = kv.get(ROUND_KEY);
   if (!data?.sessions || !Object.hasOwn(data.sessions, id)) return null;
+  if (now - data.sessions[id] <= LOST_SESSION_MS) return data;
+  closeProfile(kv, id, now);
+  return null;
+}
+
+export function checkpoint(kv, id, now) {
+  const data = activeProfile(kv, id, now);
+  if (!data) return null;
   data.sessions[id] = now;
   kv.put(ROUND_KEY, data);
-  return data.round;
+  return { merit: readMerit(kv), round: data.round };
 }
 
 // The room supplies both the authenticated connection and acceptance time.
 // One synchronous ledger turn applies both rewards, including at a merit cap.
 export function recordAction(kv, reason, id, acceptedAt) {
-  const data = kv.get(ROUND_KEY);
-  if (!data?.sessions || !Object.hasOwn(data.sessions, id)) return null;
+  const data = activeProfile(kv, id, acceptedAt);
+  if (!data) return null;
   const { round } = data;
   if (acceptedAt < round.startedAt || acceptedAt >= round.expiresAt) return null;
   const change = applyMerit(kv, reason);

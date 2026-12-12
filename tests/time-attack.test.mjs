@@ -49,7 +49,7 @@ test('rejoining, duplicate retries and new rooms keep the current round and exis
   assert.equal(next.round.startedAt, first.round.startedAt);
   assert.equal(hpAt(next.round, t + 60001), 60);
   const end = next.round.expiresAt;
-  checkpoint(kv, 'a', end);
+  for (let at = t + 120000; at <= end; at += 60000) checkpoint(kv, 'a', at);
   closeProfile(kv, 'a', end);
   closeProfile(kv, 'b', end);
   assert.equal(recordAction(kv, 'patience', 'a', end), null);
@@ -134,7 +134,9 @@ test('two concurrent rooms share one clock, including an action in the other tab
   openProfile(kv, 'a', t);
   openProfile(kv, 'b', t + 15000);
   recordAction(kv, 'strike', 'b', t + 16000);
-  assert.equal(hpAt(checkpoint(kv, 'a', t + 20000), t + 20000), 61);
+  const profile = checkpoint(kv, 'a', t + 20000);
+  assert.equal(hpAt(profile.round, t + 20000), 61);
+  assert.equal(profile.merit, -10);
   closeProfile(kv, 'a', t + 26000);
   closeProfile(kv, 'b', t + 40000);
   closeProfile(kv, 'a', t + 50000);
@@ -152,4 +154,64 @@ test('a lost socket without a close event resumes from its last server checkpoin
   assert.equal(hpAt(round, resumed + 34999), 60);
   assert.equal(hpAt(round, resumed + 35000), 59);
   assert.equal(checkpoint(kv, 'a', resumed + 1000), null);
+});
+
+test('a lost socket never overwrites a later confirmed exit in a different tab', () => {
+  const kv = ledger();
+  openProfile(kv, 'lost', t);
+  checkpoint(kv, 'lost', t + 25000);
+  openProfile(kv, 'second', t + 35000);
+  checkpoint(kv, 'second', t + 60000);
+  closeProfile(kv, 'second', t + 80000);
+  const later = t + 86400000;
+  const { round } = openProfile(kv, 'third', later);
+  assert.equal(later - round.startedAt, 80000);
+  assert.equal(hpAt(round, later), 59);
+  assert.equal(hpAt(round, later + 40000), 58);
+});
+
+test('a clock sync includes the latest merit when HP is full in another room', () => {
+  const kv = ledger();
+  openProfile(kv, 'a', t);
+  openProfile(kv, 'b', t + 1);
+  for (let i = 0; i < 60; i++) recordAction(kv, 'strike', 'a', t + 500 * i);
+  const first = checkpoint(kv, 'b', t + 30000);
+  assert.equal(hpAt(first.round, t + 30000), 120);
+  const action = recordAction(kv, 'breath', 'a', t + 36000);
+  assert.equal(action.healed, false);
+  const second = checkpoint(kv, 'b', t + 37000);
+  assert.deepEqual(second.round, first.round);
+  assert.equal(second.merit, first.merit + 5);
+});
+
+test('late disconnect, clock sync or action after sleep cannot spend offline minutes', () => {
+  for (const signal of ['close', 'time', 'action']) {
+    const kv = ledger(10);
+    openProfile(kv, 'a', t);
+    checkpoint(kv, 'a', t + 25000);
+    const late = t + 17 * 60000;
+    if (signal === 'close') closeProfile(kv, 'a', late);
+    if (signal === 'time') assert.equal(checkpoint(kv, 'a', late), null);
+    if (signal === 'action') assert.equal(recordAction(kv, 'breath', 'a', late), null);
+    const now = late + 50000;
+    const { round, merit } = openProfile(kv, 'b', now);
+    assert.equal(now - round.startedAt, 25000);
+    assert.equal(merit, 10);
+    assert.equal(hpAt(round, now + 34999), 60);
+    assert.equal(hpAt(round, now + 35000), 59);
+  }
+});
+
+test('room checks a silent connection after hibernation but leaves a slow active tab alone', () => {
+  const room = createRoomCore({ botCount: 0 });
+  const a = room.join({ id: 'a', ledgerId: 'profile', round: startRound(t) }).visitor;
+  a.lastTimeSync = t;
+  room.hydrate(structuredClone([a]));
+  assert.deepEqual(room.expired(t + 60000), []);
+  assert.deepEqual(room.expired(t + 100001).map((v) => v.id), ['a']);
+  const kv = ledger();
+  openProfile(kv, 'a', t);
+  for (let i = 1; i <= 59; i++) assert.ok(checkpoint(kv, 'a', t + 60000 * i));
+  const final = checkpoint(kv, 'a', t + 3600000);
+  assert.equal(hpAt(final.round, t + 3600000), 0);
 });

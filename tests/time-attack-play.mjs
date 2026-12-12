@@ -73,11 +73,21 @@ try {
   await c.reload({ waitUntil: 'domcontentloaded' });
   await ready(c);
   await check(c, 'reloaded', 59);
+  const d = await open('-d');
+  await check(d, 'other-room', 59);
   await c.keyboard.press('f');
   await c.locator('#med-free').click();
   await c.waitForFunction(() => window.islandSnapshot().hp === 60);
   await check(c, 'healed', 60);
   assert.equal((await readWorld(c)).merit, 5);
+  await c.keyboard.press('Escape');
+  await d.waitForFunction(() => {
+    const s = window.islandSnapshot();
+    return s.hp === 60 && s.merit === 5 && s.aura === 1;
+  }, null, { timeout: 35000 });
+  await check(d, 'other-room-synced', 60);
+  assert.equal(await d.locator('#hp-delta').textContent(), '');
+  assert.equal(await d.locator('#merit-delta').textContent(), '');
   assert.deepEqual(errors, []);
   await writeFile(join(output, 'checks.json'), JSON.stringify({ checks, errors }, null, 2));
 } finally {

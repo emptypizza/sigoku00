@@ -1,6 +1,6 @@
 # 바람매듭 타임 어택
 
-[온라인 도량에서 플레이](https://emptypizza.github.io/sigoku00/?v=1.5.0) · [공덕과 오라](merit-hud.md)
+[온라인 도량에서 플레이](https://emptypizza.github.io/sigoku00/?v=1.5.1) · [공덕과 오라](merit-hud.md)
 
 ![청운사 전망길의 공덕 게이지와 절반 찬 세로 HP 바](merit/hp-start.png)
 
@@ -29,7 +29,7 @@ HP 0에서 조작이 멈추고 사용 중이던 방석과 전망석은 다른 �
 
 - [게임 규칙](../src/time-attack.js)은 종료 시각까지 남은 시간을 분 단위로 올림해 HP로 표시한다. 초당 쓰기 작업 없이 경과 시간을 반영한다. 회복할 때는 종료 시각에 60초만 더한다.
 - [도량 서버](../worker/src/room-core.mjs)가 인정한 행동을 [개인 저장소](../worker/src/merit-store.mjs)에 전달한다. 저장소가 하나의 작업으로 공덕과 HP를 갱신한다. 다른 방문자에게는 HP나 종료 시각을 전송하지 않는다.
-- 같은 브라우저 프로필로 여러 도량을 열어도 온라인 타이머는 하나다. 마지막 연결이 닫히면 일시 정지한다. 방을 바꾸거나 새로고침해도 분 단위 미만의 경과 시간이 유지된다. 서버가 연결 종료 통지를 받지 못한 경우에는 마지막 통신 기록을 바탕으로 복구한다.
+- 같은 브라우저 프로필로 여러 도량을 열어도 온라인 타이머는 하나다. 다른 탭에서 바뀐 HP와 공덕, 오라는 다음 서버 동기화 때 함께 반영된다. 마지막 연결이 닫히면 일시 정지한다. 방을 바꾸거나 새로고침해도 분 단위 미만의 경과 시간이 유지된다. 브라우저는 25초마다 접속을 확인한다. 절전이나 통신 단절로 100초 넘게 확인이 없으면 마지막으로 확인된 시각에 멈추고, 다시 연결할 때 이어 간다.
 - 키 저장 범위는 공덕과 같다. 다른 브라우저를 사용하거나 사이트 저장 데이터를 삭제하면 별도 기록이 생긴다. 혼자 수련과 WebRTC 직접 연결은 각 모드의 타이머와 공덕을 브라우저에 따로 보관한다.
 - [화면 표시](../src/time-attack-view.js)는 서버에서 받은 시간을 기준으로 초를 센다. 온라인 게임오버 판정과 재도전 승인은 서버가 맡는다. 동작 줄이기를 켜면 입자, 강조와 전환 효과가 멈춘다.
 
@@ -39,12 +39,12 @@ Chrome과 Playwright가 필요하다. 별도 위치에 설치한 경우 `PLAYWRI
 
 ```sh
 npm test
-node tests/time-attack-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.5.0' /tmp/sigoku00-time
-node tests/aura-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.5.0' /tmp/sigoku00-aura
-node tests/merit-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.5.0' /tmp/sigoku00-merit
+node tests/time-attack-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.5.1' /tmp/sigoku00-time
+node tests/aura-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.5.1' /tmp/sigoku00-aura
+node tests/merit-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.5.1' /tmp/sigoku00-merit
 ```
 
-[접속 시간 테스트](../tests/time-attack-play.mjs)는 같은 프로필로 두 도량을 열고 차례로 닫은 뒤 실제 65초 후에 재접속한다. 남은 시간, 첫 차감, 새로고침과 명상 회복을 검사한다. [게임오버 테스트](../tests/time-attack-over.mjs)는 로컬 전용 진입점으로 남은 시간이 15초인 직전 방문을 준비한다. 서버의 1분 규칙은 그대로 둔다. 프로젝트 루트에서 각각의 명령을 별도 터미널에서 실행한다.
+[접속 시간 테스트](../tests/time-attack-play.mjs)는 같은 프로필로 두 도량을 열고 차례로 닫은 뒤 실제 65초 후에 재접속한다. 남은 시간, 첫 차감, 새로고침, 명상 회복과 다른 도량의 HP·공덕·오라 동기화를 검사한다. [게임오버 테스트](../tests/time-attack-over.mjs)는 로컬 전용 진입점으로 남은 시간이 15초인 직전 방문을 준비한다. 서버의 1분 규칙은 그대로 둔다. 프로젝트 루트에서 각각의 명령을 별도 터미널에서 실행한다.
 
 ```sh
 python3 -m http.server 4399 --bind 127.0.0.1

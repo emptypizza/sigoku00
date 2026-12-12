@@ -4,6 +4,7 @@ import { uniqueNoviceName, isValidNoviceName, noviceNameFromId } from '../../src
 import { MAX_ROOM_VISITORS, validateMoveState } from '../../src/sanctuary-protocol.js';
 import { createBotManager } from '../../src/bots.js';
 import { MERIT_START, isMerit, meritChange } from '../../src/merit.js';
+import { LOST_SESSION_MS } from './merit-store.mjs';
 import { startRound, isRound, recover } from '../../src/time-attack.js';
 
 export { MAX_ROOM_VISITORS, validateMoveState };
@@ -94,6 +95,7 @@ export function createRoomCore({
         ledgerId: rec.ledgerId ?? null,
         breathSince: rec.breathSince ?? null,
         lastPunchAt: rec.lastPunchAt,
+        lastTimeSync: rec.lastTimeSync ?? Date.now(),
         state: rec.state,
       });
     }
@@ -111,6 +113,7 @@ export function createRoomCore({
       id,
       name: uniqueNoviceName(name, usedNames, id),
       ledgerId,
+      lastTimeSync: Date.now(),
       round,
       merit: isMerit(merit) ? merit : MERIT_START,
       breathSince: null,
@@ -303,7 +306,8 @@ export function createRoomCore({
     hydrate,
     canJoin,
     visitor: (id) => visitors.get(id),
-    expired: (now) => Array.from(visitors.values()).filter((v) => now >= v.round.expiresAt),
+    expired: (now) => Array.from(visitors.values()).filter((v) =>
+      now >= v.round.expiresAt || (v.ledgerId && now - v.lastTimeSync > LOST_SESSION_MS)),
     join,
     leave,
     claimMat,

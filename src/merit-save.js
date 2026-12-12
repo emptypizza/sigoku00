@@ -1,4 +1,4 @@
-import { isMerit, MERIT_START, MERIT_PROTOCOL } from './merit.js?v=1.5.0';
+import { isMerit, MERIT_START, MERIT_PROTOCOL } from './merit.js?v=1.5.1';
 import { isRound } from './time-attack.js';
 
 const prefix = 'sigoku00.merit.v1.';

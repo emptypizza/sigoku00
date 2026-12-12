@@ -7,7 +7,7 @@ import { parseMeritKey, openProfile, closeProfile, checkpoint, recordAction } fr
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
-const RELEASE_VERSION = '1.5.0';
+const RELEASE_VERSION = '1.5.1';
 const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {
@@ -170,16 +170,30 @@ export class TempleRoom extends DurableObject {
       try {
         await this.pendingMerit.get(id);
         const ledgers = this.env.MERIT_LEDGER;
-        const round = await ledgers.get(ledgers.idFromString(id)).syncPlayer(visitor.id);
+        const profile = await ledgers.get(ledgers.idFromString(id)).syncPlayer(visitor.id);
         if (this.core.visitor(visitor.id) !== visitor) return;
-        if (!round) {
-          ws.close(1011, 'refresh-profile');
+        if (!profile) {
+          // A device can go to sleep without closing its WebSocket. Release
+          // the seat and let the browser rejoin from its last confirmed time.
+          this.core.leave(visitor.id);
+          ws.serializeAttachment(null);
+          broadcast(this.ctx.getWebSockets(), { t: 'peer_leave', id: visitor.id }, ws);
+          ws.close(4002, 'refresh-profile');
           return;
         }
-        if (round.expiresAt > visitor.round.expiresAt) {
+        visitor.lastTimeSync = Date.now();
+        const { round, merit } = profile;
+        // Another room may have changed merit even when HP was already full.
+        if (round.expiresAt > visitor.round.expiresAt ||
+            (round.expiresAt === visitor.round.expiresAt && merit !== visitor.merit)) {
+          const aura = Math.sign(merit);
+          if (aura !== Math.sign(visitor.merit)) {
+            broadcast(this.ctx.getWebSockets(), { t: 'aura', id: visitor.id, aura }, ws);
+          }
+          visitor.merit = merit;
           visitor.round = round;
-          ws.serializeAttachment(visitor);
         }
+        ws.serializeAttachment(visitor);
       } catch {
         try { ws.close(1011, 'time-unavailable'); } catch {}
         return;
@@ -194,7 +208,9 @@ export class TempleRoom extends DurableObject {
         await this.releaseClock(visitor);
       }
     } else {
-      try { ws.send(JSON.stringify({ t: 'time', round: visitor.round, serverNow: now })); } catch {}
+      try {
+        ws.send(JSON.stringify({ t: 'time', round: visitor.round, merit: visitor.merit, serverNow: now }));
+      } catch {}
     }
   }
 
