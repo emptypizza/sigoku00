@@ -58,6 +58,7 @@ export function connectIsland({
   onWelcome,
   onPeers,
   onPunch,
+  onMerit,
   onStatus,
   onDisconnect,
 }) {
@@ -367,7 +368,9 @@ export function connectIsland({
         peersMap.clear();
         for (const p of msg.peers || []) peersMap.set(p.id, p);
         lastEncoded = '';
-        onWelcome?.({ id: msg.id, name: currentName, room: currentRoom, transport: 'worker' });
+        onWelcome?.({
+          id: msg.id, name: currentName, room: currentRoom, transport: 'worker', merit: msg.merit,
+        });
         emitPeers();
         if (lastPose && socket.readyState === WebSocket.OPEN) {
           socket.send(JSON.stringify({ t: 'move', state: lastPose }));
@@ -392,6 +395,11 @@ export function connectIsland({
         const resolve = pendingReqs.get(msg.reqId);
         pendingReqs.delete(msg.reqId);
         resolve(msg.t === 'mat' ? msg.mat : msg.seat);
+        return;
+      }
+
+      if (welcomed && msg.t === 'merit') {
+        onMerit?.(msg);
         return;
       }
 
