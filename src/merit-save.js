@@ -1,4 +1,5 @@
-import { isMerit, MERIT_START, MERIT_PROTOCOL } from './merit.js?v=1.4.0';
+import { isMerit, MERIT_START, MERIT_PROTOCOL } from './merit.js?v=1.5.0';
+import { isRound } from './time-attack.js';
 
 const prefix = 'sigoku00.merit.v1.';
 
@@ -49,6 +50,17 @@ export function createMeritSave(endpoint, browser = window) {
     },
     writeLocal(mode, value) {
       if ((mode === 'solo' || mode === 'p2p') && isMerit(value)) write(mode, String(value));
+    },
+    readRound(mode) {
+      if (mode !== 'solo' && mode !== 'p2p') return null;
+      try {
+        const round = JSON.parse(read('time-attack.' + mode));
+        return isRound(round) ? round : null;
+      } catch { return null; }
+    },
+    writeRound(mode, round) {
+      if ((mode === 'solo' || mode === 'p2p') && isRound(round))
+        write('time-attack.' + mode, JSON.stringify(round));
     },
   };
 }

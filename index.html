@@ -15,16 +15,20 @@
     />
     <title>바람매듭 · 청운사 구름무대와 바람마루</title>
     <link rel="icon" href="./assets/knot.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./style.css?v=1.4.0" />
+    <link rel="stylesheet" href="./style.css?v=1.5.0" />
     <link rel="stylesheet" href="./src/temple.css?v=1.0.0" />
     <link rel="stylesheet" href="./src/meditation.css?v=1.0.0" />
-    <link rel="stylesheet" href="./src/merit.css?v=1.4.0" />
+    <link rel="stylesheet" href="./src/merit.css?v=1.5.0" />
+    <link rel="stylesheet" href="./src/time-attack.css?v=1.5.0" />
     <script type="importmap">
       {
         "imports": {
-          "./src/art/island.js": "./src/art/island.js?v=1.4.0",
-          "./src/course.js": "./src/course.js?v=1.4.0",
-          "./src/sanctuary-protocol.js": "./src/sanctuary-protocol.js?v=1.4.0",
+          "./src/art/island.js": "./src/art/island.js?v=1.5.0",
+          "./src/course.js": "./src/course.js?v=1.5.0",
+          "./src/audio.js": "./src/audio.js?v=1.5.0",
+          "./src/time-attack.js": "./src/time-attack.js?v=1.5.0",
+          "./src/time-attack-view.js": "./src/time-attack-view.js?v=1.5.0",
+          "./src/sanctuary-protocol.js": "./src/sanctuary-protocol.js?v=1.5.0",
           "three": "./vendor/three.module.min.js",
           "trystero/nostr": "./vendor/trystero-nostr.min.js"
         }
@@ -74,6 +78,35 @@
               <i class="merit-trail"></i><i class="merit-fill"></i>
               <i class="merit-zero"></i><i class="merit-tip"></i>
             </div>
+          </div>
+          <div id="hp" aria-label="타임 어택" role="group" hidden>
+            <meter id="hp-meter" aria-label="HP" min="0" low="30" max="120" optimum="120" value="60"></meter>
+            <div class="hp-caption">
+              <span class="hp-points" aria-hidden="true">
+                <svg class="hp-heart" viewBox="0 0 24 22">
+                  <path fill="currentColor" d="M12 21 2.4 11.2C-3 4.6 4.5-3.1 11 2.9L12 4l1-1.1C19.5-3.1 27 4.6 21.6 11.2Z"/>
+                  <path fill="none" stroke="#123727" stroke-width="1.8" stroke-linejoin="round" d="M2.5 10.6h5.2l2.1-4.4 3 8.8 2.7-5.6 1 1.2h5"/>
+                </svg>
+                HP <b id="hp-value">60</b><span>/ 120</span>
+              </span>
+              <span class="hp-clock" role="timer" aria-label="게임오버까지 남은 시간">
+                <svg viewBox="0 0 16 20" aria-hidden="true">
+                  <path fill="none" stroke="currentColor" stroke-width="1.6" d="M1 1.5h14m-14 17h14M3 2c0 5 1 5 5 8s5 3 5 8M13 2c0 5-1 5-5 8s-5 3-5 8"/>
+                  <path fill="currentColor" d="M4 5h8L8 9zM3 17l5-4 5 4z"/>
+                </svg>
+                <b id="hp-time">60:00</b>
+              </span>
+            </div>
+            <div class="hp-vessel" aria-hidden="true">
+              <div class="hp-well">
+                <i class="hp-fill"></i>
+                <i class="hp-marks"></i>
+                <i class="hp-surface"></i>
+              </div>
+              <div class="hp-cap"><i></i></div>
+              <span id="hp-delta"></span>
+            </div>
+            <span class="med-sr" role="status" id="hp-status"></span>
           </div>
         </div>
         <div class="compass" aria-label="시점 방향">
@@ -197,10 +230,37 @@
         <div id="sheet-body"></div>
       </dialog>
     </main>
+    <dialog id="game-over" aria-labelledby="over-title" aria-describedby="over-message" closedby="none">
+      <div class="over-card">
+        <div class="over-art" aria-hidden="true">
+          <svg viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice">
+            <circle cx="200" cy="52" r="37" fill="none" stroke="#f5c47f" stroke-opacity=".38"/>
+            <circle cx="200" cy="52" r="31" fill="#ffa961"/>
+            <path fill="#a7694e" d="M0 17 32 27 61 23 90 40 131 50 152 44 200 66 219 57 236 60 272 45 309 39 363 15 400 5V100H0Z"/>
+            <path fill="#644644" d="M0 25 41 42 72 39 113 59 164 69 187 65 237 78 284 59 328 52 400 23V100H0Z"/>
+            <path fill="#30403b" d="M0 36 33 49 55 48 93 68 151 75 197 91 240 80 289 77 337 60 400 30V100H0Z"/>
+            <g stroke="#ffdaa1" stroke-linecap="round" opacity=".7"><path d="M103 32h74m-52 5h35m69 5h58m-42-5h24M85 32h10"/></g>
+            <path fill="#122826" d="M0 46 78 76 117 80 150 91 195 97 233 91 298 84 351 68 400 50V100H0Z"/>
+          </svg>
+        </div>
+        <span class="over-label" lang="en">TIME ATTACK</span>
+        <h2 id="over-title" lang="en">GAME OVER</h2>
+        <p id="over-message">HP를 모두 소진했습니다. 공덕은 다음 도전에도 이어집니다.</p>
+        <dl>
+          <div><dt>생존 시간</dt><dd id="over-time"></dd></div>
+          <div><dt>회복한 HP</dt><dd id="over-heals"></dd></div>
+          <div><dt>공덕</dt><dd id="over-merit"></dd></div>
+        </dl>
+        <button type="button" id="hp-retry" autofocus>
+          <span data-icon="again"></span><strong>다시 도전</strong><span>HP 60</span>
+        </button>
+        <p id="retry-error" role="alert" hidden>연결하지 못했습니다. 잠시 후 다시 시도하세요.</p>
+      </div>
+    </dialog>
     <div id="boot">
       <img src="./assets/knot.svg" width="46" height="46" alt="" />
       <span role="status">청운사 전망길을 여는 중…</span>
     </div>
-    <script type="module" src="./src/main.js?v=1.4.0"></script>
+    <script type="module" src="./src/main.js?v=1.5.0"></script>
   </body>
 </html>

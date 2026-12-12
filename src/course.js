@@ -462,9 +462,9 @@ export function createRunner() {
   let launchedFrom = null,
     launchedByJump = false;
 
-  function restart() {
+  function restart(atPier = true) {
     meditation.close();
-    Object.assign(state, spawnState(true));
+    Object.assign(state, spawnState(atPier));
     vx = vz = vy = kbX = kbZ = timer = 0;
     launchedFrom = null;
     launchedByJump = false;

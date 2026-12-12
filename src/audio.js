@@ -139,6 +139,11 @@ export function createAudio() {
   return {
     start,
     update,
+    timeCue(over) {
+      if (!ctx || muted || ctx.state !== 'running') return;
+      sound('sine', over ? 262 : 494, 0.14, over ? 1.6 : 0.6);
+      if (over) sound('sine', 392, 0.08, 1.1);
+    },
     punchSwing,
     punchHit,
     get muted() {
