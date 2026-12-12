@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./style.css?v=1.0.0" />
     <link rel="stylesheet" href="./src/temple.css?v=1.0.0" />
     <link rel="stylesheet" href="./src/meditation.css?v=1.0.0" />
-    <link rel="stylesheet" href="./src/merit.css?v=1.2.0" />
+    <link rel="stylesheet" href="./src/merit.css?v=1.3.0" />
     <script type="importmap">
       {
         "imports": {
@@ -41,31 +41,37 @@
             <div class="brand-en" lang="en">WINDKNOT</div>
           </div>
         </div>
-        <div id="merit" class="merit" data-empty data-band="low">
-          <meter id="merit-meter" aria-label="공덕" min="0" max="100" value="0"></meter>
+        <div id="merit" class="merit" data-band="neutral">
+          <meter id="merit-meter" aria-label="공덕" min="-1000" max="1000" value="0"></meter>
           <div class="merit-panel" aria-hidden="true">
             <div class="merit-readout">
-              <strong>공덕</strong>
-              <span id="merit-state"></span>
+              <strong>
+                <svg class="merit-lotus" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+                  <circle cx="28" cy="28" r="26" fill="#132b2b" stroke="#b87d41" stroke-width="1.5"/>
+                  <circle cx="28" cy="28" r="23.6" stroke="#eabd77" stroke-width="1"/>
+                  <path d="M28 5 31 8 28 11 25 8Z M28 45 31 48 28 51 25 48Z" fill="#ffe1a1"/>
+                  <g stroke="currentColor" stroke-width="1.45" stroke-linejoin="round">
+                    <path d="M28 37Q16 33 16 19Q28 22 28 37ZM28 37Q40 33 40 19Q28 22 28 37Z" fill="#8b5529"/>
+                    <path d="M28 37Q17 28 28 14Q39 28 28 37Z" fill="#ed9d3f"/>
+                    <path d="M28 37Q23 31 28 23Q33 31 28 37Z" fill="#ffecab"/>
+                    <path d="M28 37Q14 39 10 26Q22 26 28 37ZM28 37Q42 39 46 26Q34 26 28 37Z" fill="#32635a"/>
+                    <path d="M18 40Q28 43 38 40" stroke-linecap="round"/>
+                  </g>
+                </svg>
+                공덕
+              </strong>
+              <b id="merit-value">0</b>
               <span id="merit-delta"></span>
-              <b id="merit-value">0</b><span class="merit-limit">/ 100</span>
+            </div>
+            <div class="merit-scale">
+              <span class="merit-evil"><b>악</b> −1000</span>
+              <span class="merit-good">+1000 <b>선</b></span>
             </div>
             <div class="merit-track">
-              <i class="merit-trail"></i><i class="merit-fill"></i><i class="merit-tip"></i>
+              <i class="merit-trail"></i><i class="merit-fill"></i>
+              <i class="merit-zero"></i><i class="merit-tip"></i>
             </div>
           </div>
-          <svg class="merit-lotus" viewBox="0 0 56 56" fill="none" aria-hidden="true">
-            <circle cx="28" cy="28" r="26" fill="#132b2b" stroke="#b87d41" stroke-width="1.5"/>
-            <circle cx="28" cy="28" r="23.6" stroke="#eabd77" stroke-width="1"/>
-            <path d="M28 5 31 8 28 11 25 8Z M28 45 31 48 28 51 25 48Z" fill="#ffe1a1"/>
-            <g stroke="currentColor" stroke-width="1.45" stroke-linejoin="round">
-              <path d="M28 37Q16 33 16 19Q28 22 28 37ZM28 37Q40 33 40 19Q28 22 28 37Z" fill="#8b5529"/>
-              <path d="M28 37Q17 28 28 14Q39 28 28 37Z" fill="#ed9d3f"/>
-              <path d="M28 37Q23 31 28 23Q33 31 28 37Z" fill="#ffecab"/>
-              <path d="M28 37Q14 39 10 26Q22 26 28 37ZM28 37Q42 39 46 26Q34 26 28 37Z" fill="#32635a"/>
-              <path d="M18 40Q28 43 38 40" stroke-linecap="round"/>
-            </g>
-          </svg>
         </div>
         <div class="compass" aria-label="시점 방향">
           <div id="bearings"></div>
@@ -192,6 +198,6 @@
       <img src="./assets/knot.svg" width="46" height="46" alt="" />
       <span role="status">청운사 전망길을 여는 중…</span>
     </div>
-    <script type="module" src="./src/main.js?v=1.2.0"></script>
+    <script type="module" src="./src/main.js?v=1.3.0"></script>
   </body>
 </html>
