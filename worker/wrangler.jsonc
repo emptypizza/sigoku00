@@ -12,6 +12,10 @@
       {
         "name": "TEMPLE_ROOM",
         "class_name": "TempleRoom"
+      },
+      {
+        "name": "MERIT_LEDGER",
+        "class_name": "MeritLedger"
       }
     ]
   },
@@ -19,6 +23,10 @@
     {
       "tag": "v1",
       "new_sqlite_classes": ["TempleRoom"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["MeritLedger"]
     }
   ]
 }

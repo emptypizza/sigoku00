@@ -18,6 +18,9 @@ function toPeer(visitor) {
 // Only the visitor's own socket receives their total. Never take a total or a
 // delta from a pose. Keep the credit clock in the hibernation attachment too.
 function credit(visitor, reason) {
+  // A persistent visitor may also be playing in another room. Apply the action
+  // to the latest stored balance instead of overwriting it with this room's copy.
+  if (visitor.ledgerId) return { visitor, reason };
   const change = meritChange(visitor.merit, reason);
   visitor.merit = change.value;
   return { visitor, change };
@@ -40,7 +43,7 @@ function observeBreath(visitor, state, now) {
   // Allow network jitter around the 5.6s summit and 6s hall cycles.
   const elapsed = now - visitor.breathSince;
   visitor.breathSince = now;
-  if (state.cycles === previous.cycles + 1 && elapsed >= 5000 && visitor.merit < MERIT_MAX)
+  if (state.cycles === previous.cycles + 1 && elapsed >= 5000 && (visitor.ledgerId || visitor.merit < MERIT_MAX))
     return credit(visitor, 'breath');
 }
 
@@ -82,6 +85,7 @@ export function createRoomCore({
         mat: Number.isInteger(rec.mat) ? rec.mat : null,
         seat: Number.isInteger(rec.seat) ? rec.seat : null,
         merit: isMerit(rec.merit) ? rec.merit : MERIT_START,
+        ledgerId: rec.ledgerId ?? null,
         breathSince: rec.breathSince ?? null,
         lastPunchAt: rec.lastPunchAt,
         state: rec.state,
@@ -94,13 +98,14 @@ export function createRoomCore({
     return forceRoom || visitors.size < maxVisitors;
   }
 
-  function join({ id, appearance, name }) {
+  function join({ id, appearance, name, ledgerId = null, merit = MERIT_START }) {
     const usedNames = bots.usedNames();
     for (const peer of visitors.values()) usedNames.add(peer.name);
     const visitor = {
       id,
       name: uniqueNoviceName(name, usedNames, id),
-      merit: MERIT_START,
+      ledgerId,
+      merit: isMerit(merit) ? merit : MERIT_START,
       breathSince: null,
       appearance: appearance === 'girl' ? 'girl' : 'boy',
       mat: null,

@@ -1,11 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { createRoomCore, MAX_ROOM_VISITORS } from './room-core.mjs';
 import { sanitizeRoomId } from '../../src/names.js';
-import { MERIT_MAX, MERIT_START } from '../../src/merit.js';
+import { MERIT_MAX, MERIT_PROTOCOL, MERIT_START } from '../../src/merit.js';
+import { applyMerit, parseMeritKey, readMerit } from './merit-store.mjs';
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
-const RELEASE_VERSION = '1.1.0';
+const RELEASE_VERSION = '1.2.0';
 const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {
@@ -53,22 +54,13 @@ function broadcast(sockets, payload, exclude = null) {
   }
 }
 
-function sendMerit(ws, update) {
-  try {
-    ws.serializeAttachment(update.visitor);
-    ws.send(JSON.stringify({ t: 'merit', ...update.change }));
-  } catch {
-    // A leaving visitor must not interrupt other deliveries or the room alarm.
+export class MeritLedger extends DurableObject {
+  balance() {
+    return readMerit(this.ctx.storage.kv);
   }
-}
 
-function deliverMerit(sockets, updates) {
-  if (!updates.length) return;
-  for (const socket of sockets) {
-    const id = socket.deserializeAttachment()?.id;
-    for (const update of updates) {
-      if (update.visitor.id === id) sendMerit(socket, update);
-    }
+  applyAction(reason) {
+    return applyMerit(this.ctx.storage.kv, reason);
   }
 }
 
@@ -81,6 +73,7 @@ export class TempleRoom extends DurableObject {
       new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'),
     );
     this.core = createRoomCore({ maxVisitors: MAX_ROOM_VISITORS });
+    this.pendingMerit = new Map();
     this.tickRunning = false;
     this.lastBotSaveAt = 0;
     this.lastAlarmCheckAt = 0;
@@ -94,6 +87,40 @@ export class TempleRoom extends DurableObject {
       const saved = await this.ctx.storage.get(BOT_STORAGE_KEY);
       if (saved) this.core.hydrateBots(saved);
     });
+  }
+
+  async deliverMerit(sockets, updates) {
+    if (!updates.length) return;
+    const byId = new Map(sockets.map((ws) => [ws.deserializeAttachment()?.id, ws]));
+    await Promise.all(updates.map(async ({ visitor, reason, change }) => {
+      const ws = byId.get(visitor.id);
+      const id = visitor.ledgerId;
+      if (id) {
+        // Serialize this visitor's actions even if another message arrives during RPC.
+        const previous = this.pendingMerit.get(id) || Promise.resolve();
+        const pending = previous.then(() => {
+          const ledgers = this.env.MERIT_LEDGER;
+          return ledgers.get(ledgers.idFromString(id)).applyAction(reason);
+        });
+        this.pendingMerit.set(id, pending);
+        try {
+          change = await pending;
+          visitor.merit = change.value;
+        } catch {
+          // Never acknowledge an unsaved balance. Reconnect and read the committed value.
+          try { ws?.close(1011, 'merit-unavailable'); } catch {}
+          return;
+        } finally {
+          if (this.pendingMerit.get(id) === pending) this.pendingMerit.delete(id);
+        }
+      }
+      try {
+        ws?.serializeAttachment(visitor);
+        ws?.send(JSON.stringify({ t: 'merit', ...change }));
+      } catch {
+        // A disconnect during a save does not undo the committed action.
+      }
+    }));
   }
 
   async ensureAlarm() {
@@ -116,6 +143,22 @@ export class TempleRoom extends DurableObject {
     const roomName = request.headers.get('x-room-name') || 'sanctuary-1';
     const force = url.searchParams.get('force') === '1';
 
+    let key;
+    try {
+      key = parseMeritKey(request.headers.get('Sec-WebSocket-Protocol'));
+    } catch {
+      return new Response('Invalid merit protocol', { status: 400 });
+    }
+    let ledgerId = null;
+    let merit = MERIT_START;
+    if (key && this.core.canJoin(force)) {
+      const ledgers = this.env.MERIT_LEDGER;
+      const profile = ledgers.idFromName(key);
+      ledgerId = profile.toString();
+      await this.pendingMerit.get(ledgerId);
+      merit = await ledgers.get(profile).balance();
+    }
+
     if (!this.core.canJoin(force) || (!force && this.ctx.getWebSockets().length >= MAX_ROOM_VISITORS)) {
       return new Response(JSON.stringify({ error: 'room-full' }), {
         status: 429,
@@ -126,6 +169,8 @@ export class TempleRoom extends DurableObject {
     const id = crypto.randomUUID();
     const { visitor, peer } = this.core.join({
       id,
+      ledgerId,
+      merit,
       appearance: url.searchParams.get('appearance'),
       name: url.searchParams.get('name'),
     });
@@ -157,6 +202,7 @@ export class TempleRoom extends DurableObject {
 
     return new Response(null, {
       status: 101,
+      headers: key ? { 'Sec-WebSocket-Protocol': MERIT_PROTOCOL } : {},
       webSocket: client,
     });
   }
@@ -179,9 +225,9 @@ export class TempleRoom extends DurableObject {
     if (msg.t === 'move') {
       const result = this.core.move(id, msg.state);
       if (!result.ok || result.ignore) return;
-      if (result.meritUpdate) sendMerit(ws, result.meritUpdate);
-      else ws.serializeAttachment(result.visitor);
+      ws.serializeAttachment(result.visitor);
       broadcast(this.ctx.getWebSockets(), { t: 'peer', peer: result.peer }, ws);
+      if (result.meritUpdate) await this.deliverMerit([ws], [result.meritUpdate]);
       return;
     }
 
@@ -208,10 +254,10 @@ export class TempleRoom extends DurableObject {
       if (result.ok) {
         const sockets = this.ctx.getWebSockets();
         broadcast(sockets, result.event, ws);
-        deliverMerit(sockets, result.meritUpdates);
         for (const peer of result.dirtyPeers || []) {
           broadcast(sockets, { t: 'peer', peer });
         }
+        await this.deliverMerit(sockets, result.meritUpdates);
       }
     }
   }
@@ -231,7 +277,7 @@ export class TempleRoom extends DurableObject {
         const { peers, punches, meritUpdates } = this.core.tickBots(Date.now());
         for (const peer of peers) broadcast(sockets, { t: 'peer', peer });
         for (const evt of punches) broadcast(sockets, evt);
-        deliverMerit(sockets, meritUpdates);
+        await this.deliverMerit(sockets, meritUpdates);
         if (step < 5) await sleep(100);
       }
       const sockets = this.ctx.getWebSockets();
@@ -292,7 +338,7 @@ export default {
           ok: true,
           service: 'sigoku00-sanctuary',
           version: RELEASE_VERSION,
-          merit: { start: MERIT_START, max: MERIT_MAX },
+          merit: { start: MERIT_START, max: MERIT_MAX, persistence: 'browser-key' },
           botsPerRoom: 5,
           maxVisitorsPerRoom: MAX_ROOM_VISITORS,
           maxRooms: MAX_SHARDS,

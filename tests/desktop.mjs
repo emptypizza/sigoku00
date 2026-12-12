@@ -150,7 +150,7 @@ try {
   await page.locator('#med-free').focus();
   await page.keyboard.press('Enter');
   await wait(() => window.islandSnapshot().player.cycles >= 1, null, 17000);
-  await wait(() => window.islandSnapshot().merit === 85, null, 5000);
+  await wait(() => window.islandSnapshot().merit === 5, null, 5000);
   await page.keyboard.press('Escape');
   await mode('idle');
   assert.equal((await read()).player.complete, false);
@@ -161,7 +161,7 @@ try {
   await page.keyboard.press('Enter');
   await wait(() => window.islandSnapshot().player.complete, null, 45000);
   assert.equal((await read()).player.cycles, 3);
-  await wait(() => window.islandSnapshot().merit === 100, null, 5000);
+  await wait(() => window.islandSnapshot().merit === 20, null, 5000);
   await log('다시 앉아 세 호흡 완주');
   await pic('summit');
   const pending = page.waitForEvent('download');
@@ -177,10 +177,14 @@ try {
   const { events, drawCalls, triangles } = await read();
   assert.equal(events.filter((e) => e.name === 'jump').length, 4);
   await page.locator('#again').click();
-  assert.equal((await read()).merit, 100);
+  assert.equal((await read()).merit, 20);
   assert.equal((await read()).player.stage, 0);
   assert.equal((await read()).player.surfaceId, 'pier');
   await log('PNG 저장·포구 재시작');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await wait(() => window.islandSnapshot?.().drawCalls > 0);
+  assert.equal((await read()).merit, 20);
+  await log('새로고침 후 혼자 수련 공덕 20점 유지');
   assert.deepEqual(api, []);
   assert.deepEqual(errors, []);
   await writeFile(

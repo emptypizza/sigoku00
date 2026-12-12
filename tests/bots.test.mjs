@@ -67,7 +67,7 @@ test('resident bots walk, perform rituals, meditate with mudras, traverse island
 
 test('punching bots applies knockback, 2-hit consecutive cultivation cancellation, and feisty counter-punches', () => {
   const room = createRoomCore({ roomName: 'pvp-bot-test' });
-  room.join({ id: 'human-a', appearance: 'boy', name: '푸른 솔잎' });
+  room.join({ id: 'human-a', appearance: 'boy', name: '푸른 솔잎', merit: 80 });
 
   const bot1 = room.snapshot('human-a').find((p) => p.id === 'bot-1');
   assert.notEqual(bot1.mat, null, 'bot-1 starts cultivating on a cushion');

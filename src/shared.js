@@ -52,6 +52,7 @@ function extractPose(state) {
 
 export function connectIsland({
   wsUrl = '',
+  protocols = [],
   room = null,
   appearance,
   name,
@@ -321,7 +322,7 @@ export function connectIsland({
     let welcomed = false;
     let socket;
     try {
-      socket = new WebSocket(buildWorkerUrl(wsUrl));
+      socket = new WebSocket(buildWorkerUrl(wsUrl), protocols);
     } catch {
       connectP2P(1);
       return;

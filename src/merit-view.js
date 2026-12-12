@@ -1,4 +1,4 @@
-import { MERIT_LOW, MERIT_MAX, MERIT_START, isMerit, meritChange } from './merit.js';
+import { MERIT_LOW, MERIT_MAX, MERIT_START, isMerit, meritChange } from './merit.js?v=1.2.0';
 
 export function createMeritView(root, announce) {
   const meter = root.querySelector('meter');
@@ -8,9 +8,10 @@ export function createMeritView(root, announce) {
   let clearChange;
   meter.max = MERIT_MAX;
 
-  function paint(value, reason) {
+  function paint(value, reason, appliedDelta) {
     if (!isMerit(value)) return;
-    const delta = value - meter.value;
+    // Another tab may have changed the saved balance since this tab's last update.
+    const delta = Number.isInteger(appliedDelta) ? appliedDelta : value - meter.value;
     const band = value <= MERIT_LOW ? 'low' : value === MERIT_MAX ? 'full' : 'normal';
     meter.value = value;
     meter.setAttribute('aria-valuetext', MERIT_MAX + '점 중 ' + value + '점');
@@ -46,8 +47,8 @@ export function createMeritView(root, announce) {
     welcome(value) {
       paint(isMerit(value) ? value : MERIT_START);
     },
-    confirmed({ value, reason }) {
-      if (['strike', 'patience', 'breath'].includes(reason)) paint(value, reason);
+    confirmed({ value, reason, delta }) {
+      if (['strike', 'patience', 'breath'].includes(reason)) paint(value, reason, delta);
     },
     local(reason) {
       paint(meritChange(meter.value, reason).value, reason);

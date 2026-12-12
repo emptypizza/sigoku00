@@ -3,16 +3,15 @@ import { test } from 'node:test';
 import { MERIT_MAX, MERIT_START, meritChange } from '../src/merit.js';
 import { createRoomCore } from '../worker/src/room-core.mjs';
 
-function pair() {
+function pair(merit = MERIT_START) {
   const room = createRoomCore({ botCount: 0 });
-  const a = room.join({ id: 'a' }).visitor;
-  const b = room.join({ id: 'b' }).visitor;
+  const a = room.join({ id: 'a', merit }).visitor;
+  const b = room.join({ id: 'b', merit }).visitor;
   return { room, a, b };
 }
 
 test('only accepted hits change the two private totals, including partial and capped changes', () => {
-  const { room, a, b } = pair();
-  assert.equal(a.merit, MERIT_START);
+  const { room, a, b } = pair(80);
   const hit = (time) => room.punch('a', { targetId: 'b' }, time);
   assert.equal(room.punch('a', {}, 1000).meritUpdates.length, 0);
   assert.equal(hit(1100).ok, false);
@@ -35,7 +34,7 @@ test('only accepted hits change the two private totals, including partial and ca
 });
 
 test('merit survives attachment hydration and defaults safely for visitors from v1.0.0', () => {
-  const { room, a, b } = pair();
+  const { room, a, b } = pair(80);
   room.punch('a', { targetId: 'b' }, 1000);
   const restored = createRoomCore({ botCount: 0 });
   const legacy = { ...a, id: 'legacy' };
@@ -43,7 +42,7 @@ test('merit survives attachment hydration and defaults safely for visitors from 
   restored.hydrate(structuredClone([a, b, legacy]));
   assert.equal(restored.claimMat('a', false).visitor.merit, 70);
   assert.equal(restored.claimMat('b', false).visitor.merit, 85);
-  assert.equal(restored.claimMat('legacy', false).visitor.merit, 80);
+  assert.equal(restored.claimMat('legacy', false).visitor.merit, 0);
   assert.equal(restored.punch('a', { targetId: 'b' }, 1050).ok, false);
 });
 
@@ -57,14 +56,24 @@ for (const mode of ['meditate', 'sit']) {
     if (hall) state.mat = room.claimMat('a', true, [20]).mat;
     else state.seat = room.claimSeat('a', true, 1).seat;
     assert.equal(move(0, 1000).meritUpdate, undefined);
-    assert.deepEqual(move(1, 6600).meritUpdate.change, { value: 85, delta: 5, reason: 'breath' });
+    assert.deepEqual(move(1, 6600).meritUpdate.change, { value: 5, delta: 5, reason: 'breath' });
     assert.equal(move(1, 6700).meritUpdate, undefined);
     assert.equal(move(2, 6800).meritUpdate, undefined);
     assert.equal(move(4, 13000).meritUpdate, undefined);
-    assert.equal(a.merit, 85);
+    assert.equal(a.merit, 5);
     if (hall) room.claimMat('a', false);
     else room.claimSeat('a', false);
     assert.equal(move(5, 19000).ignore, true);
-    assert.equal(a.merit, 85);
+    assert.equal(a.merit, 5);
   });
 }
+
+test('a first visit starts at zero and can earn merit without going into debt', () => {
+  const { room, a, b } = pair();
+  assert.equal(MERIT_START, 0);
+  assert.deepEqual([a.merit, b.merit], [0, 0]);
+  room.punch('a', { targetId: 'b' }, 1000);
+  assert.deepEqual([a.merit, b.merit], [0, 5]);
+  room.punch('b', { targetId: 'a' }, 1500);
+  assert.deepEqual([a.merit, b.merit], [5, 0]);
+});

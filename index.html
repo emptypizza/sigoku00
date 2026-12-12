@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./style.css?v=1.0.0" />
     <link rel="stylesheet" href="./src/temple.css?v=1.0.0" />
     <link rel="stylesheet" href="./src/meditation.css?v=1.0.0" />
-    <link rel="stylesheet" href="./src/merit.css?v=1.1.0" />
+    <link rel="stylesheet" href="./src/merit.css?v=1.2.0" />
     <script type="importmap">
       {
         "imports": {
@@ -41,14 +41,14 @@
             <div class="brand-en" lang="en">WINDKNOT</div>
           </div>
         </div>
-        <div id="merit" class="merit">
-          <meter id="merit-meter" aria-label="공덕" min="0" max="100" value="80"></meter>
+        <div id="merit" class="merit" data-empty data-band="low">
+          <meter id="merit-meter" aria-label="공덕" min="0" max="100" value="0"></meter>
           <div class="merit-panel" aria-hidden="true">
             <div class="merit-readout">
               <strong>공덕</strong>
               <span id="merit-state"></span>
               <span id="merit-delta"></span>
-              <b id="merit-value">80</b><span class="merit-limit">/ 100</span>
+              <b id="merit-value">0</b><span class="merit-limit">/ 100</span>
             </div>
             <div class="merit-track">
               <i class="merit-trail"></i><i class="merit-fill"></i><i class="merit-tip"></i>
@@ -192,6 +192,6 @@
       <img src="./assets/knot.svg" width="46" height="46" alt="" />
       <span role="status">청운사 전망길을 여는 중…</span>
     </div>
-    <script type="module" src="./src/main.js?v=1.1.0"></script>
+    <script type="module" src="./src/main.js?v=1.2.0"></script>
   </body>
 </html>
