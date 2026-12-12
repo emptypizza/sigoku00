@@ -1,10 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
 import { createRoomCore, MAX_ROOM_VISITORS } from './room-core.mjs';
 import { sanitizeRoomId } from '../../src/names.js';
+import { MERIT_MAX, MERIT_START } from '../../src/merit.js';
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
-const RELEASE_VERSION = '1.0.0';
+const RELEASE_VERSION = '1.1.0';
 const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {
@@ -48,6 +49,25 @@ function broadcast(sockets, payload, exclude = null) {
       socket.send(encoded);
     } catch {
       // Closed sockets are cleaned up by webSocketClose / webSocketError.
+    }
+  }
+}
+
+function sendMerit(ws, update) {
+  try {
+    ws.serializeAttachment(update.visitor);
+    ws.send(JSON.stringify({ t: 'merit', ...update.change }));
+  } catch {
+    // A leaving visitor must not interrupt other deliveries or the room alarm.
+  }
+}
+
+function deliverMerit(sockets, updates) {
+  if (!updates.length) return;
+  for (const socket of sockets) {
+    const id = socket.deserializeAttachment()?.id;
+    for (const update of updates) {
+      if (update.visitor.id === id) sendMerit(socket, update);
     }
   }
 }
@@ -121,6 +141,7 @@ export class TempleRoom extends DurableObject {
           t: 'welcome',
           id: visitor.id,
           name: visitor.name,
+          merit: visitor.merit,
           room: roomName,
           peers: this.core.snapshot(visitor.id),
         }),
@@ -158,7 +179,8 @@ export class TempleRoom extends DurableObject {
     if (msg.t === 'move') {
       const result = this.core.move(id, msg.state);
       if (!result.ok || result.ignore) return;
-      ws.serializeAttachment(result.visitor);
+      if (result.meritUpdate) sendMerit(ws, result.meritUpdate);
+      else ws.serializeAttachment(result.visitor);
       broadcast(this.ctx.getWebSockets(), { t: 'peer', peer: result.peer }, ws);
       return;
     }
@@ -186,6 +208,7 @@ export class TempleRoom extends DurableObject {
       if (result.ok) {
         const sockets = this.ctx.getWebSockets();
         broadcast(sockets, result.event, ws);
+        deliverMerit(sockets, result.meritUpdates);
         for (const peer of result.dirtyPeers || []) {
           broadcast(sockets, { t: 'peer', peer });
         }
@@ -205,9 +228,10 @@ export class TempleRoom extends DurableObject {
           await this.ctx.storage.put(BOT_STORAGE_KEY, this.core.serializeBots());
           return;
         }
-        const { peers, punches } = this.core.tickBots(Date.now());
+        const { peers, punches, meritUpdates } = this.core.tickBots(Date.now());
         for (const peer of peers) broadcast(sockets, { t: 'peer', peer });
         for (const evt of punches) broadcast(sockets, evt);
+        deliverMerit(sockets, meritUpdates);
         if (step < 5) await sleep(100);
       }
       const sockets = this.ctx.getWebSockets();
@@ -268,6 +292,7 @@ export default {
           ok: true,
           service: 'sigoku00-sanctuary',
           version: RELEASE_VERSION,
+          merit: { start: MERIT_START, max: MERIT_MAX },
           botsPerRoom: 5,
           maxVisitorsPerRoom: MAX_ROOM_VISITORS,
           maxRooms: MAX_SHARDS,

@@ -93,6 +93,9 @@ test('punching bots applies knockback, 2-hit consecutive cultivation cancellatio
   const hit1 = room.punch('human-a', { arm: 1, targetId: 'bot-1', x: bot1.x, y: bot1.y, z: bot1.z - 1.1, yaw: Math.PI }, 2000);
   assert.equal(hit1.ok, true);
   assert.equal(hit1.event.targetId, 'bot-1');
+  assert.deepEqual(hit1.meritUpdates.map(({ change }) => change), [
+    { value: 70, delta: -10, reason: 'strike' },
+  ]);
   assert.notEqual(hit1.dirtyPeers[0].mat, null, '1st hit preserves bot cultivation');
 
   // 2nd consecutive hit (within 2.5s): cancels bot-1 cultivation and knocks back
@@ -150,6 +153,8 @@ test('punching bots applies knockback, 2-hit consecutive cultivation cancellatio
       const out = room.tickBots(clock);
       const hitHuman = out.punches.find((e) => e.id === 'bot-3' && e.targetId === 'human-a');
       if (hitHuman) {
+        assert.ok(out.meritUpdates.some(({ visitor, change }) =>
+          visitor.id === 'human-a' && change.reason === 'patience' && change.delta === 5));
         counterPunch = hitHuman;
         break;
       }

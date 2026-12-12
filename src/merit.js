@@ -1,0 +1,14 @@
+// Shared by the room authority and by solo / direct peer play.
+export const MERIT_START = 80;
+export const MERIT_MAX = 100;
+export const MERIT_LOW = 20;
+const amounts = Object.freeze({ strike: -10, patience: 5, breath: 5 });
+
+export function isMerit(value) {
+  return Number.isInteger(value) && value >= 0 && value <= MERIT_MAX;
+}
+
+export function meritChange(current, reason) {
+  const value = Math.min(MERIT_MAX, Math.max(0, current + amounts[reason]));
+  return { value, delta: value - current, reason };
+}

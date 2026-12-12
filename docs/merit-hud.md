@@ -1,0 +1,58 @@
+# 바람매듭의 공덕 게이지
+
+[온라인 도량 입장](https://emptypizza.github.io/sigoku00/?v=1.1.0) · [PC 적중 화면](merit/desktop-loss.png) · [모바일 피격 화면](merit/mobile-gain.png)
+
+화면 위쪽 중앙의 연꽃 옆에 **나의 공덕**이 표시된다. 금빛 막대 한 칸은 10점이다. 아래 두 화면은 같은 순간을 두 방문자의 시점에서 기록했다. 먼저 펀치를 맞힌 쪽은 한 칸을 잃고, 맞은 쪽은 반 칸을 얻는다.
+
+| PC · 적중 후 70점 | 모바일 · 피격 후 85점 |
+| --- | --- |
+| ![연꽃 옆에 공덕 70/100과 감소량 10이 보이는 청운사 전망길](merit/desktop-loss.png) | ![공덕 85/100과 증가량 5가 보이는 터치 화면](merit/mobile-gain.png) |
+
+## 플레이 규칙
+
+처음에는 **80 / 100**으로 시작해 첫 호흡부터 회복을 볼 수 있다. 기존의 폭력·인내 알림을 살려 공격자의 공덕이 줄고, 견딘 이의 공덕이 늘어난다. 0점이어도 걸어서 운림당에 들어가 수행할 수 있다. 사망이나 이동 제한은 없다.
+
+| 상황 | 나의 공덕 | 화면 피드백 |
+| --- | ---: | --- |
+| 다른 방문자나 동자승 봇에게 펀치를 맞힘 | −10 | 감소량과 직전 위치의 옅은 잔상, 폭력 알림 |
+| 방문자에게 맞거나 봇의 반격을 받음 | +5 | 증가량, 금빛 강조와 인내 알림 |
+| 운림당이나 바람마루에서 명상 한 호흡을 마침 | +5 | 증가량만 짧게 표시해 호흡 안내를 가리지 않는다 |
+| 허공에 휘두르거나 적중이 인정되지 않음 | 0 | 게이지 유지 |
+
+규칙은 [merit.js](../src/merit.js)에 있다. 5점에서 적중하면 0점까지 실제로 줄어든 5점만 표시한다. 20점 이하는 주홍색과 ‘낮음’, 100점은 ‘충만’으로 표시한다. 좁은 화면에서는 변화량이 보이는 동안 상태 글자를 잠시 숨기고 340px 이하에서는 분모를 생략한다. **M** 또는 오른쪽 위 수첩을 열면 현재 점수, 최대치와 규칙을 볼 수 있다.
+
+## 조사와 설계
+
+Google 뉴스에서 `"health bars" game UI HUD design`으로 찾은 사례는 원문을 대조했다. GitHub와 GitLab에서는 체력 바의 위치, 수치 표현, 증감 처리와 애니메이션을 비교했다. 아래 자료의 설계 원리를 참고했으며 연꽃과 막대는 이 게임의 HTML·SVG·CSS로 직접 그렸다. 추가 폰트나 외부 UI 라이브러리는 필요 없다.
+
+| 자료 | 확인한 내용 | 이 게임에 반영한 결정 |
+| --- | --- | --- |
+| [Game Developer · The Long Dark HUD 분석](https://www.gamedeveloper.com/design/long-dark-survival-game-hud-ui) | 글쓴이는 체력의 증감 방향을 알기 어렵다는 점을 짚었다. | 숫자와 막대를 함께 두고 실제 변화량에 부호를 붙여 1.7초간 보여 준다. |
+| [80 Level · Zach Bohn 인터뷰](https://80.lv/articles/a-deep-dive-into-god-of-war-ragnar-k-s-user-interface) | 여러 보스의 상태 표시 위치와 움직임을 전담하는 코드가 있다. | 수치 규칙과 [화면 갱신](../src/merit-view.js)을 분리하고 [레이아웃](../src/merit.css)에서 나침반과 알림을 함께 배치한다. |
+| [GitHub · GodotX Health Bar](https://github.com/godot-x/health-bar) | 아이콘, 외곽선, 수치 표기, 구간별 색을 조합한다. | 연꽃 문장과 짙은 청록색 바탕 위에 10칸과 현재치를 표시한다. |
+| [GitHub · GameCodex 7절](https://github.com/WesleySalzer/GameCodex/blob/main/packages/server/docs/godot-arch/guides/G38_game_feel_and_juice.md) | 손실량을 잠시 남긴 뒤 뒤따라 줄이는 방식을 설명한다. | 현재 수치는 즉시 갱신하고, 손실 잔상은 0.28초 뒤부터 0.54초간 줄인다. |
+| [GitLab · ROSEMIND](https://gitlab.com/astrelion/rosemind) | 현재 섬의 체력을 화면 상단 중앙에 배치했다. | 내 공덕을 같은 시선 높이에 두고, 방향 눈금과 방문 인원은 막대 밖에 배치한다. |
+| [GitLab · Micro Bar 소스](https://gitlab.com/microlight-unity/micro-bar/-/blob/master/Assets/Microlight/MicroBar/Scripts/MicroBar.cs) | 이전 값과 경계 처리를 관리하면서 변화 연출을 갱신한다. | 0~100 사이로 제한한 결과를 직전 표시값과 비교하고 연속 적중 시 이전 타이머를 취소한다. |
+| [Xbox 접근성 지침 102](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102) | 배경이 변하는 게임 화면에서 HUD의 대비를 유지하는 방법을 설명한다. | 밝은 하늘과 어두운 법당 모두에서 글자 뒤에 짙은 바탕을 유지한다. |
+| [MDN · meter](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/meter_role) · [동작 줄이기](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Media_queries/Using_for_accessibility) | 범위가 정해진 수치의 의미 전달과 동작 설정을 다룬다. | 이름이 ‘공덕’인 네이티브 meter에 값과 범위를 제공한다. 동작 줄이기 설정에서는 잔상 이동과 강조 애니메이션을 끈다. |
+
+## 서버와 저장 범위
+
+- [도량 서버](../worker/src/room-core.mjs)가 적중 여부를 판정한다. 타격 동작은 다른 방문자도 보지만 공덕 총점은 [본인 연결에만 전송](../worker/src/index.mjs)한다. 클라이언트가 보낸 점수는 반영하지 않는다.
+- 명상은 자리를 배정받은 상태에서 같은 방석 또는 전망석의 완료 호흡 수가 1 증가하고 5초 이상 경과했을 때 인정한다. 중복·건너뛴 횟수와 자리 반환 후 도착한 갱신은 보상하지 않는다. 리듬 입력 판정은 게임 클라이언트가 담당한다.
+- 같은 방문에서 포구로 돌아가거나 서버가 휴면에서 깨어날 때 공덕을 유지한다. 새로고침 또는 연결 종료 후 새로 입장하면 80점부터 시작한다. 계정별 누적 기록은 저장하지 않는다.
+- 혼자 수련과 WebRTC 직접 연결에서는 같은 규칙을 브라우저에서 계산한다. 온라인 서버 판정은 Worker 연결에 적용된다.
+
+## 검증 방법
+
+Node.js와 Chrome, Playwright를 사용할 수 있는 환경에서 실행한다. Playwright를 별도 위치에 설치했다면 `PLAYWRIGHT_MODULE`에 모듈 경로를 지정한다.
+
+```sh
+npm test
+node tests/merit-play.mjs 'https://emptypizza.github.io/sigoku00/?v=1.1.0' /tmp/sigoku00-merit
+node tests/desktop.mjs 'https://emptypizza.github.io/sigoku00/?mode=solo&v=1.1.0' /tmp/sigoku00-summit
+```
+
+[2인 플레이 테스트](../tests/merit-play.mjs)는 임시 도량에서 PC와 터치 화면을 따로 연다. 두 사람의 점수는 80·80 → 70·85 → 75·75 순으로 변한다. 한 사람이 나간 뒤 남은 사람이 허공에 펀치를 날려도 75점이 유지되고 운림당에서 한 호흡을 마치면 80점이 된다. 위 스크린샷은 로컬 Worker와 Chrome의 1440×900, 390×844 터치 에뮬레이션으로 기록했다.
+
+[혼자 수련 테스트](../tests/desktop.mjs)는 전망길에서 바람마루까지 걸어간 뒤 한 호흡, 기립, 재착석, 세 호흡을 거쳐 100점이 되는지 확인한다. [도량 규칙 테스트](../tests/merit.test.mjs)와 [봇 테스트](../tests/bots.test.mjs)는 경계값, 중복 보상 방지, 휴면 복원과 반격을 검사한다.

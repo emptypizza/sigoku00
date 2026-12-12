@@ -2,6 +2,7 @@ import { HALL_CUSHIONS, COURTYARD_SPAWN } from '../../src/art/hall-layout.js';
 import { uniqueNoviceName, isValidNoviceName, noviceNameFromId } from '../../src/names.js';
 import { MAX_ROOM_VISITORS, validateMoveState } from '../../src/sanctuary-protocol.js';
 import { createBotManager } from '../../src/bots.js';
+import { MERIT_MAX, MERIT_START, isMerit, meritChange } from '../../src/merit.js';
 
 export { MAX_ROOM_VISITORS, validateMoveState };
 
@@ -12,6 +13,35 @@ function toPeer(visitor) {
     appearance: visitor.appearance,
     ...visitor.state,
   };
+}
+
+// Only the visitor's own socket receives their total. Never take a total or a
+// delta from a pose. Keep the credit clock in the hibernation attachment too.
+function credit(visitor, reason) {
+  const change = meritChange(visitor.merit, reason);
+  visitor.merit = change.value;
+  return { visitor, change };
+}
+
+function observeBreath(visitor, state, now) {
+  const previous = visitor.state;
+  const isSeated = state.mode === 'meditate' || state.mode === 'sit';
+  if (!isSeated || !Number.isInteger(state.cycles) || state.cycles < 0) {
+    visitor.breathSince = null;
+    return;
+  }
+  const sameSeat = previous.mode === state.mode &&
+    previous.mat === state.mat && previous.seat === state.seat;
+  if (!sameSeat || visitor.breathSince == null || state.cycles < previous.cycles) {
+    visitor.breathSince = now;
+    return;
+  }
+  if (state.cycles === previous.cycles) return;
+  // Allow network jitter around the 5.6s summit and 6s hall cycles.
+  const elapsed = now - visitor.breathSince;
+  visitor.breathSince = now;
+  if (state.cycles === previous.cycles + 1 && elapsed >= 5000 && visitor.merit < MERIT_MAX)
+    return credit(visitor, 'breath');
 }
 
 function defaultState() {
@@ -51,6 +81,9 @@ export function createRoomCore({
         appearance: rec.appearance === 'girl' ? 'girl' : 'boy',
         mat: Number.isInteger(rec.mat) ? rec.mat : null,
         seat: Number.isInteger(rec.seat) ? rec.seat : null,
+        merit: isMerit(rec.merit) ? rec.merit : MERIT_START,
+        breathSince: rec.breathSince ?? null,
+        lastPunchAt: rec.lastPunchAt,
         state: rec.state,
       });
     }
@@ -67,6 +100,8 @@ export function createRoomCore({
     const visitor = {
       id,
       name: uniqueNoviceName(name, usedNames, id),
+      merit: MERIT_START,
+      breathSince: null,
       appearance: appearance === 'girl' ? 'girl' : 'boy',
       mat: null,
       seat: null,
@@ -85,6 +120,7 @@ export function createRoomCore({
     if (!v) return { mat: null };
     if (!claim) {
       v.mat = null;
+      v.breathSince = null;
       return { mat: null, visitor: v };
     }
     if (v.mat === null && Array.isArray(order)) {
@@ -110,6 +146,7 @@ export function createRoomCore({
     if (!v) return { seat: null };
     if (!claim) {
       v.seat = null;
+      v.breathSince = null;
       return { seat: null, visitor: v };
     }
     if (v.seat === null) {
@@ -128,14 +165,15 @@ export function createRoomCore({
     return { seat: v.seat, visitor: v };
   }
 
-  function move(id, rawState) {
+  function move(id, rawState, nowMs = Date.now()) {
     const v = visitors.get(id);
     if (!v) return { ok: false };
     const result = validateMoveState(rawState, v.mat, v.seat);
     if (!result.ok) return { ok: false };
     if (result.ignore) return { ok: true, ignore: true };
+    const meritUpdate = observeBreath(v, result.state, nowMs);
     v.state = result.state;
-    return { ok: true, ignore: false, visitor: v, peer: toPeer(v) };
+    return { ok: true, ignore: false, visitor: v, peer: toPeer(v), meritUpdate };
   }
 
   function punch(id, raw, nowMs = Date.now()) {
@@ -194,9 +232,16 @@ export function createRoomCore({
       }
     }
 
+    const meritUpdates = [];
+    if (targetId !== null) {
+      meritUpdates.push(credit(v, 'strike'));
+      const target = visitors.get(targetId);
+      if (target) meritUpdates.push(credit(target, 'patience'));
+    }
     return {
       ok: true,
       event: { t: 'punch', id, arm, targetId, dirX, dirZ },
+      meritUpdates,
       dirtyPeers,
     };
   }
@@ -208,7 +253,13 @@ export function createRoomCore({
       if (peer.mat !== null) humanMats.add(peer.mat);
       if (peer.seat !== null) humanSeats.add(peer.seat);
     }
-    return bots.tick(nowMs, visitors, humanMats, humanSeats);
+    const tick = bots.tick(nowMs, visitors, humanMats, humanSeats);
+    const meritUpdates = [];
+    for (const punch of tick.punches) {
+      const target = visitors.get(punch.targetId);
+      if (target) meritUpdates.push(credit(target, 'patience'));
+    }
+    return { ...tick, meritUpdates };
   }
 
   function serializeBots() {

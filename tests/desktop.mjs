@@ -87,9 +87,12 @@ async function launch(z, sprint, capture) {
 }
 try {
   await page.goto(url, { waitUntil: 'networkidle' });
+  // A revalidated 304 has no body for the byte-for-byte revision check.
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   const loadedModule = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/src/main.js'));
   await page.reload({ waitUntil: 'networkidle' });
   const mainBytes = await (await loadedModule).body();
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
   assert.deepEqual(
     mainBytes,
     await readFile(new URL('../src/main.js', import.meta.url)),
@@ -147,6 +150,7 @@ try {
   await page.locator('#med-free').focus();
   await page.keyboard.press('Enter');
   await wait(() => window.islandSnapshot().player.cycles >= 1, null, 17000);
+  await wait(() => window.islandSnapshot().merit === 85, null, 5000);
   await page.keyboard.press('Escape');
   await mode('idle');
   assert.equal((await read()).player.complete, false);
@@ -157,6 +161,7 @@ try {
   await page.keyboard.press('Enter');
   await wait(() => window.islandSnapshot().player.complete, null, 45000);
   assert.equal((await read()).player.cycles, 3);
+  await wait(() => window.islandSnapshot().merit === 100, null, 5000);
   await log('다시 앉아 세 호흡 완주');
   await pic('summit');
   const pending = page.waitForEvent('download');
@@ -172,6 +177,7 @@ try {
   const { events, drawCalls, triangles } = await read();
   assert.equal(events.filter((e) => e.name === 'jump').length, 4);
   await page.locator('#again').click();
+  assert.equal((await read()).merit, 100);
   assert.equal((await read()).player.stage, 0);
   assert.equal((await read()).player.surfaceId, 'pier');
   await log('PNG 저장·포구 재시작');

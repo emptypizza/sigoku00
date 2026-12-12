@@ -10,7 +10,9 @@ import { createPracticeAudio } from './practice-audio.js';
 import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { connectIsland } from './shared.js';
+import { connectIsland } from './shared.js?v=1.1.0';
+import { createMeritView } from './merit-view.js';
+import { MERIT_MAX } from './merit.js';
 import { pickNoviceName, sanitizeRoomId } from './names.js';
 import { createNameplates } from './nameplates.js';
 import { mountIcons, icon } from './icons.js';
@@ -59,6 +61,7 @@ let lastPunchAt = -Infinity;
 let hitStreak = 0;
 let lastHitAt = -Infinity;
 const nameplates = createNameplates(el('nameplates'));
+const merit = createMeritView(el('merit'), announce);
 const world = createWorld(scene);
 const hall = createHall(scene);
 const punchFx = createPunchFx(scene);
@@ -136,9 +139,10 @@ function openSheet(html) {
 }
 function journal() {
   if (sheet.open) return;
-  const badge = shared
-    ? '<p class="novice-badge">이번 걸음의 이름 · <b>' + noviceName + '</b></p>'
-    : '';
+  const badge =
+    (shared ? '<p class="novice-badge">이번 걸음의 이름 · <b>' + noviceName + '</b></p>' : '') +
+    '<p class="journal-merit"><b>공덕 <span id="journal-merit-value">' + merit.value + '</span> / ' + MERIT_MAX +
+    '</b> · 펀치 적중 −10 · 피격 +5 · 명상 한 호흡 +5</p>';
   if (player.area === 'hall') {
     const totals = temple.practice.state.totals;
     const rows = [
@@ -345,7 +349,7 @@ function triggerPunch() {
     const mid = Math.min(hit.dist * 0.65, 0.85);
     punchFx.spawnHit(player.x + fx * mid, hit.peer.draw.y + 0.92, player.z + fz * mid);
     audio.punchHit();
-    announce('폭력으로 공덕이 내려갔습니다.', 'merit-down');
+    if (transportMode === 'p2p') merit.local('strike');
   }
 }
 
@@ -405,7 +409,7 @@ function handleRemotePunch(evt) {
       z: player.z,
     });
     if (history.length > 160) history.shift();
-    announce('인내로 공덕이 올라갑니다', 'merit-up');
+    if (transportMode === 'p2p') merit.local('patience');
   } else if (evt.targetId && peers.has(evt.targetId)) {
     const victim = peers.get(evt.targetId);
     victim.rig.hit = {
@@ -589,17 +593,20 @@ if (shared) {
     room: sanitizeRoomId(urlParams.get('room')),
     appearance,
     name: noviceName,
-    onWelcome({ id, name, room, transport }) {
+    onWelcome({ id, name, room, transport, merit: initialMerit }) {
       selfId = id;
       noviceName = player.name = name;
       activeRoom = room;
       transportMode = transport;
+      if (transport === 'worker') merit.welcome(initialMerit);
       network?.post(player);
     },
     onPeers: receivePeers,
     onPunch: handleRemotePunch,
+    onMerit: merit.confirmed,
     onStatus: (s) => setText(el('presence'), s),
     onDisconnect: () => {
+      transportMode = 'connecting';
       if (runner.state.seat !== null) stand();
       if (player.area === 'hall') endPractice();
     },
@@ -960,6 +967,10 @@ function strike(direction) {
   meditationView.paint(session, player.mode === 'sit', sheet.open);
 }
 function processEvents(events, now, practicing) {
+  if (events.includes('breath')) {
+    if (transportMode === 'worker') network.post(player, true);
+    else if (transportMode === 'solo' || transportMode === 'p2p') merit.local('breath');
+  }
   if (practicing) ritualEvents(events);
   else if (player.mode === 'sit' && events.length) practiceAudio.handle(events, audio.muted);
   for (const name of practicing ? [] : events) {
@@ -1040,6 +1051,8 @@ window.islandSnapshot = () =>
     transport: transportMode,
     room: activeRoom,
     name: noviceName,
+    merit: merit.value,
+    meritMax: MERIT_MAX,
     player,
     nearby: player.area === 'hall' ? 'practice' : runner.nearby(),
     practice: temple.practice.state,
