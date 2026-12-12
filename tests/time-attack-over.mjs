@@ -43,6 +43,8 @@ async function check(p, label, hp) {
     assert.equal(await p.locator('#over-merit').textContent(), '−10');
     assert.equal(await p.locator('#sheet').isVisible(), false);
     assert.ok(await p.locator('#game-over').isVisible());
+    assert.equal(await p.locator('#emote-menu').isVisible(), false);
+    assert.equal(await p.locator('.emote-bubble').count(), 0);
   }
 }
 let a, b;
@@ -70,7 +72,7 @@ try {
   await check(a, 'expired while seated with journal', 0);
   await shot(a, 'game-over');
   const before = (await readWorld(a)).player;
-  for (const key of ['Escape', 'w', 'm', 'f', 'e', '1']) await a.keyboard.press(key);
+  for (const key of ['Escape', 'w', 'm', 'f', 'e', '1', 'c']) await a.keyboard.press(key);
   await a.waitForTimeout(400);
   assert.deepEqual((await readWorld(a)).player, before);
   await check(a, 'gameplay locked', 0);
@@ -80,6 +82,9 @@ try {
   await a.locator('#hp-retry').click();
   await wait(a, () => window.islandSnapshot().hp === 60 && !window.islandSnapshot().gameOver);
   await check(a, 'keyboard retry', 60);
+  await a.keyboard.press('c');
+  await a.locator('#emote-menu').waitFor();
+  await a.keyboard.press('Escape');
   await wait(a, () => window.islandSnapshot().aura === -1);
   assert.equal((await readWorld(a)).player.area, 'courtyard');
   await wait(b, () => window.islandSnapshot().gameOver);

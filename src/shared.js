@@ -2,6 +2,7 @@ import { fieldSeat } from './course.js';
 import { COURTYARD_SPAWN, HALL_CUSHIONS } from './art/hall-layout.js';
 import { isValidNoviceName, noviceNameFromId, pickNoviceName, uniqueNoviceName } from './names.js';
 import { MAX_ROOM_VISITORS, validateMoveState } from './sanctuary-protocol.js';
+import { EMOTE_MS, EMOTE_RANGE, canEmote, emoteById, emoteDistance } from './emotes.js';
 
 const P2P_APP_ID = 'emptypizza-sigoku00-windknot-v1';
 const P2P_RELAYS = [
@@ -61,6 +62,7 @@ export function connectIsland({
   onWelcome,
   onPeers,
   onPunch,
+  onEmote,
   onMerit,
   onClock,
   onGameOver,
@@ -93,6 +95,7 @@ export function connectIsland({
   let sendPose = null;
   let sendClaim = null;
   let sendPunch = null;
+  let sendEmote = null;
   let localMat = null;
   let localSeat = null;
 
@@ -191,6 +194,17 @@ export function connectIsland({
       const poseAction = roomObj.makeAction('pose');
       const claimAction = roomObj.makeAction('claim');
       const punchAction = roomObj.makeAction('punch');
+      const emoteAction = roomObj.makeAction('emote');
+      const lastEmote = new Map();
+      emoteAction.onMessage((kind, { peerId }) => {
+        const peer = peersMap.get(peerId);
+        const now = performance.now();
+        if (closed || roomObj !== p2pRoom || !emoteById(kind) || !canEmote(peer) ||
+            emoteDistance(lastPose, peer) > EMOTE_RANGE ||
+            now - (lastEmote.get(peerId) ?? -Infinity) < EMOTE_MS) return;
+        lastEmote.set(peerId, now);
+        onEmote?.({ id: peerId, kind });
+      });
 
       helloAction.onMessage((data, { peerId }) => upsertP2PPeer(peerId, data, true));
       poseAction.onMessage((data, { peerId }) => upsertP2PPeer(peerId, data, false));
@@ -281,6 +295,7 @@ export function connectIsland({
 
       roomObj.onPeerLeave(({ peerId }) => {
         if (closed || roomObj !== p2pRoom) return;
+        lastEmote.delete(peerId);
         if (peersMap.delete(peerId)) emitPeers();
       });
 
@@ -296,6 +311,13 @@ export function connectIsland({
       sendPose = (payload) => poseAction.send(payload).catch(() => {});
       sendClaim = (payload) => claimAction.send(payload).catch(() => {});
       sendPunch = (payload) => punchAction.send(payload).catch(() => {});
+      sendEmote = (kind) => {
+        for (const [id, peer] of peersMap) {
+          if (emoteDistance(peer, lastPose) <= EMOTE_RANGE)
+            emoteAction.send(kind, { target: id }).catch(() => {});
+        }
+        onEmote?.({ id: p2pSelfId, kind });
+      };
       transport = 'p2p';
       currentRoom = targetRoom;
       lastEncoded = '';
@@ -432,6 +454,10 @@ export function connectIsland({
         return;
       }
 
+      if (welcomed && msg.t === 'emote' && emoteById(msg.kind)) {
+        onEmote?.(msg);
+        return;
+      }
       if (msg.t === 'punch') {
         onPunch?.(msg);
       }
@@ -480,6 +506,19 @@ export function connectIsland({
     } else if (transport === 'p2p' && sendPose) {
       sendPose(pose);
     }
+  }
+
+  function emote(kind, state) {
+    if (closed || !canEmote(state) || !emoteById(kind)) return false;
+    // Flush a sub-frame movement before the range check. Preserve pose
+    // deduplication so an idle emote never causes a room-wide move broadcast.
+    lastPost = -Infinity;
+    post(state);
+    if (transport === 'worker' && ws?.readyState === WebSocket.OPEN)
+      ws.send(JSON.stringify({ t: 'emote', kind }));
+    else if (transport === 'p2p' && sendEmote) sendEmote(kind);
+    else return false;
+    return true;
   }
 
   function punch(payload) {
@@ -633,5 +672,5 @@ export function connectIsland({
   window.addEventListener('pageshow', resume);
 
   connectWorker();
-  return { post, seat, mat, punch, requestTime, leave };
+  return { post, seat, mat, punch, emote, requestTime, leave };
 }

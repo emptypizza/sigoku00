@@ -49,6 +49,7 @@ flowchart LR
 | S → C | `peer_join` | 새 방문객 입장 브로드캐스트 |
 | S → C | `peer` | 방문객 이동·수행·명상 손동작(`gesture: 0..4`) 브로드캐스트 |
 | S → C | `peer_leave` | 방문객 퇴장 및 점유 방석·전망석 해제 알림 |
+| C ↔ S | `emote` | 여덟 가지 표현 중 하나를 3초 간격으로 전송. 서버가 발신자를 정하고 같은 실내·실외 공간의 12m 이내에만 전달합니다. |
 | C → S | `move` | 위치(`x, y, z`), 방향(`yaw`), 영역(`courtyard`/`hall`/`island`), 모드, 명상 손동작 전송 (65ms 스로틀 및 중복 제거) |
 | C ↔ S | `mat` | 청연당 방석 24개(`0..23`) 중 가장 가까운 빈 방석 원자적 예약/반환 (`reqId` 응답) |
 | C ↔ S | `seat` | 바람마루 전망석 2석(`0..1`) 원자적 예약/반환 (`reqId` 응답) |
@@ -58,13 +59,13 @@ flowchart LR
 
 ## 3. 2차 계층: 무가입 WebRTC P2P 자동 페일오버 (`src/shared.js`)
 
-- `<meta name="island-ws">`가 비어 있거나, Worker 핸드셰이크가 8.5초(`8500ms`) 내 응답하지 않거나, 연속 재연결 실패(2회 이상) 시 자동으로 **WebRTC P2P(`trystero/nostr`)** 로 전환됩니다.
+- 첫 입장 때 Worker 주소가 비었거나 연결에 실패한 경우, 또는 8.5초 안에 입장 응답을 받지 못하면 **WebRTC P2P**로 전환합니다. Worker에서 시작한 도전의 연결이 끊기면 같은 서버에 다시 접속합니다.
 - 자체 번들된 [`vendor/trystero-nostr.min.js`](https://github.com/emptypizza/sigoku00/blob/main/vendor/trystero-nostr.min.js)를 사용하며, 검증된 공용 WSS 릴레이(`wss://nos.lol`, `wss://relay.ditto.pub`, `wss://nostr.mom`, `wss://relay.snort.social`, `wss://relay.primal.net`)와 STUN(`stun:stun.cloudflare.com:3478`, `stun:stun.l.google.com:19302`)을 통해 시그널링 후 브라우저 간 DataChannel로 직접 동기화합니다.
-- 액션 이름은 `hello`, `pose`, `claim` 세 가지(모두 12바이트 제한 이내)를 사용하며, P2P 환경에서 방석/전망석 동시 클릭 충돌 시 `peerId` 사전순 비교(90ms 타이브레이크)로 중복 착석을 해소합니다.
+- 직접 연결은 `hello`, `pose`, `claim`, `punch`, `emote`를 사용합니다. 방석과 전망석을 동시에 선택하면 `peerId` 사전순으로 조정합니다. 표현을 보낼 때 가까운 피어를 지정하고 수신 측도 거리와 송신자별 전송 간격을 검사합니다.
 
 ---
 
-## 4. 감성 동자승 이름표와 무소통 원칙
+## 4. 이름표와 이모션 채팅
 
 - **이름 사전 & 검증** ([`src/names.js`](https://github.com/emptypizza/sigoku00/blob/main/src/names.js), [`src/sanctuary-protocol.js`](https://github.com/emptypizza/sigoku00/blob/main/src/sanctuary-protocol.js)):
   - `ADJECTIVES` 32종(`고요한`, `다정한`, `단정한`, `포근한` 등) × `NOUNS` 32종(`구름`, `이끼`, `물결`, `솔잎` 등) = **1,024조합**.
@@ -72,4 +73,5 @@ flowchart LR
   - 한 방 안에서 같은 이름이 겹치면 `uniqueNoviceName()`이 다른 조합을 순차 탐색해 고유 이름을 부여합니다.
 - **화면 투영 이름표** ([`src/nameplates.js`](https://github.com/emptypizza/sigoku00/blob/main/src/nameplates.js)):
   - 매 프레임 `renderer.render(scene, camera)` 직후 `camera.updateMatrixWorld()`와 `rig.head.getWorldPosition()`을 화면 좌표로 투영해 `#nameplates` HTML 오버레이를 갱신합니다.
-  - 실제 실시간 접속자 위에만 표시하며 포구 선배 NPC는 제외합니다. 거리 14m~28m 구간에서 서서히 투명해지고, 정상 완주 후 `savePhoto()` PNG 저장 시 캔버스에는 찍히지 않습니다.
+  - 방문자와 상주 동자승 위에 표시하며 포구 선배는 제외합니다. 14~28m 구간에서 흐려지고, 다른 이름표나 말풍선과 겹치면 우선순위에 따라 숨깁니다. 풍경 PNG에는 찍히지 않습니다.
+- **이모션 채팅**은 발신 시점에만 전달합니다. 기존 방문자의 표현을 새 입장자에게 재생하지 않습니다. 공덕과 HP에는 영향을 주지 않습니다. [거리·동자승 반응·검증 방법](https://github.com/emptypizza/sigoku00/blob/main/docs/emotes.md)

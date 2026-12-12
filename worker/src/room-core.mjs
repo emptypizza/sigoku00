@@ -6,6 +6,7 @@ import { createBotManager } from '../../src/bots.js';
 import { MERIT_START, isMerit, meritChange } from '../../src/merit.js';
 import { LOST_SESSION_MS } from './merit-store.mjs';
 import { startRound, isRound, recover } from '../../src/time-attack.js';
+import { createRoomEmotes } from './room-emotes.mjs';
 
 export { MAX_ROOM_VISITORS, validateMoveState };
 
@@ -76,6 +77,7 @@ export function createRoomCore({
 } = {}) {
   const visitors = new Map();
   const bots = createBotManager({ roomName, count: botCount });
+  const emotes = createRoomEmotes(visitors, bots);
 
   function hydrate(records) {
     visitors.clear();
@@ -95,6 +97,7 @@ export function createRoomCore({
         ledgerId: rec.ledgerId ?? null,
         breathSince: rec.breathSince ?? null,
         lastPunchAt: rec.lastPunchAt,
+        lastEmoteAt: rec.lastEmoteAt,
         lastTimeSync: rec.lastTimeSync ?? Date.now(),
         state: rec.state,
       });
@@ -275,7 +278,7 @@ export function createRoomCore({
       const target = visitors.get(punch.targetId);
       if (target && nowMs < target.round.expiresAt) meritUpdates.push(credit(target, 'patience', nowMs));
     }
-    return { ...tick, meritUpdates };
+    return { ...tick, meritUpdates, emotes: emotes.tick(nowMs) };
   }
 
   function serializeBots() {
@@ -284,6 +287,7 @@ export function createRoomCore({
 
   function hydrateBots(saved) {
     bots.hydrate(saved);
+    emotes.restore();
     bots.ensureUniqueNames(new Set([...visitors.values()].map((v) => v.name)));
   }
 
@@ -313,6 +317,7 @@ export function createRoomCore({
     claimMat,
     claimSeat,
     move,
+    emote: emotes.send,
     punch,
     tickBots,
     serializeBots,

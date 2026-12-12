@@ -3,11 +3,12 @@ import { createRoomCore, MAX_ROOM_VISITORS } from './room-core.mjs';
 import { sanitizeRoomId } from '../../src/names.js';
 import { MERIT_MIN, MERIT_MAX, MERIT_PROTOCOL, MERIT_START } from '../../src/merit.js';
 import { HP_START, HP_MAX, HP_MINUTE, startRound } from '../../src/time-attack.js';
+import { EMOTES, EMOTE_MS, EMOTE_RANGE } from '../../src/emotes.js';
 import { parseMeritKey, openProfile, closeProfile, checkpoint, recordAction } from './merit-store.mjs';
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
-const RELEASE_VERSION = '1.5.1';
+const RELEASE_VERSION = '1.6.0';
 const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {
@@ -51,6 +52,18 @@ function broadcast(sockets, payload, exclude = null) {
       socket.send(encoded);
     } catch {
       // Closed sockets are cleaned up by webSocketClose / webSocketError.
+    }
+  }
+}
+
+function deliverEmote(sockets, { ids, event }) {
+  const encoded = JSON.stringify(event);
+  for (const socket of sockets) {
+    if (!ids.has(socket.deserializeAttachment()?.id)) continue;
+    try {
+      socket.send(encoded);
+    } catch {
+      // A departing socket must not prevent nearby visitors receiving the event.
     }
   }
 }
@@ -362,6 +375,15 @@ export class TempleRoom extends DurableObject {
       return;
     }
 
+    if (msg.t === 'emote') {
+      const delivery = this.core.emote(id, msg);
+      if (delivery) {
+        ws.serializeAttachment(delivery.visitor);
+        deliverEmote(this.ctx.getWebSockets(), delivery);
+      }
+      return;
+    }
+
     if (msg.t === 'punch') {
       const result = this.core.punch(id, msg);
       if (result.ok) {
@@ -396,9 +418,10 @@ export class TempleRoom extends DurableObject {
             this.core.leave(v.id);
           }));
         }
-        const { peers, punches, meritUpdates } = this.core.tickBots(Date.now());
+        const { peers, punches, meritUpdates, emotes } = this.core.tickBots(Date.now());
         for (const peer of peers) broadcast(sockets, { t: 'peer', peer });
         for (const evt of punches) broadcast(sockets, evt);
+        for (const delivery of emotes) deliverEmote(sockets, delivery);
         await this.deliverMerit(sockets, meritUpdates);
         if (step < 5) await sleep(100);
       }
@@ -452,6 +475,7 @@ export default {
           ok: true,
           service: 'sigoku00-sanctuary',
           version: RELEASE_VERSION,
+          emotes: { count: EMOTES.length, range: EMOTE_RANGE, cooldownMs: EMOTE_MS },
           merit: { min: MERIT_MIN, start: MERIT_START, max: MERIT_MAX, persistence: 'browser-key' },
           timeAttack: { start: HP_START, max: HP_MAX, intervalMs: HP_MINUTE, recovery: 1, clock: 'connected' },
           botsPerRoom: 5,

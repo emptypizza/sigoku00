@@ -27,6 +27,8 @@ const fallback = {
   ㅓ: 'KeyJ',
   m: 'KeyM',
   ㅡ: 'KeyM',
+  c: 'KeyC',
+  ㅊ: 'KeyC',
   ' ': 'Space',
   Shift: 'ShiftLeft',
 };
@@ -40,6 +42,7 @@ export function createInput({
   onPunch,
   onEscape,
   onJournal,
+  onEmoteKey,
   onLook,
   onGesture,
   onMeditationKey,
@@ -80,6 +83,10 @@ export function createInput({
     )
       return;
     const code = codeOf(event);
+    if (!sheet.open && onEmoteKey?.(code, event)) {
+      event.preventDefault();
+      return;
+    }
     if (code === 'Escape') {
       if (!event.repeat) onEscape();
       return;

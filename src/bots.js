@@ -1,6 +1,7 @@
 import { createRunner, LANDMARKS } from './course.js';
 import { createPractice } from './practice.js';
 import { directions } from './meditation.js';
+import { canEmote, emoteDistance, EMOTE_RANGE } from './emotes.js';
 import { WORLD_CUSHIONS, HALL_ORIGIN, hallFloorHeight } from './art/hall-layout.js';
 import { isValidNoviceName, noviceNameFromId, uniqueNoviceName } from './names.js';
 
@@ -760,8 +761,21 @@ export function createBotManager({ roomName = 'sanctuary-1', count = 5 } = {}) {
   }
 
   function stepOneBot(bot, dt, humansMap, extraOccupiedMats, extraOccupiedSeats, punches, nowMs) {
-    bot.simTime += dt;
     const st = bot.runner.state;
+    // Brief eye contact with the speaker, then resume the same route and timers.
+    if (bot.lookAtVisitor) {
+      const visitor = humansMap?.get(bot.lookAtVisitor.id);
+      if (visitor && nowMs < bot.lookAtVisitor.until && canEmote(st) &&
+          emoteDistance(st, visitor.state) <= EMOTE_RANGE) {
+        const dx = st.x - visitor.state.x, dz = st.z - visitor.state.z;
+        bot.runner.step(dt, {});
+        const delta = Math.atan2(dx, dz) - st.yaw;
+        st.yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 7));
+        return;
+      }
+      bot.lookAtVisitor = null;
+    }
+    bot.simTime += dt;
 
     if (bot.behavior === 'duel') {
       stepDuel(bot, dt, humansMap, punches, nowMs);
@@ -848,6 +862,7 @@ export function createBotManager({ roomName = 'sanctuary-1', count = 5 } = {}) {
 
     bot.hitStreak = nowMs - bot.lastHitAt <= 2500 ? bot.hitStreak + 1 : 1;
     bot.lastHitAt = nowMs;
+    bot.lookAtVisitor = null;
 
     const cultivating = Boolean(bot.mat !== null || st.mode === 'sit');
     let brokeCultivation = false;
@@ -922,6 +937,8 @@ export function createBotManager({ roomName = 'sanctuary-1', count = 5 } = {}) {
   function serialize() {
     return bots.map((b) => ({
       id: b.id,
+      lastEmoteAt: b.lastEmoteAt,
+      lastGreetingAt: b.lastGreetingAt,
       name: b.name,
       appearance: b.appearance,
       mat: b.mat,
@@ -942,6 +959,8 @@ export function createBotManager({ roomName = 'sanctuary-1', count = 5 } = {}) {
     for (const rec of records) {
       const bot = bots.find((b) => b.id === rec?.id);
       if (!bot) continue;
+      if (Number.isFinite(rec.lastEmoteAt)) bot.lastEmoteAt = rec.lastEmoteAt;
+      if (Number.isFinite(rec.lastGreetingAt)) bot.lastGreetingAt = rec.lastGreetingAt;
       if (isValidNoviceName(rec.name)) bot.name = rec.name;
       if (rec.appearance === 'girl' || rec.appearance === 'boy') bot.appearance = rec.appearance;
       stopCultivation(bot);
@@ -968,6 +987,7 @@ export function createBotManager({ roomName = 'sanctuary-1', count = 5 } = {}) {
   }
 
   return {
+    [Symbol.iterator]: () => bots.values(),
     get count() {
       return bots.length;
     },

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { createBubbles } from './emote-bubbles.js';
 
 export function createNameplates(container) {
   const nodes = new Map();
+  const bubbles = createBubbles(container);
   const headWorld = new THREE.Vector3();
   const anchor = new THREE.Vector3();
   const camPos = new THREE.Vector3();
@@ -53,6 +55,7 @@ export function createNameplates(container) {
     }
 
     const activeKeys = new Set();
+    const anchors = [];
     camera.updateMatrixWorld();
     camera.getWorldPosition(camPos);
 
@@ -83,11 +86,10 @@ export function createNameplates(container) {
       const y = (-anchor.y * 0.5 + 0.5) * height;
       const fade = dist <= 14 ? 1 : Math.max(0, 1 - (dist - 14) / 14);
       const alpha = fade * (actor.self ? 0.82 : 1);
-
-      entry.el.hidden = false;
-      entry.el.style.opacity = alpha.toFixed(2);
-      entry.el.style.transform =
-        'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-100%)';
+      anchors.push({
+        x, y, dist, alpha, key: actor.key, self: actor.self, speech: actor.rig.speech,
+        label: entry.el, halfWidth: 10 + entry.label.length * 6.5,
+      });
     }
 
     for (const [key, entry] of nodes) {
@@ -96,7 +98,8 @@ export function createNameplates(container) {
         nodes.delete(key);
       }
     }
+    bubbles.update(anchors, width, height);
   }
 
-  return { update };
+  return { update, clearSpeech: bubbles.clear };
 }
