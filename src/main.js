@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { createRunner, WORLD_SURFACES } from './course.js';
+import { createRunner, WORLD_SURFACES, nearestCushion, fieldSeat, FIELD_CUSHIONS } from './course.js';
 import { createWorld, createAvatar, poseAvatar, disposeAvatar } from './world.js';
+import { addFieldCushions } from './art/field-cushions.js';
+import { createAuraLayer } from './art/merit-aura.js';
 import { createPunchFx } from './art/punch-fx.js';
 import { HALL_ORIGIN } from './art/hall-layout.js';
 import { createHall } from './art/hall.js';
@@ -10,10 +12,10 @@ import { createPracticeAudio } from './practice-audio.js';
 import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { connectIsland } from './shared.js?v=1.3.0';
-import { createMeritView } from './merit-view.js?v=1.3.0';
-import { MERIT_MIN, MERIT_MAX, formatMerit } from './merit.js?v=1.3.0';
-import { createMeritSave } from './merit-save.js?v=1.3.0';
+import { connectIsland } from './shared.js?v=1.4.0';
+import { createMeritView } from './merit-view.js?v=1.4.0';
+import { MERIT_MIN, MERIT_MAX, formatMerit } from './merit.js?v=1.4.0';
+import { createMeritSave } from './merit-save.js?v=1.4.0';
 import { pickNoviceName, sanitizeRoomId } from './names.js';
 import { createNameplates } from './nameplates.js';
 import { mountIcons, icon } from './icons.js';
@@ -73,6 +75,8 @@ function localMerit(reason) {
   meritSave.writeLocal(transportMode, merit.value);
 }
 const world = createWorld(scene);
+addFieldCushions(scene);
+const auras = createAuraLayer(scene);
 const hall = createHall(scene);
 const punchFx = createPunchFx(scene);
 const local = createAvatar(scene, { variant: 'local', appearance });
@@ -158,7 +162,8 @@ function journal() {
   const badge =
     (shared ? '<p class="novice-badge">이번 걸음의 이름 · <b>' + noviceName + '</b></p>' : '') +
     '<p class="journal-merit"><b>공덕 <span id="journal-merit-value">' + formatMerit(merit.value) + '</span>' +
-    '</b> · 악 ' + formatMerit(MERIT_MIN) + ' ↔ 0 ↔ ' + formatMerit(MERIT_MAX) + ' 선<br>펀치 적중 −10 · 피격 +5 · 명상 한 호흡 +5<br>' + saveInfo + '</p>';
+    '</b> · 악 ' + formatMerit(MERIT_MIN) + ' ↔ 0 ↔ ' + formatMerit(MERIT_MAX) + ' 선<br>펀치 적중 −10 · 피격 +5 · 명상 한 호흡 +5<br>' +
+    '악은 붉은 오라, 선은 금빛 오라로 보입니다. 0점에서는 오라가 사라집니다.<br>' + saveInfo + '</p>';
   if (player.area === 'hall') {
     const totals = temple.practice.state.totals;
     const rows = [
@@ -208,7 +213,7 @@ function journal() {
   openSheet(
     '<h2>산책 수첩</h2>' +
       badge +
-      '<p>전망길에서 참배 목교를 오르면 절벽 위 구름무대와 본당 운림당입니다. 산책로는 전망길 반대편 나무 부두에서 시작합니다.</p><h3>첫 코스 · 바람마루</h3><ol>' +
+      '<p>전망길에서 참배 목교를 오르면 절벽 위 구름무대와 본당 운림당입니다. 산책로는 전망길 반대편 나무 부두에서 시작합니다.</p><p>길가의 연꽃 방석에서 F 또는 ‘방석 명상’을 누르세요. 잠시 쉬어도 산책은 그 자리에서 이어집니다. 완주는 바람마루 전망석에서 세 호흡을 마치면 됩니다.</p><h3>첫 코스 · 바람마루</h3><ol>' +
       items +
       '</ol><h3>조작법</h3><p>' +
       (touch
@@ -222,12 +227,14 @@ function journal() {
   };
 }
 function stand(silent = false) {
+  const onPad = fieldSeat(player.seat);
   if (runner.stand()) {
     network?.seat(false);
     practiceAudio.stop();
     input.reset();
     canvas.focus({ preventScroll: true });
-    if (silent !== true) announce('전망석에서 일어났습니다.');
+    network?.post(player, true);
+    if (silent !== true) announce(onPad ? '방석에서 일어났습니다.' : '전망석에서 일어났습니다.');
   }
 }
 async function interact() {
@@ -246,18 +253,25 @@ async function interact() {
     );
     el('walk-on').onclick = () => sheet.close();
   } else if (near === 'stand') stand();
-  else if (near === 'sit') {
+  else if (near === 'sit' || near === 'cushion') {
+    if (transportMode === 'connecting') {
+      announce('도량에 연결되면 자리를 고를 수 있습니다.');
+      return;
+    }
     seatPending = true;
     input.reset();
-    const preferred = player.x > 0 ? 1 : 0;
+    const pad = nearestCushion(player);
+    const preferred = near === 'cushion' ? pad.id : player.x > 0 ? 1 : 0;
+    network?.post(player, true);
     try {
       const seat = shared ? await network.seat(true, preferred) : preferred;
       if (seat === null) {
-        announce('지금은 빈 전망석이 없습니다.');
+        announce(near === 'cushion' ? '지금은 이 방석을 사용할 수 없습니다.' : '지금은 빈 전망석이 없습니다.');
         return;
       }
-      if (!runner.sit(seat)) network?.seat(false);
+      if (sheet.open || !runner.sit(seat)) network?.seat(false);
       else {
+        network?.post(player, true);
         meditationClock = performance.now();
         updateMeditationPause();
         paintUI();
@@ -598,6 +612,7 @@ function receivePeers(states) {
   }
   for (const [id, peer] of peers)
     if (!seen.has(id)) {
+      auras.remove(peer.rig);
       disposeAvatar(peer.rig);
       peers.delete(id);
     }
@@ -643,6 +658,7 @@ function renderPeers(dt, t) {
       z = d.z + (s.z - d.z) * blend;
     Object.assign(d, s, { x, y, z, gesture: s.gesture ?? 0 });
     poseAvatar(peer.rig, d, t);
+    auras.pose(peer.rig, d, d.aura);
   }
 }
 
@@ -701,7 +717,9 @@ function frameMeditation(dt, inside) {
   }
   const portrait = camera.aspect <= 0.75; // Matches the cue panel's bottom placement.
   const side = inside && player.x >= 0 ? -1 : 1;
-  const angle = inside
+  const onPad = fieldSeat(player.seat);
+  const angle = onPad ? Math.sign(player.x) * Math.cos(player.yaw) * (opening ? 0.46 : 0.23)
+    : inside
     ? opening
       ? 0.12
       : resting
@@ -715,11 +733,12 @@ function frameMeditation(dt, inside) {
   const azimuth = player.yaw + Math.PI + side * angle;
   const sx = Math.sin(azimuth),
     sz = Math.cos(azimuth);
-  const distance = inside
+  const distance = onPad ? (opening ? 3.25 : 2.78) + (portrait ? 0.46 : 0)
+    : inside
     ? (opening ? 2.8 : resting ? 3.45 : 1.94) + (portrait ? 0.46 : 0)
     : (opening ? 3.1 : resting ? 6.1 : 3.35) + (portrait && !resting ? 0.34 : 0);
   const subjectY = inside ? 0.62 : resting ? 0.91 : 0.65;
-  const elevation = inside ? 0.16 : resting ? 0.26 : opening ? 0.28 : 0.43;
+  const elevation = onPad ? 0.26 : inside ? 0.16 : resting ? 0.26 : opening ? 0.28 : 0.43;
   const pitchSin = Math.sin(elevation),
     pitchCos = Math.cos(elevation);
   // Shift eye and target together in the view plane; the avatar stays the same size and angle.
@@ -884,7 +903,7 @@ function paintTemple() {
   el('chant-listen').setAttribute('aria-pressed', String(practiceAudio.listening));
 }
 function paintUI() {
-  meditationView.paint(activeMeditation(), player.mode === 'sit', sheet.open);
+  meditationView.paint(activeMeditation(), atSummit(), sheet.open);
   const indoors = player.area === 'hall';
   document.body.classList.toggle('in-hall', indoors);
   if (indoors) {
@@ -921,17 +940,25 @@ function paintUI() {
     document.querySelector('.finish').hidden = !player.complete;
     lastUi = signature;
   }
-  const near = runner.nearby();
+  let near = runner.nearby();
+  if (near === 'cushion') {
+    const id = nearestCushion(player).id;
+    for (const peer of peers.values()) if (peer.target.seat === id) near = 'occupied';
+  }
   if (uiAction !== near) {
+    action.classList.toggle('field-action', near === 'cushion' || near === 'occupied');
     action.hidden = !near;
     setText(
       action.querySelector('span'),
-      { talk: '말 걸기', sit: '숨 고르기', stand: '일어나기' }[near] || '',
+      { talk: '말 걸기', sit: '숨 고르기', cushion: '방석 명상', occupied: '방석 사용 중', stand: '일어나기' }[near] || '',
     );
     uiAction = near;
   }
   document.body.classList.toggle('seated', player.mode === 'sit');
   setText(el('elevation'), '해발 ' + Math.round(player.y) + ' m');
+}
+function atSummit() {
+  return player.mode === 'sit' && !fieldSeat(player.seat);
 }
 function activeMeditation() {
   if (player.mode === 'meditate') return temple.practice.meditation;
@@ -955,7 +982,7 @@ function updateMeditationPause() {
   session.setPaused(paused);
   input.reset();
   if (paused) practiceAudio.stop();
-  meditationView.paint(session, player.mode === 'sit', sheet.open);
+  meditationView.paint(session, atSummit(), sheet.open);
 }
 function chooseMeditation(style) {
   const session = activeMeditation();
@@ -981,7 +1008,7 @@ function strike(direction) {
   // Publish the new hand pose immediately without advancing the beat a second time.
   events.push(...tickMeditation(now));
   processEvents(events, now, player.mode === 'meditate');
-  meditationView.paint(session, player.mode === 'sit', sheet.open);
+  meditationView.paint(session, atSummit(), sheet.open);
 }
 function processEvents(events, now, practicing) {
   if (events.includes('breath')) {
@@ -1028,11 +1055,14 @@ function frame(now) {
     }
   }
   processEvents(events, now, practicing);
+  player.aura = Math.sign(merit.value);
   network?.post(player);
+  auras.update(now / 1000, reducedCameraMotion.matches);
   renderPeers(dt, now / 1000);
   hall.update(now / 1000);
   world.update(now / 1000, dt, player);
   poseAvatar(local, player, now / 1000);
+  auras.pose(local, player, player.aura);
   cameraFollow(dt);
   punchFx.update(dt, camera);
   renderer.render(scene, camera);
@@ -1051,7 +1081,7 @@ function frame(now) {
     paintUI();
     paintedAt = now;
     lastMode = player.mode;
-  } else if (wasSeated) meditationView.paint(wasSeated, player.mode === 'sit', sheet.open);
+  } else if (wasSeated) meditationView.paint(wasSeated, atSummit(), sheet.open);
   requestAnimationFrame(frame);
 }
 // Read-only telemetry lets browser playtests observe rendered visitors and contact events.
@@ -1069,6 +1099,9 @@ window.islandSnapshot = () =>
     room: activeRoom,
     name: noviceName,
     merit: merit.value,
+    aura: auras.sign(local),
+    cushionCount: FIELD_CUSHIONS.length,
+    nearbyCushion: nearestCushion(player)?.id ?? null,
     meritMin: MERIT_MIN,
     meritMax: MERIT_MAX,
     player,
@@ -1083,6 +1116,7 @@ window.islandSnapshot = () =>
     peers: [...peers.values()].map((p) => ({
       ...p.draw,
       name: p.name,
+      aura: auras.sign(p.rig),
       contacts: contacts(p.rig),
     })),
     events: history,

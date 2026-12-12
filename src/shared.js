@@ -1,3 +1,4 @@
+import { fieldSeat } from './course.js';
 import { COURTYARD_SPAWN, HALL_CUSHIONS } from './art/hall-layout.js';
 import { isValidNoviceName, noviceNameFromId, pickNoviceName, uniqueNoviceName } from './names.js';
 import { MAX_ROOM_VISITORS, validateMoveState } from './sanctuary-protocol.js';
@@ -148,7 +149,7 @@ export function connectIsland({
       if (raw.mat === null || (Number.isInteger(raw.mat) && raw.mat >= 0 && raw.mat < HALL_CUSHIONS.length)) {
         prev.mat = raw.mat;
       }
-      if (raw.seat === null || raw.seat === 0 || raw.seat === 1) {
+      if (raw.seat === null || raw.seat === 0 || raw.seat === 1 || fieldSeat(raw.seat)) {
         prev.seat = raw.seat;
       }
     }
@@ -157,6 +158,7 @@ export function connectIsland({
       const checked = validateMoveState(rawState, prev.mat, prev.seat);
       if (checked.ok && !checked.ignore) {
         Object.assign(prev, checked.state);
+        prev.aura = rawState.aura === 1 || rawState.aura === -1 ? rawState.aura : 0;
       }
     }
     peersMap.set(peerId, prev);
@@ -245,7 +247,7 @@ export function connectIsland({
             (Number.isInteger(data.value) && data.value >= 0 && data.value < HALL_CUSHIONS.length))
         ) {
           peer.mat = data.value;
-        } else if (data.kind === 'seat' && (data.value === null || data.value === 0 || data.value === 1)) {
+        } else if (data.kind === 'seat' && (data.value === null || data.value === 0 || data.value === 1 || fieldSeat(data.value))) {
           peer.seat = data.value;
         }
       });
@@ -387,6 +389,14 @@ export function connectIsland({
         return;
       }
 
+      if (msg.t === 'aura') {
+        const peer = peersMap.get(msg.id);
+        if (peer && [-1, 0, 1].includes(msg.aura)) {
+          peer.aura = msg.aura;
+          emitPeers();
+        }
+        return;
+      }
       if (msg.t === 'peer_leave') {
         if (peersMap.delete(msg.id)) emitPeers();
         return;
@@ -441,6 +451,7 @@ export function connectIsland({
   function post(state, force = false) {
     if (closed) return;
     const pose = extractPose(state);
+    if (transport === 'p2p') pose.aura = state.aura;
     lastPose = pose;
     if (transport !== 'worker' && transport !== 'p2p') return;
     if (!force && performance.now() - lastPost < 65) return;
@@ -503,7 +514,7 @@ export function connectIsland({
     }
     if (localSeat !== null) return localSeat;
     const pref = preferred === 1 ? 1 : 0;
-    const order = [pref, 1 - pref];
+    const order = fieldSeat(preferred) ? [preferred] : [pref, 1 - pref];
     const used = new Set();
     for (const peer of peersMap.values()) {
       if (peer.seat !== null && peer.seat !== undefined) used.add(peer.seat);

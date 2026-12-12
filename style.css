@@ -814,3 +814,8 @@ dialog small {
 .novice-badge b {
   color: #ffd095;
 }
+
+/* A wayside prompt should leave the avatar's feet and aura visible. */
+@media (pointer: fine) and (min-width: 800px) and (min-height: 550px) {
+  body:not(.complete) .action.field-action { bottom: 9.5%; }
+}
