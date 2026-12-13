@@ -12,15 +12,16 @@ import { createPracticeAudio } from './practice-audio.js';
 import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { connectIsland } from './shared.js?v=1.6.0';
-import { createMeritView } from './merit-view.js?v=1.6.0';
-import { MERIT_MIN, MERIT_MAX, formatMerit, isMerit } from './merit.js?v=1.6.0';
-import { createMeritSave } from './merit-save.js?v=1.6.0';
+import { connectIsland } from './shared.js?v=1.7.0';
+import { createMeritView } from './merit-view.js?v=1.7.0';
+import { MERIT_MIN, MERIT_MAX, formatMerit, isMerit } from './merit.js?v=1.7.0';
+import { createMeritSave } from './merit-save.js?v=1.7.0';
 import { createTimeAttackView } from './time-attack-view.js';
 import { HP_MAX } from './time-attack.js';
 import { pickNoviceName, sanitizeRoomId } from './names.js';
 import { createNameplates } from './nameplates.js';
 import { createEmoteUI } from './emote-ui.js';
+import { attachSupport } from '../support/tea.js?v=1.7.0';
 import { mountIcons, icon } from './icons.js';
 import { locations, locationOf, taskOf, miniMap, compassDisplay } from './navigation.js';
 
@@ -122,6 +123,7 @@ const hp = createTimeAttackView({
   requestTime: () => network?.requestTime(),
   onLow: () => audio.timeCue(false),
 });
+const support = attachSupport(el('support'), { solo: !shared, hp });
 const emotes = createEmoteUI({
   player, local, peers, appearance, canvas, sheet, solo: !shared,
   selfId: () => selfId,
@@ -167,7 +169,10 @@ function openSheet(html) {
   emotes.clear();
   input.reset();
   el('sheet-body').innerHTML = html;
-  if (el('emote-settings')) emotes.settings(el('emote-settings'));
+  const settings = el('emote-settings');
+  el('journal-support').hidden = !settings;
+  if (settings) emotes.settings(settings);
+  el('sheet-body').scrollTop = 0;
   if (!sheet.open) sheet.showModal();
   updateMeditationPause();
 }
@@ -510,7 +515,7 @@ const input = createInput({
   onJournal: journal,
   onEmoteKey: emotes.key,
   onGesture: startSound,
-  enabled: () => boot.hidden && !hp.over,
+  enabled: () => boot.hidden && !hp.over && !support.open,
   onLook: (dx, dy) => {
     if (player.meditationStage && (player.mode === 'meditate' || player.mode === 'sit')) return;
     yaw -= dx * 0.006;
@@ -587,6 +592,7 @@ el('sound').onclick = () => {
   canvas.focus();
 };
 el('journal-open').onclick = el('map-open').onclick = journal;
+el('journal-support').onclick = el('over-support').onclick = support.show;
 // Opening the dialog already cleared the controls. Its deferred close event may
 // arrive after the first new movement key has been pressed on the canvas.
 sheet.addEventListener('close', () => {
@@ -656,6 +662,7 @@ function endRound() {
   emotes.reset();
   nameplates.clearSpeech();
   network?.leave();
+  support.close();
   input.reset();
   if (sheet.open) sheet.close();
   if (player.mode === 'sit') runner.stand();
