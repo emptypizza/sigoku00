@@ -3,16 +3,27 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
 import { supportLinks } from '../support/links.js';
+import { verifyItch } from './verify-itch.mjs';
 
 const [mode, ...urls] = process.argv.slice(2);
-const configured = supportLinks(urls.join(',')).map(({ url }) => url);
+const entries = supportLinks(urls.join(','));
+const configured = entries.map(({ url }) => url);
 if (!['--check', '--apply'].includes(mode) || !urls.length ||
     urls.length !== configured.length || urls.some((url, i) => url !== configured[i])) {
-  console.error('사용법: npm run support -- --check 공개후원URL [두번째URL]');
-  console.error('서비스별로 한 개의 HTTPS 후원 주소를 사용하세요. 추적 매개변수는 제외해 주세요.');
+  console.error('사용법: npm run support -- --check 공개후원URL [추가URL ...]');
+  console.error('GGHF는 바람매듭 전용 또는 다른 작품별 후원 주소를, 그 외 서비스는 한 개씩 사용하세요.');
   process.exit(1);
 }
-console.log('후원 주소 형식 확인 완료. 실제 수령인의 소유 여부는 별도로 확인하세요.');
+for (const entry of entries) {
+  if (entry.id !== 'itch') continue;
+  try {
+    console.log('GGHF 후원창 확인', await verifyItch(entry.url), entry.url);
+  } catch (error) {
+    console.error(error.message, '운영 설정을 변경하지 않았습니다.');
+    process.exit(1);
+  }
+}
+console.log('후원 주소 확인 완료. 실제 수령인과 정산 상태는 별도로 확인하세요.');
 if (mode === '--apply') {
   const worker = fileURLToPath(new URL('../worker/', import.meta.url));
   const put = spawnSync('npx', ['wrangler', 'secret', 'put', 'SUPPORT_URLS'], {

@@ -34,7 +34,7 @@ const ready = (p) => p.waitForFunction(() => window.islandSnapshot?.().transport
 const team = 'tea-' + crypto.randomUUID().slice(0, 12);
 function gameUrl(port = 8817) {
   const url = new URL(host);
-  url.searchParams.set('v', '1.7.0');
+  url.searchParams.set('v', '1.7.1');
   url.searchParams.set('room', team);
   if (!live) url.searchParams.set('ws', 'ws://127.0.0.1:' + port + '/ws');
   return url.href;
@@ -171,6 +171,10 @@ try {
     await ready(p);
     await journal(p);
     await card(p);
+    if (await p.isVisible('.tea-itch')) {
+      await tap(p, '.tea-itch');
+      await p.locator('#tea-projects').waitFor();
+    }
     await p.waitForFunction(() => window.islandSnapshot().gameOver, null, { timeout: 25000 });
     await shot(p, 'over');
     assert.equal(await p.isVisible('#support'), false);

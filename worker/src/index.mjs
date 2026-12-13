@@ -10,7 +10,7 @@ import { parseMeritKey, openProfile, closeProfile, checkpoint, recordAction } fr
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
-const RELEASE_VERSION = '1.7.0';
+const RELEASE_VERSION = '1.7.1';
 const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {
@@ -503,12 +503,17 @@ export default {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: corsHeaders(origin, allowedOrigins) });
       }
+      const funding = supportLinks(env.SUPPORT_URLS);
       return new Response(
         JSON.stringify({
           ok: true,
           service: 'sigoku00-sanctuary',
           version: RELEASE_VERSION,
-          support: { tea: true, providers: supportLinks(env.SUPPORT_URLS).map(({ id }) => id) },
+          support: {
+            tea: true,
+            providers: [...new Set(funding.map(({ id }) => id))],
+            itchProjects: funding.filter(({ id }) => id === 'itch').map(({ project }) => project),
+          },
           emotes: { count: EMOTES.length, range: EMOTE_RANGE, cooldownMs: EMOTE_MS },
           merit: { min: MERIT_MIN, start: MERIT_START, max: MERIT_MAX, persistence: 'browser-key' },
           timeAttack: { start: HP_START, max: HP_MAX, intervalMs: HP_MINUTE, recovery: 1, clock: 'connected' },
