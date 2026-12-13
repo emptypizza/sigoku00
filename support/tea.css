@@ -1,0 +1,274 @@
+/* Keep the entry in the journal, away from world controls and the retry target. */
+#sheet[open]:has(#journal-support:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  max-height: min(88dvh, 800px);
+}
+#sheet:has(#journal-support:not([hidden])) form { z-index: 1; }
+#sheet:has(#journal-support:not([hidden])) #sheet-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 25px clamp(17px, 4vw, 28px) 22px;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+#sheet:has(#journal-support:not([hidden])) .close {
+  right: 11px;
+  background: #223632;
+  border-radius: 50%;
+}
+.tea-launch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  color: #fbd397;
+  font-size: 15px;
+  min-height: 48px;
+  width: 100%;
+  padding: 0;
+}
+.tea-launch svg { width: 21px; height: 21px; display: block; }
+.tea-launch span:last-child svg { width: 15px; }
+.tea-launch:hover { color: #ffebbf; background: #e5b26510; }
+#journal-support {
+  border-top: 1px solid #ceac734f;
+  padding: 4px clamp(16px, 4vw, 28px);
+  background: linear-gradient(90deg, #20342f, #122824);
+  min-height: 58px;
+}
+#journal-support:focus-visible { outline-offset: -4px; }
+#journal-support:hover { background: #304b3f; }
+#journal-support strong { margin-right: auto; }
+#journal-support span:nth-child(3) { font-size: 13px; color: #dddbc7; }
+#game-over .over-card { padding-bottom: 10px; }
+#over-support { margin: 9px auto 0; border-radius: 6px; font-size: 14px; }
+#hp-retry:disabled ~ #over-support { pointer-events: none; visibility: hidden; }
+
+.tea-page {
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  min-height: 100dvh;
+  box-sizing: border-box;
+  color: #fff5df;
+  background: radial-gradient(ellipse farthest-corner at 50% 16%, #35554a, #112d2a 55%, #091b1c) fixed;
+  font: 16px/1.5 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+}
+.tea-page nav, .tea-page main { width: min(100%, 490px); margin-inline: auto; }
+.tea-page nav a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: inherit;
+  text-decoration: none;
+  padding-bottom: 18px;
+}
+.tea-page nav b { font: 700 21px 'AppleMyungjo', 'Batang', serif; }
+.tea-page nav span { margin-left: auto; font-size: 14px; color: #ffe1ab; }
+.tea-room {
+  --tea-gold: #f7cd8a;
+  box-sizing: border-box;
+  position: relative;
+  text-align: center;
+  word-break: keep-all;
+  color: #fff1d5;
+  border-radius: 19px;
+  background: linear-gradient(120deg, #ffe0a3, #986a37 40%, #edc987 68%, #885f38);
+  border: none;
+  box-shadow: 0 25px 75px #02161291;
+  padding: 1.5px;
+  font: 15px/1.5 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.tea-room * { box-sizing: border-box; }
+.tea-room [hidden] { display: none !important; }
+dialog.tea-room {
+  width: 460px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 22px);
+  overflow: hidden;
+}
+dialog.tea-room::backdrop { background: #061e1db0; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+.tea-scroll {
+  border-radius: 17.5px;
+  background: radial-gradient(ellipse at 50% 0,#315047, transparent 75%), #102b28;
+  overflow: hidden;
+}
+dialog .tea-scroll {
+  max-height: calc(100dvh - 26px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #bf9e65 #122926;
+}
+.tea-room button, .tea-room summary { cursor: pointer; font: inherit; color: inherit; }
+.tea-room button { border: none; padding: 0; background: transparent; }
+.tea-room :is(a, button, summary, input):focus-visible { outline: 2px solid #ffbf63; outline-offset: 3px; }
+.tea-room .tea-close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #102726ec;
+  border: 1px solid #ffdf9966;
+  border-radius: 100%;
+}
+.tea-room .tea-close:hover { background: #416154; }
+.tea-close svg { width: 21px; }
+.tea-art { display: grid; background: #614439 url('./teahouse.svg') center/cover no-repeat; }
+.tea-art svg { width: 100%; height: auto; display: block; }
+.tea-steam path { stroke-width: 4; opacity: .7; }
+.tea-steam path:nth-child(2) { animation-delay: -1.7s; stroke-width: 5; }
+.tea-steam path:nth-child(3) { animation-delay: -3.2s; }
+.tea-glints { opacity: 0; transform-origin: center; }
+.tea-sent .tea-glints { opacity: 1; }
+.tea-copy { padding: 20px clamp(18px, 5.6vw, 32px) 12px; }
+.tea-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  color: var(--tea-gold);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .18em;
+}
+.tea-caption i { display: block; width: 32px; height: 1px; background: #eecc8b80; }
+.tea-caption i::after {
+  display: block;
+  content: '';
+  width: 5px;
+  height: 5px;
+  transform: translateY(-2px) rotate(45deg);
+  background: #f1bd75;
+}
+.tea-caption i:last-child { transform: rotate(180deg); }
+#tea-title {
+  color: #ffedc8;
+  margin: 7px 0 10px;
+  font: 700 clamp(24px,6vw,31px)/1.24 'AppleMyungjo', 'Batang', serif;
+  letter-spacing: -.045em;
+  text-shadow: 0 2px 2px #051c19;
+}
+.tea-room p { margin: 0; font-size: 14px; line-height: 1.6; color: #e3e8d9; text-wrap: pretty; }
+.tea-room .tea-note { font-size: 15px; letter-spacing: -.035em; text-wrap: balance; }
+.tea-clock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  align-items: center;
+  justify-content: center;
+  color: #f7d7a4;
+  font-size: 13px;
+  margin-top: 13px;
+}
+.tea-clock b { font: 650 14px/1.3 ui-monospace, monospace; }
+.tea-actions { margin: 20px 0 16px; }
+#tea-send, .tea-links a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 12px;
+  border: 1px solid #ffeaca;
+  color: #1a322c;
+  background: linear-gradient(#ffe6ab, #eeb775);
+  box-shadow: inset 0 -2px 0 #ad67254a, 0 3px 6px #10242260;
+  font-size: 16px;
+  border-radius: 9px;
+}
+#tea-send svg { width: 24px; height: 24px; }
+#tea-send:disabled { cursor: default; color: #eeffce; border-color: #87bc90; background: #2d5648; box-shadow: none; }
+#tea-send:not(:disabled):hover, .tea-links a:hover { filter: brightness(1.1); }
+.tea-room .tea-feedback, .tea-room .tea-policy { color: #c8d6c9; font-size: 13px; text-wrap: balance; }
+.tea-room .tea-feedback { margin: 10px 0 3px; min-height: 1.6em; color: var(--tea-gold); }
+.tea-room .tea-funds { border-top: 1px solid #e9c98755; margin-top: 14px; padding-block: 14px 11px; }
+.tea-room h3 { color: #ffe2a7; font-size: 16px; margin: 0 0 5px; }
+.tea-links { display: grid; gap: 8px; margin-top: 11px; }
+.tea-links a {
+  min-height: 46px;
+  background: #284c40;
+  color: #ffe2a7;
+  font-size: 15px;
+  text-decoration: none;
+  border-color: #cbad79;
+  box-shadow: none;
+  font-weight: 650;
+}
+.tea-log { border-block: 1px solid #edd29540; text-align: left; }
+.tea-log summary {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  gap: 10px;
+  list-style: none;
+}
+.tea-log summary::-webkit-details-marker { display: none; }
+.tea-log summary span { margin-left: auto; color: #c0d4c4; font: 13px/1 ui-monospace, monospace; }
+.tea-log summary svg { width: 20px; color: var(--tea-gold); }
+.tea-log summary svg:last-child { width: 16px; transform: rotate(90deg); }
+.tea-log[open] summary svg:last-child { transform: rotate(-90deg); }
+.tea-log article { padding: 0 6px 20px; }
+.tea-log h3 { margin-top: 14px; }
+.tea-log small { display: inline; padding-left: 6px; color: #bfd9bd; font: 12px ui-monospace, monospace; }
+.tea-room .tea-share {
+  padding: 10px;
+  margin: 4px 0 0;
+  color: #d2dfcd;
+  font-size: 13px;
+  text-underline-offset: .23em;
+  text-decoration: underline;
+  text-decoration-color: #9bb7a699;
+  min-height: 42px;
+}
+.tea-copied { display: block; font-size: 13px; color: var(--tea-gold); }
+.tea-address { display: block; width: 100%; font-size: 16px; margin-bottom: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tea-steam path { animation: steam-rise 5s ease-in-out infinite; }
+  .tea-sent .tea-glints { animation: toast-stars 1.1s ease-out; }
+  dialog.tea-room[open] { animation: tea-arrive .23s ease-out; }
+  @keyframes steam-rise {
+    0%,100% { opacity: .15; transform: translate(0,2px); }
+    40% { opacity: .82; transform: translate(-2px,-4px); }
+    80% { opacity: .15; transform: translate(3px,-12px); }
+  }
+  @keyframes toast-stars { from { opacity: 0; transform: translateY(20px); } }
+  @keyframes tea-arrive { from { opacity: .1; transform: translateY(10px); } }
+}
+@media (max-width: 440px) {
+  .tea-room .tea-note { font-size: 14px; }
+  .tea-copy { padding-top: 16px; }
+  .tea-actions { margin-block: 14px; }
+  .tea-room .tea-close { width: 38px; height: 38px; right: 8px; top: 8px; }
+}
+@media (max-height: 580px) {
+  .tea-room .tea-copy { padding-block: 12px 5px; }
+  .tea-room .tea-actions { margin-block: 12px; }
+  .tea-room .tea-clock { margin-top: 6px; }
+  .tea-room .tea-art { max-height: clamp(72px, 24dvh, 112px); overflow: hidden; background-position: center 88%; }
+  .tea-room .tea-art svg { visibility: hidden; }
+  .tea-room .tea-caption { display: none; }
+  #journal-support { min-height: 46px; }
+  .tea-room .tea-copy { padding-inline: 19px; }
+}
+@media (max-height: 390px) {
+  #tea-title { margin: 2px 0 6px; font-size: 24px; }
+  .tea-room .tea-note { display: none; }
+  .tea-room .tea-copy { padding-top: 8px; }
+}
+@media (max-height: 520px) {
+  #game-over .over-art { display: none; }
+  #game-over .over-card { padding: 14px 16px 6px; }
+  #over-support { margin-top: 5px; min-height: 41px; }
+}

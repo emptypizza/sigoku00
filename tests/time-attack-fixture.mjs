@@ -1,6 +1,6 @@
 // Local-only entry point. Seed a *previous*, already disconnected visit.
 // No production URL, client message or flag can select a different duration.
-export { default, TempleRoom } from '../worker/src/index.mjs';
+export { default, TempleRoom, SupportBook } from '../worker/src/index.mjs';
 import { MeritLedger as Ledger } from '../worker/src/index.mjs';
 import { openProfile, closeProfile, recordAction, checkpoint } from '../worker/src/merit-store.mjs';
 

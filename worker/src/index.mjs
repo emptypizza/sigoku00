@@ -1,3 +1,5 @@
+import { supportLinks } from '../../support/links.js';
+import { teaDay, nextMidnight, addTea, supportRequest } from './support.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { createRoomCore, MAX_ROOM_VISITORS } from './room-core.mjs';
 import { sanitizeRoomId } from '../../src/names.js';
@@ -8,7 +10,7 @@ import { parseMeritKey, openProfile, closeProfile, checkpoint, recordAction } fr
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
-const RELEASE_VERSION = '1.6.0';
+const RELEASE_VERSION = '1.7.0';
 const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {
@@ -65,6 +67,33 @@ function deliverEmote(sockets, { ids, event }) {
     } catch {
       // A departing socket must not prevent nearby visitors receiving the event.
     }
+  }
+}
+
+export class SupportBook extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS tea (day TEXT, digest BLOB, PRIMARY KEY(day, digest))');
+  }
+
+  total() {
+    return this.ctx.storage.kv.get('total') ?? 0;
+  }
+
+  async sendTea(day, digest) {
+    const storage = this.ctx.storage;
+    const now = Date.now();
+    if (teaDay(now) !== day) return null;
+    if (storage.kv.get('cleanupDay') !== day) {
+      await storage.setAlarm(nextMidnight(now));
+      storage.kv.put('cleanupDay', day);
+    }
+    if (teaDay(Date.now()) !== day) return null;
+    return addTea(storage, day, digest);
+  }
+
+  alarm() {
+    this.ctx.storage.sql.exec('DELETE FROM tea WHERE day < ?', teaDay(Date.now()));
   }
 }
 
@@ -466,6 +495,10 @@ export default {
     const origin = request.headers.get('Origin') || '';
     const allowedOrigins = parseAllowedOrigins(env.ALLOWED_ORIGINS);
 
+    if (url.pathname === '/support' || url.pathname === '/support/tea') {
+      return supportRequest(request, env, corsHeaders(origin, allowedOrigins));
+    }
+
     if (url.pathname === '/health') {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: corsHeaders(origin, allowedOrigins) });
@@ -475,6 +508,7 @@ export default {
           ok: true,
           service: 'sigoku00-sanctuary',
           version: RELEASE_VERSION,
+          support: { tea: true, providers: supportLinks(env.SUPPORT_URLS).map(({ id }) => id) },
           emotes: { count: EMOTES.length, range: EMOTE_RANGE, cooldownMs: EMOTE_MS },
           merit: { min: MERIT_MIN, start: MERIT_START, max: MERIT_MAX, persistence: 'browser-key' },
           timeAttack: { start: HP_START, max: HP_MAX, intervalMs: HP_MINUTE, recovery: 1, clock: 'connected' },

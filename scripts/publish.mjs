@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 
 const git = (args, input) => execFileSync('git', args, { input, encoding: 'utf8' }).trimEnd();
 const revision = git(['rev-parse', '--verify', (process.argv[2] || 'HEAD') + '^{commit}']);
-const files = ['.nojekyll', 'assets', 'index.html', 'src', 'style.css', 'vendor'];
+const files = ['.nojekyll', 'assets', 'index.html', 'src', 'style.css', 'support', 'vendor'];
 const entries = git(['ls-tree', revision, '--', ...files]);
 if (entries.split('\n').length !== files.length)
   throw new Error('Missing browser files in the source revision.');

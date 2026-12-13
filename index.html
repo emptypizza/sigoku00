@@ -15,30 +15,32 @@
     />
     <title>바람매듭 · 청운사 구름무대와 바람마루</title>
     <link rel="icon" href="./assets/knot.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./style.css?v=1.6.0" />
+    <link rel="stylesheet" href="./style.css?v=1.7.0" />
     <link rel="stylesheet" href="./src/temple.css?v=1.0.0" />
     <link rel="stylesheet" href="./src/meditation.css?v=1.0.0" />
-    <link rel="stylesheet" href="./src/merit.css?v=1.6.0" />
-    <link rel="stylesheet" href="./src/time-attack.css?v=1.6.0" />
-    <link rel="stylesheet" href="./src/emotes.css?v=1.6.0" />
+    <link rel="stylesheet" href="./src/merit.css?v=1.7.0" />
+    <link rel="stylesheet" href="./src/time-attack.css?v=1.7.0" />
+    <link rel="stylesheet" href="./src/emotes.css?v=1.7.0" />
+    <link rel="stylesheet" href="./support/tea.css?v=1.7.0" />
     <script type="importmap">
       {
         "imports": {
-          "./src/art/island.js": "./src/art/island.js?v=1.6.0",
-          "./src/course.js": "./src/course.js?v=1.6.0",
-          "./src/audio.js": "./src/audio.js?v=1.6.0",
-          "./src/time-attack.js": "./src/time-attack.js?v=1.6.0",
-          "./src/time-attack-view.js": "./src/time-attack-view.js?v=1.6.0",
-          "./src/sanctuary-protocol.js": "./src/sanctuary-protocol.js?v=1.6.0",
-          "./src/input.js": "./src/input.js?v=1.6.0",
-          "./src/nameplates.js": "./src/nameplates.js?v=1.6.0",
-          "./src/emotes.js": "./src/emotes.js?v=1.6.0",
-          "./src/emote-ui.js": "./src/emote-ui.js?v=1.6.0",
-          "./src/emote-icons.js": "./src/emote-icons.js?v=1.6.0",
-          "./src/emote-bubbles.js": "./src/emote-bubbles.js?v=1.6.0",
-          "./src/art/emote-motion.js": "./src/art/emote-motion.js?v=1.6.0",
-          "./src/art/novice.js": "./src/art/novice.js?v=1.6.0",
-          "./src/art/novice-head.js": "./src/art/novice-head.js?v=1.6.0",
+          "./src/art/island.js": "./src/art/island.js?v=1.7.0",
+          "./src/course.js": "./src/course.js?v=1.7.0",
+          "./src/audio.js": "./src/audio.js?v=1.7.0",
+          "./src/time-attack.js": "./src/time-attack.js?v=1.7.0",
+          "./src/time-attack-view.js": "./src/time-attack-view.js?v=1.7.0",
+          "./src/sanctuary-protocol.js": "./src/sanctuary-protocol.js?v=1.7.0",
+          "./src/icons.js": "./src/icons.js?v=1.7.0",
+          "./src/input.js": "./src/input.js?v=1.7.0",
+          "./src/nameplates.js": "./src/nameplates.js?v=1.7.0",
+          "./src/emotes.js": "./src/emotes.js?v=1.7.0",
+          "./src/emote-ui.js": "./src/emote-ui.js?v=1.7.0",
+          "./src/emote-icons.js": "./src/emote-icons.js?v=1.7.0",
+          "./src/emote-bubbles.js": "./src/emote-bubbles.js?v=1.7.0",
+          "./src/art/emote-motion.js": "./src/art/emote-motion.js?v=1.7.0",
+          "./src/art/novice.js": "./src/art/novice.js?v=1.7.0",
+          "./src/art/novice-head.js": "./src/art/novice-head.js?v=1.7.0",
           "three": "./vendor/three.module.min.js",
           "trystero/nostr": "./vendor/trystero-nostr.min.js"
         }
@@ -257,6 +259,9 @@
           </button>
         </form>
         <div id="sheet-body"></div>
+        <button type="button" class="tea-launch" id="journal-support" aria-haspopup="dialog" aria-controls="support" hidden>
+          <span data-icon="tea"></span><strong>개발자 응원하기</strong><span>제작 일지</span><span data-icon="forward"></span>
+        </button>
       </dialog>
     </main>
     <dialog id="game-over" aria-labelledby="over-title" aria-describedby="over-message" closedby="none">
@@ -283,13 +288,17 @@
         <button type="button" id="hp-retry" autofocus>
           <span data-icon="again"></span><strong>다시 도전</strong><span>HP 60</span>
         </button>
+        <button type="button" class="tea-launch" id="over-support" aria-haspopup="dialog" aria-controls="support">
+          <span data-icon="tea"></span><strong>개발자 응원하기</strong><span data-icon="forward"></span>
+        </button>
         <p id="retry-error" role="alert" hidden>연결하지 못했습니다. 잠시 후 다시 시도하세요.</p>
       </div>
     </dialog>
+    <dialog id="support" class="tea-room" aria-labelledby="tea-title"></dialog>
     <div id="boot">
       <img src="./assets/knot.svg" width="46" height="46" alt="" />
       <span role="status">청운사 전망길을 여는 중…</span>
     </div>
-    <script type="module" src="./src/main.js?v=1.6.0"></script>
+    <script type="module" src="./src/main.js?v=1.7.0"></script>
   </body>
 </html>

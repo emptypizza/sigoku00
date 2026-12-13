@@ -7,6 +7,13 @@
   "vars": {
     "ALLOWED_ORIGINS": "https://emptypizza.github.io"
   },
+  "ratelimits": [
+    {
+      "name": "TEA_RATE",
+      "namespace_id": "517001",
+      "simple": { "limit": 240, "period": 60 }
+    }
+  ],
   "durable_objects": {
     "bindings": [
       {
@@ -16,6 +23,10 @@
       {
         "name": "MERIT_LEDGER",
         "class_name": "MeritLedger"
+      },
+      {
+        "name": "SUPPORT_BOOK",
+        "class_name": "SupportBook"
       }
     ]
   },
@@ -27,6 +38,10 @@
     {
       "tag": "v2",
       "new_sqlite_classes": ["MeritLedger"]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": ["SupportBook"]
     }
   ]
 }
