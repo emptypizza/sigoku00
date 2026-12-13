@@ -1,4 +1,9 @@
 const paths = {
+  heart: '<path fill="currentColor" stroke="none" d="M5 4h5v2h4V4h5v2h3v8h-3v3h-3v3h-3v2h-2v-2H8v-3H5v-3H2V6h3z"/><path d="M5 10V8h3" stroke="#fff5db"/>',
+  external: '<path d="M10 5H5v14h14v-5M11 13l9-9m-7 0h7v7"/>',
+  dunes: '<circle cx="16" cy="7" r="3"/><path d="M2 14q5-5 10 0t10 0M2 19q4-3 8-1m0 2q6-6 12-2"/>',
+  cake: '<path d="M3 12h18v8H3zM3 15q2 3 4.5 0 2 3 4.5 0 2 3 4.5 0 2.5 3 4.5 0M8 12V9m8 3V9m-4 3V8M12 3q4 4 0 5-4-1 0-5Z"/>',
+  flight: '<path d="m3 11 7-2 6-6q2-2 4-1-1 3-5 7l-1 1 5 6-2 2-7-4-3 3v3l-1 1-4-4 1-1h3l2-3z"/>',
   tea: '<path d="M4 10h16c0 5-3 9-8 9s-8-4-8-9ZM3 21h18M8.5 7c-2.5-2 2.5-3 0-5M15 7c-2.5-2 2.5-3 0-5"/><path d="M9 13c0 1.5 1.4 3 3 3 0-1.5-1.5-3-3-3Zm3 3q0-3 3-3 0 3-3 3"/>',
   forward: '<path d="m9 5 7 7-7 7"/>',
   bow: '<circle cx="14.5" cy="8" r="2.4"/><path d="m12 11-4 1.4L5.3 17m5.2-5.4 3 4 5.5 1.2M3 19h18"/>',

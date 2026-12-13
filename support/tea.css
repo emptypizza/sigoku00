@@ -206,6 +206,87 @@ dialog .tea-scroll {
   box-shadow: none;
   font-weight: 650;
 }
+/* A separate step makes the credited project clear before leaving the game. */
+.tea-room .tea-itch, .tea-project-list a {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid #baaa7e80;
+  background: linear-gradient(110deg, #2d5047, #1c3935);
+  color: #fff2d6;
+  text-decoration: none;
+  line-height: 1.35;
+}
+.tea-room .tea-itch {
+  margin: 15px 0 11px;
+  border-color: #f8b79d9e;
+  background: linear-gradient(108deg, #643a35, #472d2b);
+  box-shadow: inset 0 1px 0 #ffdbc722, 0 4px 10px #09222080;
+}
+.tea-itch > svg:first-child { width: 27px; color: #ff917d; flex-shrink: 0; }
+.tea-itch span { flex: 1; }
+.tea-itch strong { font-size: 16px; }
+.tea-itch small { display: block; font-size: 13px; color: #ffd5bd; margin-top: 2px; }
+.tea-itch b { color: #ffe0ca; font: 800 17px/1 system-ui, sans-serif; letter-spacing: -.035em; }
+.tea-itch > svg:last-child { color: #f6bab0; width: 16px; }
+.tea-itch:not([hidden]) + .tea-funds { margin-top: 6px; }
+.tea-room .tea-destination { margin: 13px auto 15px; max-width: 22em; text-wrap: balance; }
+.tea-project-list { display: grid; gap: 8px; }
+.tea-project-list a { font-weight: 650; min-height: 54px; padding: 8px 13px 8px 10px; }
+.tea-project-list strong { flex: 1; }
+.tea-project-list a > svg { flex: none; width: 18px; color: #f0cb96; }
+.tea-project-list small { font-size: 12px; color: #eddcc5; font-weight: 500; }
+.tea-stamp {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #ffdda0;
+  background: #613f2b;
+  border: 1px solid #fdd29366;
+  border-radius: 9px;
+}
+.tea-stamp svg { width: 22px; }
+[data-project=cakedebate] .tea-stamp { background: #683a3d; color: #ffc4b9; }
+[data-project=airport-girl-momo] .tea-stamp { background: #243e59; color: #bce5fa; }
+.tea-room .tea-checkout { margin: 14px auto; font-size: 13px; color: #cedbd0; }
+.tea-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #edd29545;
+  padding-top: 7px;
+}
+.tea-navigation .tea-back, .tea-navigation a {
+  display: flex;
+  min-height: 44px;
+  gap: 6px;
+  align-items: center;
+  color: var(--tea-gold);
+  text-decoration: none;
+  font-size: 14px;
+}
+.tea-back svg { width: 16px; transform: rotate(180deg); }
+.tea-navigation a { color: #d5e4d7; font-size: 13px; }
+.tea-navigation a svg { width: 15px; }
+@media (hover: hover) {
+  .tea-room .tea-itch:hover, .tea-project-list a:hover { border-color: #ffe0ad; filter: brightness(1.16); }
+  .tea-navigation :is(a,button):hover { color: white; }
+}
+@media (max-width: 370px) {
+  .tea-room .tea-itch, .tea-project-list a { gap: 7px; padding-inline: 9px; }
+  .tea-itch b { font-size: 15px; }
+  .tea-itch strong, .tea-project-list strong { font-size: 14px; }
+  .tea-itch small { font-size: 12px; }
+  .tea-stamp { width: 30px; height: 30px; }
+  .tea-navigation .tea-back, .tea-navigation a { gap: 3px; font-size: 12px; }
+}
 .tea-log { border-block: 1px solid #edd29540; text-align: left; }
 .tea-log summary {
   display: flex;
@@ -271,4 +352,60 @@ dialog .tea-scroll {
   #game-over .over-art { display: none; }
   #game-over .over-card { padding: 14px 16px 6px; }
   #over-support { margin-top: 5px; min-height: 41px; }
+}
+@media (max-width: 440px) and (max-height: 640px) {
+  dialog.tea-room .tea-art { max-height: 88px; overflow: hidden; background-position: center 80%; }
+  dialog.tea-room .tea-art svg { visibility: hidden; }
+  .tea-room .tea-destination, .tea-room .tea-checkout { margin-block: 8px; font-size: 13px; }
+  .tea-navigation { padding-top: 2px; }
+}
+/* Leave the entire selection within reach on a landscape phone. */
+@media (min-width: 550px) and (max-height: 520px) {
+  dialog.tea-room { width: min(720px, 100vw - 24px); }
+  dialog.tea-room .tea-close { right: auto; left: 9px; top: 9px; }
+  dialog .tea-scroll {
+    display: grid;
+    grid-template-columns: 40% 60%;
+    grid-template-rows: 1fr auto auto 1fr;
+    align-items: center;
+  }
+  dialog .tea-copy { display: contents; }
+  dialog.tea-room .tea-art {
+    align-self: end;
+    max-height: none;
+    height: min(36dvh, 130px);
+    background-position: 73% center;
+    mask-image: linear-gradient(black 70%, transparent);
+  }
+  dialog .tea-art svg { visibility: hidden; }
+  dialog.tea-room :is(.tea-caption, .tea-note) { display: none; }
+  dialog #tea-title { margin: 8px 4px; font-size: clamp(18px, 3.5vw, 24px); }
+  dialog .tea-clock { margin: 0 12px; font-size: 12px; }
+  dialog .tea-clock b { width: 100%; }
+  dialog :is(.tea-home, #tea-projects) {
+    grid-area: 1 / 2 / 5 / 3;
+    align-self: safe center;
+    max-height: calc(100dvh - 26px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 9px 14px;
+    border-left: 1px solid #edd29540;
+  }
+  dialog .tea-actions { margin: 0 0 8px; }
+  dialog .tea-actions #tea-send { min-height: 44px; padding-block: 6px; }
+  dialog.tea-room .tea-feedback { margin: 4px 0; }
+  dialog.tea-room .tea-itch { padding: 7px 10px; margin: 7px 0; gap: 8px; }
+  dialog.tea-room .tea-itch strong { font-size: 14px; }
+  dialog .tea-log summary { height: 44px; }
+  dialog.tea-room .tea-share { margin: 0; padding-block: 4px; }
+  dialog .tea-project-list { gap: 5px; }
+  dialog .tea-project-list a { min-height: 44px; padding-block: 4px; }
+  dialog.tea-room .tea-destination, dialog.tea-room .tea-checkout {
+    margin: 0 auto 6px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  dialog.tea-room .tea-checkout { margin: 6px 0 3px; }
+  dialog .tea-navigation { padding: 0; }
 }
