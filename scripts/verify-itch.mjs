@@ -21,7 +21,7 @@ export async function verifyItch(url, read = fetch) {
   const target = GGHF_PROFILE + game.project;
   if (!html.includes('data-page_name="game_donate"') ||
       !/<a\b[^>]*\bhref="https:\/\/gghf\.itch\.io\/?"[^>]*>\s*GGHF\s*<\/a>/i.test(author) ||
-      heading?.[1] !== target || !title.includes(game.name) ||
+      heading?.[1] !== target || title !== game.name ||
       !html.includes('action="' + target.slice('https:'.length) + '/purchase"') ||
       !/<button\b[^>]*class="[^"]*\bcheckout_btn\b[^"]*"/i.test(html)) {
     throw new Error(game.name + ' 후원창의 작품명, GGHF 제작자 또는 결제수단을 확인할 수 없습니다.');

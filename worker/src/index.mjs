@@ -10,7 +10,7 @@ import { parseMeritKey, openProfile, closeProfile, checkpoint, recordAction } fr
 
 const MAX_SHARDS = 20;
 const MAX_WS_MESSAGE_BYTES = 1500;
-const RELEASE_VERSION = '1.7.1';
+const RELEASE_VERSION = '1.7.2';
 const BOT_STORAGE_KEY = 'bots:v1';
 
 function corsHeaders(origin, allowedOrigins) {

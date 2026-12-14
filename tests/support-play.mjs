@@ -34,13 +34,13 @@ const ready = (p) => p.waitForFunction(() => window.islandSnapshot?.().transport
 const team = 'tea-' + crypto.randomUUID().slice(0, 12);
 function gameUrl(port = 8817) {
   const url = new URL(host);
-  url.searchParams.set('v', '1.7.1');
+  url.searchParams.set('v', '1.7.2');
   url.searchParams.set('room', team);
   if (!live) url.searchParams.set('ws', 'ws://127.0.0.1:' + port + '/ws');
   return url.href;
 }
 const card = async (p) => {
-  await tap(p, '#journal-support');
+  await tap(p, '#journal-free');
   await p.waitForSelector('#support[open] #tea-send:enabled, #support.tea-sent');
   assert.equal(await p.isVisible('.tea-clock'), true);
   assert.equal(await p.isVisible('#sheet[open]'), true);
@@ -100,7 +100,7 @@ try {
   await close(p);
   assert.equal(await p.isVisible('#sheet[open]'), true);
   assert.equal(await p.isVisible('#support'), false);
-  if (!touch) assert.equal(await p.evaluate(() => document.activeElement.id), 'journal-support');
+  if (!touch) assert.equal(await p.evaluate(() => document.activeElement.id), 'journal-free');
   await back(p);
   await p.locator('#sheet').waitFor({ state: 'hidden' });
   if (!touch) {
@@ -171,16 +171,14 @@ try {
     await ready(p);
     await journal(p);
     await card(p);
-    if (await p.isVisible('.tea-itch')) {
-      await tap(p, '.tea-itch');
-      await p.locator('#tea-projects').waitFor();
-    }
+    assert.equal(await p.getAttribute('.tea-itch', 'href'), 'https://gghf.itch.io/meditation-online/donate');
     await p.waitForFunction(() => window.islandSnapshot().gameOver, null, { timeout: 25000 });
     await shot(p, 'over');
     assert.equal(await p.isVisible('#support'), false);
     assert.equal(await p.isVisible('#sheet'), false);
     assert.equal(await p.evaluate(() => document.activeElement.id), 'hp-retry');
-    await tap(p, '#over-support');
+    assert.equal(await p.getAttribute('#over-support', 'href'), 'https://gghf.itch.io/meditation-online/donate');
+    await tap(p, '#over-free');
     await p.locator('#support[open] .tea-links a').first().waitFor();
     assert.equal(await p.isVisible('.tea-clock'), false);
     await shot(p, 'after-over');

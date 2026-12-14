@@ -11,7 +11,7 @@ const configured = entries.map(({ url }) => url);
 if (!['--check', '--apply'].includes(mode) || !urls.length ||
     urls.length !== configured.length || urls.some((url, i) => url !== configured[i])) {
   console.error('사용법: npm run support -- --check 공개후원URL [추가URL ...]');
-  console.error('GGHF는 바람매듭 전용 또는 다른 작품별 후원 주소를, 그 외 서비스는 한 개씩 사용하세요.');
+  console.error('GGHF는 Meditation Online 전용 후원 주소만 허용합니다. 그 외 서비스는 한 개씩 사용하세요.');
   process.exit(1);
 }
 for (const entry of entries) {

@@ -27,7 +27,9 @@
 
 ## 개발자에게 차 한 잔
 
-산책·수행 수첩의 아래쪽이나 게임오버 화면에서 **개발자 응원하기**를 누르면 제작 일지를 읽고 무료로 찻잔을 보낼 수 있다. 같은 브라우저에서 하루 한 번, 한국 자정에 갱신한다. **GGHF 작품 후원**에서 게임을 직접 고르면 새 탭에 해당 작품의 itch.io 후원창이 열린다. 현재는 GGHF의 다른 게임 세 편에 후원할 수 있으며 바람매듭 전용 창은 준비 중이다. 후원 여부는 HP와 공덕, 다시 도전에 영향을 주지 않는다. [응원 페이지](https://emptypizza.github.io/sigoku00/support/) · [안내와 운영 설정](docs/support.md)
+산책·수행 수첩(**M**)이나 게임오버 화면에서 **개발자에게 차 한 잔**을 누르면 [Meditation Online 전용 후원창](https://gghf.itch.io/meditation-online/donate)이 새 탭에서 열린다. [itch.io](https://gghf.itch.io/meditation-online)에서 함께 걷기와 혼자 걷기를 골랐을 때도 같은 창이 열린다.
+
+**무료 응원 · 제작 일지**에서 일지를 읽거나 같은 브라우저에서 하루 한 번 무료로 찻잔을 보낼 수 있다. 한국 시간 자정에 갱신된다. 후원은 선택이며 HP와 공덕, 다시 도전에 영향을 주지 않는다. [무료 응원 페이지](https://emptypizza.github.io/sigoku00/support/) · [안내와 운영 설정](docs/support.md)
 
 ## 첫 산책
 

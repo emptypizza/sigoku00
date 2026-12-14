@@ -1,5 +1,5 @@
-import { publicLinks, GGHF_PROFILE, WINDKNOT } from './links.js?v=1.7.1';
-import { icon } from '../src/icons.js?v=1.7.1';
+import { publicLinks, CHECKOUT } from './links.js?v=1.7.2';
+import { icon } from '../src/icons.js?v=1.7.2';
 
 // Use a fixed service and a canonical share link, even with ?room or ?ws overrides.
 const endpoint = 'https://sigoku00-sanctuary.sigoku00-sanctuary-worker.workers.dev/support';
@@ -50,8 +50,7 @@ async function request(path, body) {
   }
 }
 
-function externalLink(url, label) {
-  const a = document.createElement('a');
+function externalLink(url, label, a = document.createElement('a')) {
   a.href = url;
   a.target = '_blank';
   a.rel = 'noopener noreferrer';
@@ -60,17 +59,17 @@ function externalLink(url, label) {
   return a;
 }
 
-// Render only titles from the shared catalogue. No third-party frames, logos,
-// tracking requests or payment data are needed in the game.
-function projectLink({ project, name, url }) {
-  const marks = { [WINDKNOT]: 'tea', nomadgirls: 'dunes', cakedebate: 'cake', 'airport-girl-momo': 'flight' };
-  const status = project === 'airport-girl-momo' ? '개발 중단' : '';
-  const a = externalLink(url, name + (status ? ' · ' + status : '') + ' · GGHF itch.io 후원');
-  a.dataset.project = project;
-  a.innerHTML = '<span class="tea-stamp">' + icon(marks[project]) + '</span><strong></strong>' +
-    (status ? '<small>개발 중단</small>' : '') + icon('external');
-  a.querySelector('strong').textContent = name;
-  return a;
+// A real link keeps the game in place and preserves the user's tap in an
+// embedded frame, even when the free tea counter is slow or unavailable.
+export function bindCheckout(anchor, compact = false) {
+  externalLink(CHECKOUT.url, '개발자에게 차 한 잔 · ' + CHECKOUT.name + ' itch.io 후원', anchor);
+  anchor.dataset.project = CHECKOUT.project;
+  anchor.innerHTML = icon(compact ? 'tea' : 'heart') +
+    '<span><strong></strong><small></small></span>' + icon('external');
+  anchor.querySelector('strong').textContent = compact ? '개발자에게 차 한 잔' : CHECKOUT.name + ' 후원';
+  anchor.querySelector('small').textContent = compact
+    ? CHECKOUT.name + ' · itch.io 후원'
+    : 'GGHF · itch.io에서 후원 금액 선택';
 }
 
 function template(dialog) {
@@ -91,7 +90,7 @@ function template(dialog) {
       </div>
       <div class="tea-copy">
         <div class="tea-caption"><i></i><span>바람매듭</span><i></i></div>
-        <h${dialog ? 2 : 1} id="tea-title" tabindex="-1">개발자에게 차 한 잔</h${dialog ? 2 : 1}>
+        <h${dialog ? 2 : 1} id="tea-title" tabindex="-1">${dialog ? '무료 응원과 제작 일지' : '개발자에게 차 한 잔'}</h${dialog ? 2 : 1}>
         <p class="tea-note">청운사에 들러 주셔서 고맙습니다.<br>보내 주신 응원은 다음 산책길을 만드는 힘이 돼요.</p>
         <div class="tea-clock" hidden><span>접속 중에는 HP 시간이 흘러요</span><b></b></div>
         <div class="tea-home">
@@ -100,21 +99,19 @@ function template(dialog) {
               ${icon('tea')}<strong>찻잔을 준비하고 있어요</strong>
             </button>
             <p class="tea-feedback" role="status" aria-atomic="true"></p>
-            <button type="button" class="tea-itch" aria-controls="tea-projects" hidden>
-              ${icon('heart')}
-              <span><strong>GGHF 작품 후원</strong><small></small></span>
-              <b lang="en">itch.io</b>${icon('forward')}
-            </button>
+            <a class="tea-itch"></a>
             <div class="tea-funds" hidden>
               <h3>개발자 개인 후원</h3>
               <p>외부 후원 페이지가 새 창에서 열려요. 금액과 수령인을 확인하고 진행해 주세요.</p>
               <div class="tea-links"></div>
             </div>
-            <p class="tea-policy">응원은 무료예요. HP와 공덕에는 영향을 주지 않아요.</p>
+            <p class="tea-policy">후원은 선택이며 HP와 공덕에 영향을 주지 않아요.</p>
           </div>
           <details class="tea-log">
-            <summary>${icon('book')}<strong>제작 일지</strong><span>v1.7.1</span>${icon('forward')}</summary>
+            <summary>${icon('book')}<strong>제작 일지</strong><span>v1.7.2</span>${icon('forward')}</summary>
             <article>
+              <h3>바람매듭만의 찻잔 <small>v1.7.2</small></h3>
+              <p>수첩과 게임오버 화면의 ‘개발자에게 차 한 잔’을 누르면 Meditation Online 후원창이 새 탭에서 열려요. 무료 응원과 제작 일지도 그대로 만날 수 있어요.</p>
               <h3>찻잔 옆 작은 하트 <small>v1.7.1</small></h3>
               <p>매일 건네는 찻잔은 계속 무료예요. 금전 후원을 원할 때는 작품명을 먼저 확인하고 itch.io에서 직접 금액을 정할 수 있게 했어요.</p>
               <h3>산책 끝에 놓인 찻잔 <small>v1.7.0</small></h3>
@@ -129,14 +126,6 @@ function template(dialog) {
           <input class="tea-address" aria-label="응원 페이지 주소" readonly hidden>
           <span class="tea-copied" role="status"></span>
         </div>
-        <section id="tea-projects" aria-labelledby="tea-title" hidden>
-          <p class="tea-destination"></p>
-          <div class="tea-project-list"></div>
-          <p class="tea-checkout">itch.io 후원창이 새 탭에서 열려요.<br>결제 전 작품명과 금액(USD)을 확인하세요.</p>
-          <div class="tea-navigation">
-            <button type="button" class="tea-back">${icon('forward')}응원함으로</button>
-          </div>
-        </section>
       </div>
     </div>`;
 }
@@ -146,7 +135,18 @@ export function mountTea(root) {
   root.innerHTML = template(dialog);
   const get = (s) => root.querySelector(s);
   const send = get('#tea-send'), feedback = get('.tea-feedback'), funds = get('.tea-funds');
-  const links = get('.tea-links'), policy = get('.tea-policy');
+  const links = get('.tea-links'), home = get('.tea-home');
+  bindCheckout(get('.tea-itch'));
+  // Only the Pages origin can send free receipts. The itch.io ZIP keeps
+  // solo play local and opens the existing free page on explicit request.
+  const onItch = location.hostname.endsWith('.itch.zone');
+  if (onItch) {
+    const free = externalLink(shareURL, '무료 응원함 열기');
+    free.className = 'tea-open-free';
+    free.innerHTML = icon('tea') + '<strong>무료 응원함 열기</strong>' + icon('external');
+    send.replaceWith(free);
+    feedback.textContent = '새 탭에서 하루 한 번 무료로 차를 보낼 수 있어요.';
+  }
   let day = '', busy = false, total = 0;
   let online = false, midnight;
   function button(text, disabled = false) {
@@ -159,53 +159,8 @@ export function mountTea(root) {
     const count = total ? ' · 누적 ' + total.toLocaleString('ko-KR') + '잔' : '';
     feedback.textContent = (sent ? '따뜻한 한 잔, 고맙습니다' : '하루 한 번 · 한국 자정 기준') + count;
   }
-  const home = get('.tea-home'), picker = get('#tea-projects'), opener = get('.tea-itch');
-  const projectList = get('.tea-project-list'), back = get('.tea-back');
-  const profile = externalLink(GGHF_PROFILE, 'itch.io에서 GGHF 전체 작품 보기');
-  profile.innerHTML = 'GGHF 전체 작품' + icon('external');
-  get('.tea-navigation').append(profile);
-
-  function chooseProject(open, focus = true) {
-    const y = dialog ? get('.tea-scroll') : window;
-    picker.hidden = !open;
-    home.hidden = open;
-    get('.tea-note').hidden = open;
-    get('.tea-caption span').textContent = open ? 'itch.io' : '바람매듭';
-    get('#tea-title').textContent = open ? 'GGHF 작품 후원' : '개발자에게 차 한 잔';
-    if (focus) {
-      // Never focus a payment link automatically, including during key repeat.
-      if (open) {
-        y.scrollTo(0, 0);
-        picker.scrollTop = 0;
-        get('#tea-title').focus({ preventScroll: true });
-      } else {
-        opener.focus({ preventScroll: true });
-        opener.scrollIntoView({ block: 'nearest' });
-      }
-    }
-  }
-  opener.onclick = () => chooseProject(true);
-  back.onclick = () => chooseProject(false);
-  function dismissPicker(event) {
-    if (picker.hidden) return;
-    event.preventDefault();
-    chooseProject(false);
-  }
-  if (dialog) root.addEventListener('cancel', dismissPicker);
-  else document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') dismissPicker(event);
-  });
-
   function showProviders(urls) {
     const list = publicLinks(urls);
-    const games = list.filter(({ id }) => id === 'itch');
-    const dedicated = games[0]?.project === WINDKNOT;
-    opener.hidden = !games.length;
-    get('.tea-itch small').textContent = dedicated ? '바람매듭 · 금액 선택' : '다른 게임 ' + games.length + '편 중 선택';
-    get('.tea-destination').textContent = dedicated ?
-      '바람매듭 개발을 후원할 수 있어요.' :
-      '선택한 GGHF 게임에 후원해요. 바람매듭 전용 후원은 준비 중이에요.';
-    projectList.replaceChildren(...games.map(projectLink));
     links.replaceChildren();
     for (const { id, name, url } of list) {
       if (id === 'itch') continue;
@@ -214,9 +169,6 @@ export function mountTea(root) {
       links.append(a);
     }
     funds.hidden = !links.childElementCount;
-    policy.textContent = list.length ?
-      '후원은 선택이며 HP와 공덕에는 영향이 없어요.' :
-      '지금은 무료 응원만 받아요. HP와 공덕에는 영향이 없어요.';
   }
   window.addEventListener('storage', (event) => {
     if (event.key !== storageKey || !day || busy) return;
@@ -227,15 +179,13 @@ export function mountTea(root) {
     }
   });
   async function refresh() {
-    if (busy) return;
+    if (busy || onItch) return;
     clearTimeout(midnight);
     busy = true;
     online = true;
     day = '';
     root.classList.remove('tea-sent');
-    if (!picker.hidden) chooseProject(false, false);
     showProviders([]);
-    policy.textContent = '응원은 자유예요. HP와 공덕에는 영향이 없어요.';
     button('찻잔을 준비하고 있어요', true);
     feedback.textContent = '';
     try {
@@ -299,13 +249,13 @@ export function mountTea(root) {
   return {
     refresh,
     show(solo) {
-      chooseProject(false, false);
       get('.tea-log').open = false;
       get('.tea-copied').textContent = '';
       get('.tea-address').hidden = true;
       root.showModal();
       get('.tea-scroll').scrollTop = 0;
       home.scrollTop = 0;
+      if (onItch) return;
       if (!solo || online) refresh();
       else {
         button('온라인 응원함 열기');
@@ -323,15 +273,19 @@ export function attachSupport(root, { solo, hp }) {
     if (!clock.hidden) clock.querySelector('b').textContent = hp.time;
   }
   root.addEventListener('close', () => clearInterval(timer));
+  function show() {
+    if (root.open) return;
+    panel ??= mountTea(root);
+    panel.show(solo);
+    syncTime();
+    if (!hp.over) timer = setInterval(syncTime, 500);
+  }
   return {
     get open() { return root.open; },
     close() { if (root.open) root.close(); },
-    show() {
-      if (root.open) return;
-      panel ??= mountTea(root);
-      panel.show(solo);
-      syncTime();
-      if (!hp.over) timer = setInterval(syncTime, 500);
+    bindEntry(checkout, free) {
+      bindCheckout(checkout, true);
+      free.onclick = show;
     },
   };
 }
