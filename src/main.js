@@ -12,16 +12,16 @@ import { createPracticeAudio } from './practice-audio.js';
 import { createMeditationView } from './meditation-view.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { connectIsland } from './shared.js?v=1.7.1';
-import { createMeritView } from './merit-view.js?v=1.7.1';
-import { MERIT_MIN, MERIT_MAX, formatMerit, isMerit } from './merit.js?v=1.7.1';
-import { createMeritSave } from './merit-save.js?v=1.7.1';
+import { connectIsland } from './shared.js?v=1.7.2';
+import { createMeritView } from './merit-view.js?v=1.7.2';
+import { MERIT_MIN, MERIT_MAX, formatMerit, isMerit } from './merit.js?v=1.7.2';
+import { createMeritSave } from './merit-save.js?v=1.7.2';
 import { createTimeAttackView } from './time-attack-view.js';
 import { HP_MAX } from './time-attack.js';
 import { pickNoviceName, sanitizeRoomId } from './names.js';
 import { createNameplates } from './nameplates.js';
 import { createEmoteUI } from './emote-ui.js';
-import { attachSupport } from '../support/tea.js?v=1.7.1';
+import { attachSupport } from '../support/tea.js?v=1.7.2';
 import { mountIcons, icon } from './icons.js';
 import { locations, locationOf, taskOf, miniMap, compassDisplay } from './navigation.js';
 
@@ -170,7 +170,7 @@ function openSheet(html) {
   input.reset();
   el('sheet-body').innerHTML = html;
   const settings = el('emote-settings');
-  el('journal-support').hidden = !settings;
+  el('journal-tea').hidden = !settings;
   if (settings) emotes.settings(settings);
   el('sheet-body').scrollTop = 0;
   if (!sheet.open) sheet.showModal();
@@ -592,7 +592,9 @@ el('sound').onclick = () => {
   canvas.focus();
 };
 el('journal-open').onclick = el('map-open').onclick = journal;
-el('journal-support').onclick = el('over-support').onclick = support.show;
+for (const place of ['journal', 'over']) {
+  support.bindEntry(el(place + '-support'), el(place + '-free'));
+}
 // Opening the dialog already cleared the controls. Its deferred close event may
 // arrive after the first new movement key has been pressed on the canvas.
 sheet.addEventListener('close', () => {

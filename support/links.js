@@ -1,17 +1,10 @@
-// Only the operator can enable donations. The client and Worker both resolve
-// titles from this catalogue, never from a room, query parameter or server text.
+// The journal, game-over screen, standalone page and Worker share the exact
+// published checkout. Do not derive it from a room, a query or a player name.
 export const GGHF_PROFILE = 'https://gghf.itch.io/';
-export const WINDKNOT = 'windknot-island';
-const games = [
-  [WINDKNOT, '바람매듭'],
-  ['nomadgirls', '길건너용사들'],
-  ['cakedebate', '도쫀쿠 배틀'],
-  ['airport-girl-momo', 'ICN Airport Girl'],
-];
-const itch = new Map(games.map(([project, name]) => {
-  const url = GGHF_PROFILE + project + '/donate';
-  return [url, { id: 'itch', project, name, url }];
-}));
+const project = 'meditation-online';
+export const CHECKOUT = Object.freeze({
+  id: 'itch', project, name: 'Meditation Online', url: GGHF_PROFILE + project + '/donate',
+});
 
 const providers = [
   ['postype', '포스타입', /^https:\/\/[\w-]+\.postype\.com\/post\/\d+\/?$/],
@@ -27,9 +20,8 @@ export function publicLinks(urls) {
   const links = new Map();
   for (const url of urls) {
     if (typeof url !== 'string' || url.length > 240) continue;
-    const game = itch.get(url);
-    if (game) {
-      links.set(game.project, { ...game });
+    if (url === CHECKOUT.url) {
+      links.set(CHECKOUT.id, CHECKOUT);
       continue;
     }
     const provider = providers.find(([, , pattern]) => pattern.test(url));
@@ -37,9 +29,7 @@ export function publicLinks(urls) {
     const [id, name] = provider;
     if (!links.has(id)) links.set(id, { id, name, url });
   }
-  // The dedicated Windknot checkout replaces the other-project chooser.
-  return [...links.values()].filter(({ id, project }) =>
-    id !== 'itch' || !links.has(WINDKNOT) || project === WINDKNOT);
+  return [...links.values()];
 }
 
 export function supportLinks(raw) {
